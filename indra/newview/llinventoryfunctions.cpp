@@ -637,28 +637,6 @@ bool get_is_item_worn(const LLUUID& id, const LLViewerInventoryItem* item)
         return false;
     }
 
-//MK
-    // This is to fix, well hide, a weird bug that makes some detached objects show as
-    // "worn on Invalid Attachment Point" instead of being purely detached. But they are
-    // detached, they do not count against MAX_AGENT_ATTACHMENTS, and they do not appear
-    // in the COF. It seems, though, that LLAppearanceMgr::instance().isLinkInCOF(id) returns
-    // TRUE for these objects.
-    if (gAgentAvatarp && item->getType() == LLAssetType::AT_OBJECT)
-    {
-        std::string attachment_point_name;
-        if (!gAgentAvatarp->getAttachedPointName(id, attachment_point_name))
-        {
-            return false;
-        }
-    }
-//mk
-    // Consider the item as worn if it has links in COF.
-// [SL:KB] - The code below causes problems across the board so it really just needs to go
-//  if (LLAppearanceMgr::instance().isLinkedInCOF(id))
-//  {
-//      return TRUE;
-//  }
-
     switch(item->getType())
     {
         case LLAssetType::AT_OBJECT:
