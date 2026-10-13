@@ -117,7 +117,19 @@ protected:
     bool onExternalChange(const std::string& filename);
     bool loadNotecardText(const std::string& filename);
     bool writeToFile(const std::string& filename);
-    std::string getTmpFileName();
+    std::string getCleanNameForTmpFile() const;
+    std::string getTmpFileName(const std::string& note_name) const;
+
+    // Load from file / Save to file, as in the script editor
+    bool canLoadFromFile() const;
+    bool canSaveToFile() const;
+    void onLoadFromFile();
+    void onSaveToFile();
+    void pickFileToLoad();
+    void pickFileToSave();
+    static bool handleFileConfirmDialog(LLHandle<LLPreviewNotecard> handle, const LLSD& notification, const LLSD& response, bool load);
+    static void loadFromPickedFile(LLHandle<LLPreviewNotecard> handle, const std::vector<std::string>& filenames);
+    static void saveToPickedFile(LLHandle<LLPreviewNotecard> handle, const std::vector<std::string>& filenames);
 
 protected:
     LLViewerTextEditor* mEditor = nullptr;
@@ -126,6 +138,8 @@ protected:
     LLButton* mEditBtn = nullptr;
     LLButton* mDeleteBtn = nullptr;
     LLUICtrl* mLockBtn = nullptr;
+
+    std::string mNoteName;
 
     LLUUID mAssetID;
 

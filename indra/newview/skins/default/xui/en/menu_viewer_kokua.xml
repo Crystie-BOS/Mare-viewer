@@ -938,6 +938,16 @@
           function="Floater.Toggle"
           parameter="stream_info" />
        </menu_item_check>
+        <menu_item_check
+         label="Wind"
+         name="Wind">
+        <menu_item_check.on_check
+          function="Floater.Visible"
+          parameter="wind" />
+        <menu_item_check.on_click
+          function="Floater.Toggle"
+          parameter="wind" />
+       </menu_item_check>
        <menu_item_call
         label="Animation Explorer"
         name="Animation Explorer">
@@ -1646,34 +1656,52 @@
        label="Scripts"
        name="Scripts"
        tear_off="true">
-      <menu_item_check
-         label="Script warnings/errors..."
-         name="Script debug">
-        <menu_item_check.on_check
-         function="Floater.IsOpen"
-         parameter="script_debug" />
-        <menu_item_check.on_click
-         function="Floater.ToggleOrBringToFront"
-         parameter="script_debug" />
-      </menu_item_check>       
-      <menu_item_call
-         label="Recompile Scripts (Mono)"
-         name="Mono">
-        <menu_item_call.on_click
-           function="Tools.SelectedScriptAction"
-           parameter="compile mono" />
-        <menu_item_call.on_enable
-           function="EditableSelectedMono" />
-      </menu_item_call>
-      <menu_item_call
-         label="Recompile Scripts (LSL)"
-         name="LSL">
-        <menu_item_call.on_click
-           function="Tools.SelectedScriptAction"
-           parameter="compile lsl" />
-        <menu_item_call.on_enable
-           function="EditableSelected" />
-      </menu_item_call>
+          <menu_item_check
+             label="Script warnings/errors..."
+             name="Script debug">
+            <menu_item_check.on_check
+             function="Floater.IsOpen"
+             parameter="script_debug" />
+            <menu_item_check.on_click
+             function="Floater.ToggleOrBringToFront"
+             parameter="script_debug" />
+          </menu_item_check>
+          <menu_item_call
+             label="Recompile LSL Scripts (Mono)"
+             name="Mono">
+            <menu_item_call.on_click
+               function="Tools.SelectedScriptAction"
+               parameter="compile mono" />
+            <menu_item_call.on_enable
+               function="EditableSelectedMono" />
+          </menu_item_call>
+          <menu_item_call
+             label="Recompile LSL Scripts (Legacy LSL)"
+             name="LSL">
+            <menu_item_call.on_click
+               function="Tools.SelectedScriptAction"
+               parameter="compile lsl" />
+            <menu_item_call.on_enable
+               function="EditableSelected" />
+          </menu_item_call>
+          <menu_item_call
+             label="Recompile LSL Scripts (LSL on Lua)"
+             name="LSL on Luau">
+            <menu_item_call.on_click
+               function="Tools.SelectedScriptAction"
+               parameter="compile lsl-luau" />
+            <menu_item_call.on_enable
+               function="EditableSelectedLua" />
+          </menu_item_call>
+          <menu_item_call
+             label="Recompile Lua Scripts"
+             name="Lua">
+            <menu_item_call.on_click
+               function="Tools.SelectedScriptAction"
+               parameter="compile lua" />
+            <menu_item_call.on_enable
+               function="EditableSelectedLua" />
+          </menu_item_call>
       <menu_item_call
          label="Reset Scripts"
          name="Reset Scripts">
@@ -2289,6 +2317,16 @@
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
              function="Advanced.CmdLineTeleportPos" />
+            <menu_item_call.on_enable
+             function="" />
+        </menu_item_call>
+		<menu_item_call
+      		   label="Zoom In Sim zoomto x y [z]"
+               name="Zoom In Sim"
+			   enabled="true"
+			   visibility_control="FSCmdLine">
+            <menu_item_call.on_click
+             function="Advanced.CmdLineZoomTo" />
             <menu_item_call.on_enable
              function="" />
         </menu_item_call>

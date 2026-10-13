@@ -6623,7 +6623,7 @@ void RRInterface::drawRenderLimit (bool force_opaque /*= false*/)
         // Switch to blend mode now
         LLGLEnable gls_blend(GL_BLEND);
         LLGLEnable gls_cull(GL_CULL_FACE);
-        LLGLEnable alpha_test(GL_ALPHA_TEST);
+        //LLGLEnable alpha_test(GL_ALPHA_TEST); //no longer supported, shader should handle it instead
         LLGLDepthTest gls_depth(GL_TRUE, GL_FALSE);
         gGL.setColorMask(true, false);
 

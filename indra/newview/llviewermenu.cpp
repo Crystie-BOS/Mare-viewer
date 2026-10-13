@@ -83,6 +83,7 @@
 #include "llfloatersearch.h"
 #include "llfloaterscriptdebug.h"
 #include "llfloatersnapshot.h"
+#include "llscripteditorws.h"
 #include "llfloatertools.h"
 #include "llfloaterworldmap.h"
 #include "llfloaterbuildoptions.h"
@@ -146,6 +147,7 @@
 #include "llworld.h"
 #include "llviewerobjectlist.h"
 #include "llviewerparcelmgr.h"
+#include "llviewerregion.h"
 #include "llviewerstats.h"
 #include "llviewerstatsrecorder.h"
 #include "llvlcomposition.h"
@@ -161,6 +163,7 @@
 #include "llworldmap.h"
 #include "pipeline.h"
 #include "llviewerjoystick.h"
+#include "llviewermediafocus.h"
 #include "llfloatercamera.h"
 #include "lluilistener.h"
 #include "llappearancemgr.h"
@@ -2355,6 +2358,25 @@ class LLAdvancedCmdLineTeleportPos : public view_listener_t
 };
 
 //////////////////////////////
+// CMDLINE ZOOM TO POSITION //
+//////////////////////////////
+
+class LLAdvancedCmdLineZoomTo : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        LLNotificationsUtil::add("CmdLineZoomTo", LLSD(), LLSD(),
+            [](const LLSD& notification, const LLSD& response)
+            {
+                if (LLNotificationsUtil::getSelectedOption(notification, response) != 0) return false;
+                kokua_zoom_to_region_coords(response["coords"].asString());
+                return false;
+            });
+        return true;
+    }
+};
+
+//////////////////////////////
 // CMDLINE TELEPORT HEIGHT  //
 //////////////////////////////
 
@@ -2658,7 +2680,7 @@ class LLAdvancedDropPacket : public view_listener_t
 {
     bool handleEvent(const LLSD& userdata)
     {
-        gMessageSystem->mPacketRing.dropPackets(1);
+        gMessageSystem->dropPackets(1);
         return true;
     }
 };
@@ -3443,6 +3465,15 @@ class LLObjectEnableReportAbuse : public view_listener_t
     bool handleEvent(const LLSD& userdata)
     {
         bool new_value = LLSelectMgr::getInstance()->getSelection()->getObjectCount() != 0;
+        if (new_value)
+        {
+            // There's nothing to report about your own objects. Group owned ones may be someone else's.
+            LLViewerObject* objectp = LLSelectMgr::getInstance()->getSelection()->getPrimaryObject();
+            if (objectp && objectp->permYouOwner() && !objectp->permGroupOwner())
+            {
+                new_value = false;
+            }
+        }
         return new_value;
     }
 };
@@ -4322,7 +4353,7 @@ class LLAvatarSetImpostorMode : public view_listener_t
                 return false;
         }
 
-        LLVOAvatar::cullAvatarsByPixelArea();
+        LLVOAvatar::setCullNeedsUpdate();
         return true;
     }   // handleEvent()
 };
@@ -4713,17 +4744,6 @@ void handle_avatar_eject(const LLSD& avatar_id)
                 }
             }
         }
-}
-
-bool my_profile_visible()
-{
-    LLFloater* floaterp = LLAvatarActions::getProfileFloater(gAgentID);
-    return floaterp && floaterp->isInVisibleChain();
-}
-
-bool picks_tab_visible()
-{
-    return my_profile_visible() && LLAvatarActions::isPickTabSelected(gAgentID);
 }
 
 bool enable_freeze_eject(const LLSD& avatar_id)
@@ -6035,6 +6055,31 @@ static void derez_objects(EDeRezDestination dest, const LLUUID& dest_id)
     derez_objects(dest, dest_id, first_region, error, NULL);
 }
 
+bool save_object_back_to_contents(LLViewerObject* object, const LLUUID& source_task_id)
+{
+    if (!object || source_task_id.isNull())
+    {
+        return false;
+    }
+
+    LLViewerRegion* first_region = object->getRegion();
+    if (!first_region)
+    {
+        return false;
+    }
+
+    std::vector<LLViewerObjectPtr> objects;
+    objects.push_back(object);
+
+    std::string error;
+    derez_objects(DRD_SAVE_INTO_TASK_INVENTORY, source_task_id, first_region, error, &objects);
+    if (!error.empty())
+    {
+        return false;
+    }
+    return true;
+}
+
 static void derez_objects_separate(EDeRezDestination dest, const LLUUID &dest_id)
 {
     std::vector<LLViewerObjectPtr> derez_object_list;
@@ -6079,6 +6124,27 @@ void handle_link_objects()
     else
     {
         LLSelectMgr::getInstance()->linkObjects();
+    }
+}
+
+void handle_unlink_objects()
+{
+    if (LLSelectMgr::getInstance()->getSelection()->isEmpty())
+    {
+        LLPanel* visited_panel = LLFloaterSidePanelContainer::getPanel("places", "Teleport History");
+        if (visited_panel && visited_panel->isInVisibleChain())
+        {
+            LLFloaterReg::hideInstance("places");
+        }
+        else
+        {
+            LLFloaterReg::toggleInstanceOrBringToFront("places");
+            LLFloaterSidePanelContainer::showPanel("places", LLSD().with("type", "open_teleport_history_tab"));
+        }
+    }
+    else
+    {
+        LLSelectMgr::getInstance()->unlinkObjects();
     }
 }
 
@@ -6653,10 +6719,13 @@ class LLToolsSaveToObjectInventory : public view_listener_t
     bool handleEvent(const LLSD& userdata)
     {
         LLSelectNode* node = LLSelectMgr::getInstance()->getSelection()->getFirstRootNode();
-        if(node && (node->mValid) && (!node->mFromTaskID.isNull()))
+        if (node && node->mValid && !node->mFromTaskID.isNull())
         {
-            // *TODO: check to see if the fromtaskid object exists.
-            derez_objects(DRD_SAVE_INTO_TASK_INVENTORY, node->mFromTaskID);
+            LLViewerObject* object = node->getObject();
+            if (object)
+            {
+                save_object_back_to_contents(object, node->mFromTaskID);
+            }
         }
         return true;
     }
@@ -6738,6 +6807,52 @@ class LLToolsCheckSelectionLODMode : public view_listener_t
     }
 };
 
+
+class LLToolsCheckScriptEditorServer : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        LLScriptEditorWSServer::ptr_t server = LLScriptEditorWSServer::getServer();
+        return server && server->isRunning();
+    }
+};
+
+class LLToolsEnableScriptEditorServer : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        return LLScriptEditorWSServer::isEnabled();
+    }
+};
+
+class LLToolsToggleScriptEditorServer : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        LLScriptEditorWSServer::ptr_t server = LLScriptEditorWSServer::getServer();
+        if (server && server->isRunning())
+        {
+            LLWebsocketMgr::instance().stopServer(LLScriptEditorWSServer::DEFAULT_SERVER_NAME);
+        }
+        else
+        {
+            if (LLScriptEditorWSServer::isTightIntegration())
+            {
+                LLScriptEditorWSServer::launchVSCode();
+            }
+            else
+            {
+                LLScriptEditorWSServer::ensureServerRunning();
+            }
+        }
+
+        if (gFloaterTools)
+        {
+            gFloaterTools->dirty();
+        }
+        return true;
+    }
+};
 
 // Round the position of all root objects to the grid
 class LLToolsSnapObjectXY : public view_listener_t
@@ -7865,6 +7980,283 @@ bool handle_zoom_to_object(const LLUUID& object_id)
     return false;
 }
 
+// The default camera animation moves at 10 m/s for up to 10 seconds, far too slow
+// for avatars, objects or positions hundreds of meters away
+static const F64 ZOOM_MAX_ANIM_SECONDS = 1.0;
+
+static void disable_flycam_for_zoom()
+{
+    // Disable flycam if active.  Without this, the requested look-at doesn't happen because the flycam code overrides all other camera motion.
+    bool fly_cam_status(LLViewerJoystick::getInstance()->getOverrideCamera());
+    if (fly_cam_status)
+    {
+        LLViewerJoystick::getInstance()->setOverrideCamera(false);
+        LLPanelStandStopFlying::clearStandStopFlyingMode(LLPanelStandStopFlying::SSFM_FLYCAM);
+        // *NOTE: Above may not be the proper way to disable flycam.  What I really want to do is just be able to move the camera and then leave the flycam in the the same state it was in, just moved to the new location. ~Cron
+    }
+
+    LLViewerJoystick::getInstance()->setCameraNeedsUpdate(true); // Fixes an edge case where if the user has JUST disabled flycam themselves, the camera gets stuck waiting for input.
+}
+
+// Zooms the camera on an avatar's face, or so an object fills most of the screen without going
+// inside the near clip. The object framing was moved here from FSAreaSearch to share it.
+bool handle_zoom_to_object_framed(const LLUUID& object_id)
+{
+    LLViewerObject* objectp = gObjectList.findObject(object_id);
+    if (!objectp)
+    {
+        return false;
+    }
+
+    disable_flycam_for_zoom();
+
+    gAgentCamera.setFocusOnAvatar(false, ANIMATE);
+
+    if (objectp->isAvatar())
+    {
+        // Look at the avatar's face from the front, a framing based on the bounding box
+        // ends up outside of buildings. Same approach and settings as Firestorm.
+        LLVector3d object_center_global = objectp->getPositionGlobal();
+
+        F32 eye_distance = gSavedSettings.getF32("CameraZoomDistance");
+        F32 eye_z_offset = gSavedSettings.getF32("CameraZoomEyeZOffset");
+        LLVector3d focus_z_offset(0.0, 0.0, gSavedSettings.getF32("CameraZoomFocusZOffset"));
+
+        LLVector3d eye_offset(eye_distance, 0.0, eye_z_offset);
+        eye_offset = eye_offset * objectp->getRotationRegion();
+
+        gAgentCamera.setCameraPosAndFocusGlobal(object_center_global + eye_offset,
+                                                object_center_global + focus_z_offset,
+                                                object_id, ZOOM_MAX_ANIM_SECONDS);
+        return true;
+    }
+
+    gAgentCamera.setLookAt(LOOKAT_TARGET_SELECT, objectp);
+
+    // Place the camera looking at the object, along the line from the camera to the object,
+    //  and sufficiently far enough away for the object to fill 3/4 of the screen,
+    //  but not so close that the bbox's nearest possible vertex goes inside the near clip.
+    // Logic C&P'd from LLViewerMediaFocus::setCameraZoom() and then edited as needed
+
+    LLBBox bbox = objectp->getBoundingBoxAgent();
+    LLVector3d center(gAgent.getPosGlobalFromAgent(bbox.getCenterAgent()));
+    F32 height;
+    F32 width;
+    F32 depth;
+    F32 angle_of_view;
+    F32 distance;
+
+    LLVector3d target_pos(center);
+    LLVector3d camera_dir(gAgentCamera.getCameraPositionGlobal() - target_pos);
+    camera_dir.normalize();
+
+    // We need the aspect ratio, and the 3 components of the bbox as height, width, and depth.
+    F32 aspect_ratio(LLViewerMediaFocus::getBBoxAspectRatio(bbox, LLVector3(camera_dir), &height, &width, &depth));
+    F32 camera_aspect(LLViewerCamera::getInstance()->getAspect());
+
+    // We will normally use the side of the volume aligned with the short side of the screen (i.e. the height for
+    // a screen in a landscape aspect ratio), however there is an edge case where the aspect ratio of the object is
+    // more extreme than the screen.  In this case we invert the logic, using the longer component of both the object
+    // and the screen.
+    bool invert((camera_aspect > 1.0f && aspect_ratio > camera_aspect) || (camera_aspect < 1.0f && aspect_ratio < camera_aspect));
+
+    // To calculate the optimum viewing distance we will need the angle of the shorter side of the view rectangle.
+    // In portrait mode this is the width, and in landscape it is the height.
+    // We then calculate the distance based on the corresponding side of the object bbox (width for portrait, height for landscape)
+    // We will add half the depth of the bounding box, as the distance projection uses the center point of the bbox.
+    if (camera_aspect < 1.0f || invert)
+    {
+        angle_of_view = llmax(0.1f, LLViewerCamera::getInstance()->getView() * LLViewerCamera::getInstance()->getAspect());
+        distance = (F32)(width * 0.5 * 1.1 / tanf(angle_of_view * 0.5f));
+    }
+    else
+    {
+        angle_of_view = llmax(0.1f, LLViewerCamera::getInstance()->getView());
+        distance = (F32)(height * 0.5 * 1.1 / tanf(angle_of_view * 0.5f));
+    }
+
+    distance += (F32)(depth * 0.5);
+
+
+    // Verify that the bounding box isn't inside the near clip.  Using OBB-plane intersection to check if the
+    // near-clip plane intersects with the bounding box, and if it does, adjust the distance such that the
+    // object doesn't clip.
+    LLVector3d bbox_extents(bbox.getExtentLocal());
+    LLVector3d axis_x = LLVector3d(1, 0, 0) * bbox.getRotation();
+    LLVector3d axis_y = LLVector3d(0, 1, 0) * bbox.getRotation();
+    LLVector3d axis_z = LLVector3d(0, 0, 1) * bbox.getRotation();
+    //Normal of nearclip plane is camera_dir.
+    F32 min_near_clip_dist = (F32)(bbox_extents.mdV[0] * (camera_dir * axis_x) + bbox_extents.mdV[1] * (camera_dir * axis_y) + bbox_extents.mdV[2] * (camera_dir * axis_z)); // http://www.gamasutra.com/view/feature/131790/simple_intersection_tests_for_games.php?page=7
+    F32 camera_to_near_clip_dist(LLViewerCamera::getInstance()->getNear());
+    F32 min_camera_dist(min_near_clip_dist + camera_to_near_clip_dist);
+    if (distance < min_camera_dist)
+    {
+        // Camera is too close to object, some parts MIGHT clip.  Move camera away to the position where clipping barely doesn't happen.
+        distance = min_camera_dist;
+    }
+
+
+    LLVector3d camera_pos(target_pos + camera_dir * distance);
+
+    if (camera_dir == LLVector3d::z_axis || camera_dir == LLVector3d::z_axis_neg)
+    {
+        // If the direction points directly up, the camera will "flip" around.
+        // We try to avoid this by adjusting the target camera position a
+        // smidge towards current camera position
+        // *NOTE: this solution is not perfect.  All it attempts to solve is the
+        // "looking down" problem where the camera flips around when it animates
+        // to that position.  You still are not guaranteed to be looking at the
+        // object in the correct orientation.  What this solution does is it will
+        // put the camera into position keeping as best it can the current
+        // orientation with respect to the direction wanted.  In other words, if
+        // before zoom the object appears "upside down" from the camera, after
+        /// zooming it will still be upside down, but at least it will not flip.
+        LLVector3d cur_camera_pos = LLVector3d(gAgentCamera.getCameraPositionGlobal());
+        LLVector3d delta = (cur_camera_pos - camera_pos);
+        F64 len = delta.length();
+        delta.normalize();
+        // Move 1% of the distance towards original camera location
+        camera_pos += 0.01 * len * delta;
+    }
+
+    gAgentCamera.setCameraPosAndFocusGlobal(camera_pos, target_pos, objectp->getID(), ZOOM_MAX_ANIM_SECONDS);
+
+    // *TODO: Re-enable joystick flycam if we disabled it earlier...  Have to find some form of callback as re-enabling at this point causes the camera motion to not happen. ~Cron
+    //if (fly_cam_status)
+    //{
+    //  LLViewerJoystick::getInstance()->toggleFlycam();
+    //}
+    return true;
+}
+
+void kokua_zoom_to_position(const LLVector3d& target_global)
+{
+    disable_flycam_for_zoom();
+
+    gAgentCamera.setFocusOnAvatar(false, ANIMATE);
+
+    // Look at the position from the side of the current camera, at the same distance and
+    // height as Fast Zoom on avatars, so the camera doesn't end up above the roofs
+    LLVector3d camera_dir(gAgentCamera.getCameraPositionGlobal() - target_global);
+    camera_dir.mdV[VZ] = 0.0;
+    if (camera_dir.magVec() < 0.01)
+    {
+        // The camera is straight above or below the position, look at it from behind the avatar
+        camera_dir = LLVector3d(-gAgent.getAtAxis());
+        camera_dir.mdV[VZ] = 0.0;
+    }
+    camera_dir.normalize();
+
+    F32 eye_distance = gSavedSettings.getF32("CameraZoomDistance");
+    F32 eye_z_offset = gSavedSettings.getF32("CameraZoomEyeZOffset");
+    LLVector3d camera_pos = target_global + camera_dir * eye_distance + LLVector3d(0.0, 0.0, eye_z_offset);
+
+    gAgentCamera.setCameraPosAndFocusGlobal(camera_pos, target_global, LLUUID::null, ZOOM_MAX_ANIM_SECONDS);
+}
+
+// The camera can't go further than the draw distance from the avatar, tell why it stops short
+static void report_if_beyond_draw_distance(const LLVector3d& target_global)
+{
+    static LLCachedControl<bool> sDisableCameraConstraints(gSavedSettings, "DisableCameraConstraints", false);
+    F32 distance = (F32)(target_global - gAgent.getPositionGlobal()).magVec();
+    if (!sDisableCameraConstraints && distance > gAgentCamera.mDrawDistance)
+    {
+        LLStringUtil::format_map_t args;
+        args["DISTANCE"] = llformat("%.0f", distance);
+        args["DRAW_DISTANCE"] = llformat("%.0f", gAgentCamera.mDrawDistance);
+        report_to_nearby_chat(LLTrans::getString("KokuaCmdLineZoomToTooFar", args));
+    }
+}
+
+void kokua_zoom_to_region_coords(const std::string& coords)
+{
+    LLViewerRegion* regionp = gAgent.getRegion();
+    if (!regionp)
+    {
+        return;
+    }
+
+    // Only positions in the current region: other regions may not be loaded at all
+    const F32 width = regionp->getWidth();
+    std::istringstream ss(coords);
+    F32 x, y, z;
+    if (!(ss >> x && ss >> y && x >= 0.f && x <= width && y >= 0.f && y <= width))
+    {
+        LLStringUtil::format_map_t args;
+        args["COMMAND"] = gSavedSettings.getString("KokuaCmdLineZoomTo");
+        args["WIDTH"] = llformat("%.0f", width);
+        report_to_nearby_chat(LLTrans::getString("KokuaCmdLineZoomToUsage", args));
+        return;
+    }
+    if (!(ss >> z))
+    {
+        z = regionp->getLandHeightRegion(LLVector3(x, y, 0.f));
+    }
+    LLVector3d target_global = regionp->getPosGlobalFromRegion(LLVector3(x, y, z));
+
+    report_if_beyond_draw_distance(target_global);
+    kokua_zoom_to_position(target_global);
+}
+
+bool kokua_get_avatar_position(const LLUUID& avatar_id, LLVector3d& pos_global)
+{
+    // Same source as the radar: exact position for loaded avatars, coarse location
+    // (1 m in x and y, 4 m steps in z) for the others
+    uuid_vec_t avatar_ids;
+    std::vector<LLVector3d> positions;
+    LLWorld::getInstance()->getAvatars(&avatar_ids, &positions);
+    for (size_t i = 0; i < avatar_ids.size() && i < positions.size(); ++i)
+    {
+        if (avatar_ids[i] == avatar_id)
+        {
+            pos_global = positions[i];
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_fast_zoom(const std::string& mode_setting)
+{
+    const S32 FAST_ZOOM = 1;
+    return gSavedPerAccountSettings.controlExists(mode_setting)
+        && gSavedPerAccountSettings.getS32(mode_setting) == FAST_ZOOM;
+}
+
+bool kokua_can_zoom_to_object(const LLUUID& object_id, const std::string& mode_setting, bool radar_fallback)
+{
+    if (gObjectList.findObject(object_id))
+    {
+        return true;
+    }
+    LLVector3d pos_global;
+    return radar_fallback && is_fast_zoom(mode_setting) && kokua_get_avatar_position(object_id, pos_global);
+}
+
+bool kokua_zoom_to_object(const LLUUID& object_id, const std::string& mode_setting, bool radar_fallback)
+{
+    if (!is_fast_zoom(mode_setting))
+    {
+        return handle_zoom_to_object(object_id);
+    }
+
+    if (handle_zoom_to_object_framed(object_id))
+    {
+        return true;
+    }
+
+    // The avatar isn't loaded, e.g. it is far away: zoom to its position in the radar
+    LLVector3d pos_global;
+    if (radar_fallback && kokua_get_avatar_position(object_id, pos_global))
+    {
+        pos_global.mdV[VZ] += gSavedSettings.getF32("CameraZoomFocusZOffset");
+        report_if_beyond_draw_distance(pos_global);
+        kokua_zoom_to_position(pos_global);
+        return true;
+    }
+    return false;
+}
+
 class LLAvatarInviteToGroup : public view_listener_t
 {
     bool handleEvent(const LLSD& userdata)
@@ -7905,6 +8297,19 @@ class LLAvatarCopyUUID : public view_listener_t
 
         if (avatar) {
             LLAvatarActions::copyUUID(avatar->getID());
+        }
+        return true;
+    }
+};
+
+class LLAvatarAttachmentList : public view_listener_t
+{
+    bool handleEvent(const LLSD &userdata)
+    {
+        LLVOAvatar *avatar = find_avatar_from_object(LLSelectMgr::getInstance()->getSelection()->getPrimaryObject());
+
+        if (avatar) {
+            LLFloaterReg::showInstance("avatar_attachments", LLSD(avatar->getID()));
         }
         return true;
     }
@@ -8087,7 +8492,7 @@ class LLAvatarTogglePicks : public view_listener_t
             instance->setFocus(true);
             LLAvatarActions::showPicks(gAgent.getID());
         }
-        else if (picks_tab_visible())
+        else if (LLAvatarActions::myPicksTabVisible())
         {
             instance->closeFloater();
         }
@@ -8820,7 +9225,7 @@ class LLZoomOwnerParticle : public view_listener_t
         LLUUID id = LLToolPie::getInstance()->getPick().mParticleOwnerID;
 
         if (id.notNull()) {
-            handle_zoom_to_object(id);
+            kokua_zoom_to_object(id, "KokuaZoomParticleOwner");
         }
         return true;
     }
@@ -9616,7 +10021,7 @@ void handle_object_scripts(std::string action)
             return;
         }
 //mk
-        bool mono = false;
+        std::string target = "lsl2";
         bool full = false;
         bool delete_only = false;
         std::string delete_name;
@@ -9626,13 +10031,27 @@ void handle_object_scripts(std::string action)
         if (action == "compile mono")
         {
             name = "compile_queue";
-            mono = true;
+            target = "mono";
             msg = "Recompile";
             title = LLTrans::getString("CompileQueueTitle");
         }
         if (action == "compile lsl")
         {
             name = "compile_queue";
+            msg = "Recompile";
+            title = LLTrans::getString("CompileQueueTitle");
+        }
+        else if (action == "compile lua")
+        {
+            name = "compile_queue";
+            target = "luau";
+            msg = "Recompile";
+            title = LLTrans::getString("CompileQueueTitle");
+        }
+        else if (action == "compile lsl-luau")
+        {
+            name = "compile_queue";
+            target = "lsl-luau";
             msg = "Recompile";
             title = LLTrans::getString("CompileQueueTitle");
         }
@@ -9665,7 +10084,7 @@ void handle_object_scripts(std::string action)
             name = "locate_queue";
             full = true;
             msg = "Locate";
-            title = LLTrans::getString("LocateQueueTitle");
+            title = LLTrans::getString("DetailQueueTitle");
         }
         else if (action == "delete")
         {
@@ -9688,7 +10107,7 @@ void handle_object_scripts(std::string action)
         LLFloaterScriptQueue* queue =LLFloaterReg::getTypedInstance<LLFloaterScriptQueue>(name, LLSD(id));
         if (queue)
         {
-            queue->setMono(mono);
+            queue->setCompileTarget(target);
             queue->setFull(full);
             queue->setDeleteOnly(delete_only);
             queue->setDeleteName(delete_name);
@@ -10226,6 +10645,27 @@ class LLEditableSelectedMono : public view_listener_t
     }
 };
 
+static bool is_lua_scripts_enabled()
+{
+    LLViewerRegion* region = gAgent.getRegion();
+    if (!region || region->getCapability("UpdateScriptTask").empty() || !region->simulatorFeaturesReceived())
+    {
+        return false;
+    }
+
+    LLSD simulator_features;
+    region->getSimulatorFeatures(simulator_features);
+    return simulator_features["LuaScriptsEnabled"].asBoolean();
+}
+
+class LLEditableSelectedLua : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        return is_editable_selected() && is_lua_scripts_enabled();
+    }
+};
+
 bool enable_object_take_copy()
 {
     bool all_valid = false;
@@ -10309,15 +10749,6 @@ class LLToolsEnableSaveToObjectInventory : public view_listener_t
     {
         bool new_value = enable_save_into_task_inventory();
         return new_value;
-    }
-};
-
-class LLToggleHowTo : public view_listener_t
-{
-    bool handleEvent(const LLSD& userdata)
-    {
-        LLFloaterReg::toggleInstanceOrBringToFront("guidebook");
-        return true;
     }
 };
 
@@ -11766,6 +12197,16 @@ void handle_flush_name_caches()
     if (gCacheName) gCacheName->clear();
 }
 
+bool is_master_audio_muted()
+{
+    return LLAppViewer::instance()->getMasterSystemAudioMute();
+}
+
+void toggle_master_audio()
+{
+    LLAppViewer::instance()->setMasterSystemAudioMute(!is_master_audio_muted());
+}
+
 class LLUploadCostCalculator : public view_listener_t
 {
     std::string mCostStr;
@@ -11945,6 +12386,23 @@ class FSObjectExportCollada : public view_listener_t
 };
 // </FS:CR>
 
+static void register_agent_ui_callbacks()
+{
+    // These functions are used by menu and commands, they need to persist for the lifetime of the application
+    // Note: executes before LLToolBar::createButton and before menu builds
+    LLUICtrl::EnableCallbackRegistry::Registrar& global_enable = LLUICtrl::EnableCallbackRegistry::defaultRegistrar();
+    LLUICtrl::CommitCallbackRegistry::Registrar& global_commit = LLUICtrl::CommitCallbackRegistry::defaultRegistrar();
+    global_commit.add("Agent.toggleFlying", boost::bind(&LLAgent::toggleFlying));
+    global_enable.add("Agent.enableFlyLand", boost::bind(&enable_fly_land));
+    global_commit.add("Agent.PressMicrophone", boost::bind(&LLAgent::pressMicrophone, _2));
+    global_commit.add("Agent.ReleaseMicrophone", boost::bind(&LLAgent::releaseMicrophone, _2));
+    global_commit.add("Agent.ToggleMicrophone", boost::bind(&LLAgent::toggleMicrophone, _2));
+    global_enable.add("Agent.IsMicrophoneOn", boost::bind(&LLAgent::isMicrophoneOn, _2));
+    global_enable.add("Agent.IsActionAllowed", boost::bind(&LLAgent::isActionAllowed, _2));
+    global_enable.add("Avatar.IsMyProfileOpen", boost::bind(&LLAvatarActions::myProfileVisible));
+    global_enable.add("Avatar.IsPicksTabOpen", boost::bind(&LLAvatarActions::myPicksTabVisible));
+}
+
 void initialize_edit_menu()
 {
     view_listener_t::addMenu(new LLEditUndo(), "Edit.Undo");
@@ -12015,6 +12473,8 @@ void initialize_menus()
         bool mMult;
     };
 
+    register_agent_ui_callbacks();
+
     LLUICtrl::EnableCallbackRegistry::Registrar& enable = LLUICtrl::EnableCallbackRegistry::currentRegistrar();
     LLUICtrl::CommitCallbackRegistry::Registrar& commit = LLUICtrl::CommitCallbackRegistry::currentRegistrar();
 
@@ -12029,15 +12489,6 @@ void initialize_menus()
     view_listener_t::addEnable(new LLUpdateMembershipLabel(), "Membership.UpdateLabel");
 
     enable.add("Conversation.IsConversationLoggingAllowed", boost::bind(&LLFloaterIMContainer::isConversationLoggingAllowed));
-
-    // Agent
-    commit.add("Agent.toggleFlying", boost::bind(&LLAgent::toggleFlying));
-    enable.add("Agent.enableFlyLand", boost::bind(&enable_fly_land));
-    commit.add("Agent.PressMicrophone", boost::bind(&LLAgent::pressMicrophone, _2));
-    commit.add("Agent.ReleaseMicrophone", boost::bind(&LLAgent::releaseMicrophone, _2));
-    commit.add("Agent.ToggleMicrophone", boost::bind(&LLAgent::toggleMicrophone, _2));
-    enable.add("Agent.IsMicrophoneOn", boost::bind(&LLAgent::isMicrophoneOn, _2));
-    enable.add("Agent.IsActionAllowed", boost::bind(&LLAgent::isActionAllowed, _2));
     enable.add("Agent.RLVEnabled", boost::bind(&LLAgent::isRLVEnabled, _2));
     enable.add("Agent.RLVSwitchable", boost::bind(&LLAgent::isRLVSwitchable, _2));
 
@@ -12120,6 +12571,8 @@ void initialize_menus()
     view_listener_t::addMenu(new LLWorldEnableEnvPreset(), "World.EnableEnvPreset");
     view_listener_t::addMenu(new LLWorldCheckBanLines() , "World.CheckBanLines");
     view_listener_t::addMenu(new LLWorldShowBanLines() , "World.ShowBanLines");
+    commit.add("World.ToggleMasterAudio", boost::bind(&toggle_master_audio));
+    enable.add("World.IsMasterAudioMuted", boost::bind(&is_master_audio_muted));
 
     // Tools menu
     view_listener_t::addMenu(new LLToolsSelectTool(), "Tools.SelectTool");
@@ -12136,7 +12589,7 @@ void initialize_menus()
     view_listener_t::addMenu(new LLToolsUseSelectionForGrid(), "Tools.UseSelectionForGrid");
     view_listener_t::addMenu(new LLToolsSelectNextPartFace(), "Tools.SelectNextPart");
     commit.add("Tools.Link", boost::bind(&handle_link_objects));
-    commit.add("Tools.Unlink", boost::bind(&LLSelectMgr::unlinkObjects, LLSelectMgr::getInstance()));
+    commit.add("Tools.Unlink", boost::bind(&handle_unlink_objects));
     view_listener_t::addMenu(new LLToolsStopAllAnimations(), "Tools.StopAllAnimations");
 //MK
     view_listener_t::addMenu(new LLGridModeWorld(), "Tools.GridModeWorld");
@@ -12181,10 +12634,10 @@ void initialize_menus()
     view_listener_t::addMenu(new LLToolsCheckSelectionLODMode(), "Tools.ToolsCheckSelectionLODMode");
     // Commands menu
     view_listener_t::addMenu(new LLToolsEnableCommandlineChat(), "Commands.EnableCommandlineChat");
-    // Help menu
-    // most items use the ShowFloater method
-    view_listener_t::addMenu(new LLToggleHowTo(), "Help.ToggleHowTo");
 
+    view_listener_t::addMenu(new LLToolsCheckScriptEditorServer(), "Tools.CheckScriptEditorServer");
+    view_listener_t::addMenu(new LLToolsEnableScriptEditorServer(), "Tools.EnableScriptEditorServer");
+    view_listener_t::addMenu(new LLToolsToggleScriptEditorServer(), "Tools.ToggleScriptEditorServer");
     // Advanced menu
     view_listener_t::addMenu(new LLAdvancedToggleConsole(), "Advanced.ToggleConsole");
     view_listener_t::addMenu(new LLAdvancedCheckConsole(), "Advanced.CheckConsole");
@@ -12326,6 +12779,7 @@ void initialize_menus()
     view_listener_t::addMenu(new LLAdvancedRefreshScene(), "Advanced.RefreshScene");
     view_listener_t::addMenu(new LLAdvancedTPToGround(), "Advanced.TPToGround");
     view_listener_t::addMenu(new LLAdvancedCmdLineTeleportPos(),    "Advanced.CmdLineTeleportPos");
+    view_listener_t::addMenu(new LLAdvancedCmdLineZoomTo(),         "Advanced.CmdLineZoomTo");
     view_listener_t::addMenu(new LLAdvancedCmdLineTeleportHeight(), "Advanced.CmdLineTeleportHeight");
     view_listener_t::addMenu(new LLAdvancedCmdLineDrawDistance(),   "Advanced.CmdLineDrawDistance");
     view_listener_t::addMenu(new LLAdvancedCmdLineMapTo(),         "Advanced.CmdLineMapTo");
@@ -12438,6 +12892,7 @@ void initialize_menus()
     view_listener_t::addMenu(new LLAvatarInviteToGroup(), "Avatar.InviteToGroup");
     view_listener_t::addMenu(new LLAvatarCopyName(), "Avatar.CopyName");
     view_listener_t::addMenu(new LLAvatarCopyUUID(), "Avatar.CopyUUID");
+    view_listener_t::addMenu(new LLAvatarAttachmentList(), "Avatar.AttachmentList");
     view_listener_t::addMenu(new LLAvatarCopyProfileSLURL(), "Avatar.CopyProfileSLURL");
     view_listener_t::addMenu(new LLAvatarToggleRights(), "Avatar.ToggleRights");
     enable.add("Avatar.EnableFreezeEject", boost::bind(&enable_freeze_eject, _2));
@@ -12461,8 +12916,6 @@ void initialize_menus()
     view_listener_t::addMenu(new LLAvatarResetSkeletonAndAnimations(), "Avatar.ResetSkeletonAndAnimations");
     view_listener_t::addMenu(new LLAvatarResetSelfSkeleton(), "Avatar.ResetSelfSkeleton");
     view_listener_t::addMenu(new LLAvatarResetSelfSkeletonAndAnimations(), "Avatar.ResetSelfSkeletonAndAnimations");
-    enable.add("Avatar.IsMyProfileOpen", boost::bind(&my_profile_visible));
-    enable.add("Avatar.IsPicksTabOpen", boost::bind(&picks_tab_visible));
 
     commit.add("Avatar.OpenMarketplace", boost::bind(&LLWeb::loadURLExternal, gSavedSettings.getString("MarketplaceURL")));
 
@@ -12594,11 +13047,12 @@ void initialize_menus()
 
     view_listener_t::addMenu(new LLFloaterVisible(), "FloaterVisible");
 //NP    view_listener_t::addMenu(new LLShowSidetrayPanel(), "ShowSidetrayPanel");
-//NP    view_listener_t::addMenu(new LLSidetrayPanelVisible(), "SidetrayPanelVisible");
+//NP    view_listener_t::addMenu(new LLSidetrayPanelVisible(), "SidetrayPanelVisibles");
     view_listener_t::addMenu(new LLSomethingSelected(), "SomethingSelected");
     view_listener_t::addMenu(new LLSomethingSelectedNoHUD(), "SomethingSelectedNoHUD");
     view_listener_t::addMenu(new LLEditableSelected(), "EditableSelected");
     view_listener_t::addMenu(new LLEditableSelectedMono(), "EditableSelectedMono");
+    view_listener_t::addMenu(new LLEditableSelectedLua(), "EditableSelectedLua");
     view_listener_t::addMenu(new LLToggleUIHints(), "ToggleUIHints");
 //MK
     view_listener_t::addMenu(new LLRlvListRlvRestrictions(), "Rlv.ListRlvRestrictions");
