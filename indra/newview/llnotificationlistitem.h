@@ -36,6 +36,7 @@
 #include "llavatariconctrl.h"
 #include "llchatentry.h"
 #include "llgroupmgr.h"
+#include "llnotifications.h"
 #include "llviewermessage.h"
 
 #include <string>
@@ -92,7 +93,7 @@ public:
     boost::signals2::connection setOnItemClickCallback(item_callback_t cb) { return mOnItemClick.connect(cb); }
 
     virtual bool showPopup() { return true; }
-    void setExpanded(bool value);
+    virtual void setExpanded(bool value);
     virtual bool postBuild();
     void reshapeNotification();
 
@@ -235,15 +236,22 @@ private:
 class LLSystemNotificationListItem : public LLNotificationListItem
 {
 public:
-    virtual bool postBuild();
+    bool postBuild() override;
+    bool showPopup() override;
+    void setExpanded(bool value) override;
 private:
     friend class LLNotificationListItem;
     LLSystemNotificationListItem(const Params& p);
     LLSystemNotificationListItem(const LLSystemNotificationListItem&) = delete;
     LLSystemNotificationListItem & operator=(LLSystemNotificationListItem &) = delete;
-    LLIconCtrl* mSystemNotificationIcon;
-    LLIconCtrl* mSystemNotificationIconExp;
-    bool mIsCaution;
+    void onFormButtonClicked(const std::string& btn_name);
+    void layoutButtonsForExpanded();
+    void reshapeWithButtons();
+    LLIconCtrl*       mSystemNotificationIcon;
+    LLIconCtrl*       mSystemNotificationIconExp;
+    LLNotificationPtr mNotification;
+    LLPanel*          mButtonPanel;
+    bool              mIsCaution;
 };
 
 #endif // LL_LLNOTIFICATIONLISTITEM_H

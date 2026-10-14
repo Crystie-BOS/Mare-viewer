@@ -607,6 +607,8 @@ bool LLTransactionNotificationListItem::postBuild()
 LLSystemNotificationListItem::LLSystemNotificationListItem(const Params& p)
     : LLNotificationListItem(p),
     mSystemNotificationIcon(NULL),
+    mSystemNotificationIconExp(NULL),
+    mButtonPanel(NULL),
     mIsCaution(false)
 {
     buildFromFile("panel_notification_list_item.xml");
@@ -630,5 +632,152 @@ bool LLSystemNotificationListItem::postBuild()
         mSystemNotificationIcon->setVisible(true);
     if (mSystemNotificationIconExp)
         mSystemNotificationIconExp->setVisible(true);
+
+    mNotification = LLNotifications::instance().find(mParams.notification_id);
+    if (mNotification)
+    {
+        LLNotificationFormPtr form = mNotification->getForm();
+        bool hasButtons = false;
+        for (int i = 0; i < form->getNumElements(); ++i)
+        {
+            if ("button" == form->getElement(i)["type"].asString())
+            {
+                hasButtons = true;
+                break;
+            }
+        }
+
+        if (hasButtons)
+        {
+            mButtonPanel = getChild<LLPanel>("button_panel");
+            mButtonPanel->getChild<LLButton>("join_btn")->setVisible(false);
+            mButtonPanel->getChild<LLButton>("decline_btn")->setVisible(false);
+            mButtonPanel->getChild<LLButton>("info_btn")->setVisible(false);
+
+            const int LEFT_PAD = 10;
+            const int BUTTON_HEIGHT = 23;
+            // button_panel height=55, XUI top=2 → LLUI mTop = 55-2 = 53
+            const int BUTTON_TOP_LLUI = 53;
+            int buttons_width = 0;
+
+            for (int i = 0; i < form->getNumElements(); ++i)
+            {
+                LLSD elem = form->getElement(i);
+                if ("button" != elem["type"].asString()) continue;
+
+                std::string btn_name = elem["name"].asString();
+                LLButton::Params bp;
+                const LLFontGL* font = LLFontGL::getFontSansSerif();
+                bp.name(btn_name);
+                bp.label(elem["text"].asString());
+                bp.layout("topleft");
+                bp.font(font);
+                bp.rect.height(BUTTON_HEIGHT);
+                bp.rect.width = font->getWidth(elem["text"].asString()) + 20;
+                bp.auto_resize = true;
+                bp.follows.flags(FOLLOWS_LEFT | FOLLOWS_BOTTOM);
+                bp.click_callback.function(boost::bind(
+                    &LLSystemNotificationListItem::onFormButtonClicked, this, btn_name));
+
+                LLButton* button = LLUICtrlFactory::create<LLButton>(bp);
+                button->autoResize();
+                mButtonPanel->addChild(button);
+
+                // setLeftTopAndSize uses LLUI coords (y-up): place button near
+                // visual top of button_panel, matching XML top="2" on group-invite buttons.
+                LLRect rect = button->getRect();
+                rect.setLeftTopAndSize(LEFT_PAD + buttons_width, BUTTON_TOP_LLUI,
+                                       rect.getWidth(), BUTTON_HEIGHT);
+                button->setRect(rect);
+
+                buttons_width += rect.getWidth() + LEFT_PAD;
+            }
+            mButtonPanel->setVisible(true);
+
+            // Correct item height: title(30)+time(15)+gap(3)+buttons(55)+padding(2)=105
+            // plus whatever the chat_editor reports as its height.
+            mExpandedHeight = 105;
+
+            // Replace the text-expanded callback so we reposition panels
+            // whenever the chat_editor grows to fit longer content.
+            mNoticeTextExp->setTextExpandedCallback(
+                boost::bind(&LLSystemNotificationListItem::reshapeWithButtons, this));
+        }
+    }
     return rv;
+}
+
+// Reposition text_panel and button_panel so they never overlap.
+// Called after every expand / text-grow event.
+void LLSystemNotificationListItem::layoutButtonsForExpanded()
+{
+    LLPanel* textPanel = getChild<LLPanel>("notification_text_panel_exp");
+    LLPanel* timePanel = getChild<LLPanel>("sender_time_panel_exp");
+    if (!textPanel || !timePanel || !mButtonPanel) return;
+
+    const S32 GAP = 3; // pixels between text area and button panel
+
+    // timePanel follows top, so its mBottom is always just below the time row.
+    S32 text_top = timePanel->getRect().mBottom;
+    S32 text_h   = mNoticeTextExp->getRect().getHeight();
+    S32 text_bot = text_top - text_h;
+
+    // Pin text panel exactly to the content it contains, stopping it from
+    // stretching down into the button zone (revoke its follows="all").
+    LLRect tr = textPanel->getRect();
+    tr.mTop    = text_top;
+    tr.mBottom = text_bot;
+    textPanel->setRect(tr);
+    textPanel->setFollows(FOLLOWS_LEFT | FOLLOWS_TOP | FOLLOWS_RIGHT);
+
+    // Place button panel immediately below the text, anchored to the top so
+    // it moves together with the text when the editor grows.
+    S32 btn_top = text_bot - GAP;
+    LLRect br = mButtonPanel->getRect();
+    br.setLeftTopAndSize(br.mLeft, btn_top, br.getWidth(), br.getHeight());
+    mButtonPanel->setRect(br);
+    mButtonPanel->setFollows(FOLLOWS_LEFT | FOLLOWS_TOP | FOLLOWS_RIGHT);
+}
+
+// Fired by the chat_editor when its content grows beyond the initial height.
+void LLSystemNotificationListItem::reshapeWithButtons()
+{
+    if (!mExpanded) return;
+    reshape(getRect().getWidth(),
+            mNoticeTextExp->getRect().getHeight() + mExpandedHeight,
+            false);
+    layoutButtonsForExpanded();
+}
+
+// Override so we can reposition panels every time the item is expanded.
+void LLSystemNotificationListItem::setExpanded(bool value)
+{
+    LLNotificationListItem::setExpanded(value);
+    if (value && mButtonPanel && mButtonPanel->getVisible())
+    {
+        layoutButtonsForExpanded();
+    }
+}
+
+bool LLSystemNotificationListItem::showPopup()
+{
+    // If this item has inline action buttons and is already expanded,
+    // don't open the popup, the buttons are visible in the expanded view.
+    if (mButtonPanel && mButtonPanel->getVisible() && mExpanded)
+    {
+        return false;
+    }
+    return true;
+}
+
+void LLSystemNotificationListItem::onFormButtonClicked(const std::string& btn_name)
+{
+    if (mNotification)
+    {
+        LLSD response = mNotification->getResponseTemplate();
+        response[btn_name] = true;
+        mNotification->respond(response);
+        mNotification.reset();
+    }
+    onClickCloseBtn();
 }
