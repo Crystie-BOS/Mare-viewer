@@ -773,8 +773,6 @@ bool toggle_show_navigation_panel(const LLSD& newvalue)
         gStatusBar->childSetVisible("avatar_z_offset", !value && !minilocation_visible);
         gStatusBar->childSetVisible("avatar_z_offset_reset_btn", !value && !minilocation_visible);
     }
-//  if (!gRRenabled)
-    else
 //mk
     gViewerWindow->reshapeStatusBarContainer();
     return true;
