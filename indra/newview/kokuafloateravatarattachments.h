@@ -40,7 +40,7 @@ public:
 
 private:
     KokuaFloaterAvatarAttachments(const LLSD& key);
-    virtual ~KokuaFloaterAvatarAttachments() {}
+    virtual ~KokuaFloaterAvatarAttachments();
 
     void refreshList();
     void updateButtons();
@@ -58,6 +58,11 @@ private:
     LLScrollListCtrl*   mAttachmentList;
     // Attachments in the list and the creator we are showing for each of them
     std::map<LLUUID, LLUUID> mCreators;
+
+//MK
+    // Touch follows RLV restrictions as they change
+    boost::signals2::connection mRlvBehaviourConnection;
+//mk
 };
 
 #endif

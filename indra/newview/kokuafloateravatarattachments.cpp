@@ -47,6 +47,13 @@ KokuaFloaterAvatarAttachments::KokuaFloaterAvatarAttachments(const LLSD& key)
 {
 }
 
+KokuaFloaterAvatarAttachments::~KokuaFloaterAvatarAttachments()
+{
+//MK
+    mRlvBehaviourConnection.disconnect();
+//mk
+}
+
 bool KokuaFloaterAvatarAttachments::postBuild()
 {
     mAttachmentList = getChild<LLScrollListCtrl>("attachment_list");
@@ -57,6 +64,10 @@ bool KokuaFloaterAvatarAttachments::postBuild()
     childSetAction("creator_profile_btn", boost::bind(&KokuaFloaterAvatarAttachments::onClickCreatorProfile, this));
     childSetAction("object_profile_btn", boost::bind(&KokuaFloaterAvatarAttachments::onClickObjectProfile, this));
     childSetAction("touch_btn", boost::bind(&KokuaFloaterAvatarAttachments::onClickTouch, this));
+
+//MK
+    mRlvBehaviourConnection = gAgent.mRRInterface.setBehaviourCallback(boost::bind(&KokuaFloaterAvatarAttachments::updateButtons, this));
+//mk
 
     return true;
 }
