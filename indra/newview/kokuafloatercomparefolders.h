@@ -23,6 +23,7 @@
 
 #include "llfloater.h"
 
+class LLInventoryObject;
 class LLInventoryPanel;
 class LLRadioGroup;
 class LLTextBox;
@@ -47,12 +48,18 @@ private:
 
     static bool isValidFolder(const LLUUID& folder_id);
     static std::string getFolderPath(const LLUUID& folder_id);
+    // What makes two inventory objects "the same": name and type; links by the object they point to
+    static std::string getCompareKey(const LLInventoryObject* obj);
+    // Sorted keys of everything under a folder, with relative paths, to tell whether two folders differ inside
+    static void collectContents(const LLUUID& folder_id, const std::string& prefix, std::vector<std::string>& keys, bool& complete);
 
     // Side whose folder drop zone contains the point, or -1
     S32 getDropSide(S32 x, S32 y) const;
 
     // Copies or moves the items selected on one side into the other side's folder
     void onTransfer(ESide from);
+    // Selects on each side the items of the first level the other side does not have
+    void onSelectDifferences();
     void updateButtons();
 
     LLUUID              mFolderID[2];

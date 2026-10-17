@@ -67,6 +67,7 @@ bool KokuaFloaterCompareFolders::postBuild()
 
     getChild<LLButton>("to_right_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onTransfer, this, LEFT));
     getChild<LLButton>("to_left_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onTransfer, this, RIGHT));
+    getChild<LLButton>("select_diff_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onSelectDifferences, this));
 
     updateButtons();
     return true;
@@ -204,6 +205,7 @@ void KokuaFloaterCompareFolders::updateButtons()
     bool can_transfer = mPanel[LEFT] && mPanel[RIGHT];
     getChildView("to_right_btn")->setEnabled(can_transfer && !mPanel[LEFT]->getRootFolder()->getSelectionList().empty());
     getChildView("to_left_btn")->setEnabled(can_transfer && !mPanel[RIGHT]->getRootFolder()->getSelectionList().empty());
+    getChildView("select_diff_btn")->setEnabled(can_transfer);
 }
 
 void KokuaFloaterCompareFolders::onTransfer(ESide from)
@@ -293,5 +295,143 @@ void KokuaFloaterCompareFolders::onTransfer(ESide from)
     args["[DONE]"] = llformat("%d", done);
     args["[SKIPPED]"] = llformat("%d", skipped);
     mStatusText->setText(getString(move ? "moved_status" : "copied_status", args));
+    updateButtons();
+}
+
+// static
+std::string KokuaFloaterCompareFolders::getCompareKey(const LLInventoryObject* obj)
+{
+    if (obj->getIsLinkType())
+    {
+        return "link:" + obj->getLinkedUUID().asString();
+    }
+    if (obj->getType() == LLAssetType::AT_CATEGORY)
+    {
+        return "folder:" + obj->getName();
+    }
+    return llformat("%d:", (S32)obj->getType()) + obj->getName();
+}
+
+// static
+void KokuaFloaterCompareFolders::collectContents(const LLUUID& folder_id, const std::string& prefix,
+                                                 std::vector<std::string>& keys, bool& complete)
+{
+    if (!gInventory.isCategoryComplete(folder_id))
+    {
+        complete = false;
+    }
+    LLInventoryModel::cat_array_t* cats;
+    LLInventoryModel::item_array_t* items;
+    gInventory.getDirectDescendentsOf(folder_id, cats, items);
+    if (items)
+    {
+        for (const LLPointer<LLViewerInventoryItem>& item : *items)
+        {
+            keys.push_back(prefix + getCompareKey(item));
+        }
+    }
+    if (cats)
+    {
+        for (const LLPointer<LLViewerInventoryCategory>& cat : *cats)
+        {
+            std::string key = prefix + getCompareKey(cat);
+            keys.push_back(key);
+            collectContents(cat->getUUID(), key + "/", keys, complete);
+        }
+    }
+}
+
+void KokuaFloaterCompareFolders::onSelectDifferences()
+{
+    if (!mPanel[LEFT] || !mPanel[RIGHT])
+    {
+        return;
+    }
+
+    // First level of each side: compare key -> objects with that key
+    std::multimap<std::string, LLInventoryObject*> contents[2];
+    bool complete = true;
+    for (S32 side = LEFT; side <= RIGHT; ++side)
+    {
+        if (!gInventory.isCategoryComplete(mFolderID[side]))
+        {
+            complete = false;
+        }
+        LLInventoryModel::cat_array_t* cats;
+        LLInventoryModel::item_array_t* items;
+        gInventory.getDirectDescendentsOf(mFolderID[side], cats, items);
+        if (items)
+        {
+            for (const LLPointer<LLViewerInventoryItem>& item : *items)
+            {
+                contents[side].emplace(getCompareKey(item), item.get());
+            }
+        }
+        if (cats)
+        {
+            for (const LLPointer<LLViewerInventoryCategory>& cat : *cats)
+            {
+                contents[side].emplace(getCompareKey(cat), cat.get());
+            }
+        }
+    }
+
+    S32 only_count[2] = { 0, 0 };
+    S32 differing_folders = 0;
+    for (S32 side = LEFT; side <= RIGHT; ++side)
+    {
+        const S32 other = (side == LEFT) ? RIGHT : LEFT;
+        LLFolderView* root = mPanel[side]->getRootFolder();
+        root->clearSelection();
+
+        for (auto it = contents[side].begin(); it != contents[side].end(); )
+        {
+            // Objects with the same key on both sides pair up; the ones left over are differences
+            const std::string& key = it->first;
+            auto range = contents[side].equal_range(key);
+            size_t here = std::distance(range.first, range.second);
+            size_t there = contents[other].count(key);
+            size_t index = 0;
+            for (auto obj_it = range.first; obj_it != range.second; ++obj_it, ++index)
+            {
+                if (index < there)
+                {
+                    continue;
+                }
+                if (LLFolderViewItem* view_item = mPanel[side]->getItemByID(obj_it->second->getUUID()))
+                {
+                    root->changeSelection(view_item, true);
+                }
+                ++only_count[side];
+            }
+
+            // A folder on both sides may still differ inside; count it once, from the left
+            if (side == LEFT && here == 1 && there == 1 && range.first->second->getType() == LLAssetType::AT_CATEGORY)
+            {
+                std::vector<std::string> keys[2];
+                collectContents(range.first->second->getUUID(), std::string(), keys[LEFT], complete);
+                collectContents(contents[RIGHT].find(key)->second->getUUID(), std::string(), keys[RIGHT], complete);
+                std::sort(keys[LEFT].begin(), keys[LEFT].end());
+                std::sort(keys[RIGHT].begin(), keys[RIGHT].end());
+                if (keys[LEFT] != keys[RIGHT])
+                {
+                    ++differing_folders;
+                }
+            }
+            it = range.second;
+        }
+    }
+
+    LLStringUtil::format_map_t args;
+    args["[LEFT]"] = llformat("%d", only_count[LEFT]);
+    args["[RIGHT]"] = llformat("%d", only_count[RIGHT]);
+    args["[FOLDERS]"] = llformat("%d", differing_folders);
+    std::string status = getString("differences_status", args);
+    if (!complete)
+    {
+        status += " " + getString("still_loading");
+    }
+    mStatusText->setText(status);
+    mStatusText->setToolTip(status);
     updateButtons();
 }

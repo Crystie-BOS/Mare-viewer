@@ -12,6 +12,8 @@
  title="Compare Folders"
  width="640">
     <floater.string name="copied_status">Copied: [DONE]. Skipped: [SKIPPED] (no copy, or already there).</floater.string>
+    <floater.string name="differences_status">Only left: [LEFT]. Only right: [RIGHT]. Folders on both sides that differ inside: [FOLDERS].</floater.string>
+    <floater.string name="still_loading">Some folders are still loading, try again in a moment.</floater.string>
     <floater.string name="moved_status">Moved: [DONE]. Skipped: [SKIPPED] (system folder, or already there).</floater.string>
     <layout_stack
      follows="all"
@@ -102,12 +104,22 @@
     <button
      follows="left|bottom"
      height="23"
-     label="→"
+     label="Select Differences"
      layout="topleft"
      left="6"
+     name="select_diff_btn"
+     tool_tip="Select on each side what the other side does not have (first level only, compared by name and type)"
+     top="404"
+     width="130" />
+    <button
+     follows="left|bottom"
+     height="23"
+     label="→"
+     layout="topleft"
+     left_pad="8"
      name="to_right_btn"
      tool_tip="Copy or move the items selected on the left into the right folder"
-     top="404"
+     top_delta="0"
      width="40" />
     <button
      follows="left|bottom"
@@ -152,5 +164,5 @@
      name="status_text"
      top_delta="2"
      use_ellipses="true"
-     width="350" />
+     width="214" />
 </floater>
