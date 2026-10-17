@@ -205,6 +205,7 @@
 #include "fsfloaterimport.h"
 #include "kokuachatbar.h"
 #include "kokuafloateravatarattachments.h"
+#include "kokuafloatercomparefolders.h"
 #include "kokuafloaterbulkrename.h"
 #include "kokuafloaterstreaminfo.h"
 #include "kokuafloaterwind.h"
@@ -372,6 +373,7 @@ void LLViewerFloaterReg::registerFloaters()
     LLFloaterReg::add("avatar_welcome_pack", "floater_avatar_welcome_pack.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterAvatarWelcomePack>);
 //  LLFloaterReg::add("avatar_render_settings", "floater_avatar_render_settings.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterAvatarRenderSettings>);
     LLFloaterReg::add("avatar_attachments", "floater_avatar_attachments.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterAvatarAttachments>);
+    LLFloaterReg::add("kokua_compare_folders", "floater_kokua_compare_folders.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterCompareFolders>);
     LLFloaterReg::add("avatar_textures", "floater_avatar_textures.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterAvatarTextures>);
 
     LLFloaterReg::add("ban_duration", "floater_ban_duration.xml", &LLFloaterReg::build<LLFloaterBanDuration>);

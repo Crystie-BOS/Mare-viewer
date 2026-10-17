@@ -3699,6 +3699,11 @@ void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
         LLFloaterReg::showInstance("change_item_thumbnail", data);
         return;
     }
+    else if ("compare_folders" == action)
+    {
+        LLFloaterReg::showInstance("kokua_compare_folders", LLSD(mUUID));
+        return;
+    }
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
     else if ("toggle_protected" == action)
     {
@@ -4932,6 +4937,7 @@ void LLFolderBridge::buildContextMenuOptions(U32 flags, menuentry_vec_t&   items
             // Assume that there are wearables in the root folder
             mWearables = true;
         }
+        items.push_back("Compare Folders");
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
         if (LLFolderType::FT_NONE == cat->getPreferredType())
         {

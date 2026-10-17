@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<floater
+ can_resize="true"
+ height="440"
+ layout="topleft"
+ min_height="250"
+ min_width="420"
+ name="kokua_compare_folders"
+ help_topic="kokua_compare_folders"
+ save_rect="true"
+ single_instance="true"
+ title="Compare Folders"
+ width="640">
+    <floater.string name="copied_status">Copied: [DONE]. Skipped: [SKIPPED] (no copy, or already there).</floater.string>
+    <floater.string name="moved_status">Moved: [DONE]. Skipped: [SKIPPED] (system folder, or already there).</floater.string>
+    <layout_stack
+     follows="all"
+     height="372"
+     layout="topleft"
+     left="6"
+     name="sides_stack"
+     orientation="horizontal"
+     top="22"
+     width="628">
+        <layout_panel
+         name="left_side"
+         user_resize="true"
+         min_width="150"
+         width="314">
+            <text
+             background_visible="true"
+             bg_visible="true"
+             border_visible="true"
+             follows="left|top|right"
+             height="18"
+             layout="topleft"
+             left="0"
+             name="left_header"
+             tool_tip="Drop a folder here to show it on this side"
+             top="0"
+             use_ellipses="true"
+             width="310">Drop a folder here</text>
+            <panel
+             follows="all"
+             height="350"
+             layout="topleft"
+             left="0"
+             name="left_placeholder"
+             top_pad="4"
+             width="310">
+                <text
+                 follows="all"
+                 halign="center"
+                 height="40"
+                 layout="topleft"
+                 left="10"
+                 name="left_drop_hint"
+                 top="150"
+                 width="290"
+                 wrap="true">Drag a folder from the inventory here</text>
+            </panel>
+        </layout_panel>
+        <layout_panel
+         name="right_side"
+         user_resize="true"
+         min_width="150"
+         width="314">
+            <text
+             background_visible="true"
+             bg_visible="true"
+             border_visible="true"
+             follows="left|top|right"
+             height="18"
+             layout="topleft"
+             left="0"
+             name="right_header"
+             tool_tip="Drop a folder here to show it on this side"
+             top="0"
+             use_ellipses="true"
+             width="310">Drop a folder here</text>
+            <panel
+             follows="all"
+             height="350"
+             layout="topleft"
+             left="0"
+             name="right_placeholder"
+             top_pad="4"
+             width="310">
+                <text
+                 follows="all"
+                 halign="center"
+                 height="40"
+                 layout="topleft"
+                 left="10"
+                 name="right_drop_hint"
+                 top="150"
+                 width="290"
+                 wrap="true">Drag a folder from the inventory here</text>
+            </panel>
+        </layout_panel>
+    </layout_stack>
+    <button
+     follows="left|bottom"
+     height="23"
+     label="→"
+     layout="topleft"
+     left="6"
+     name="to_right_btn"
+     tool_tip="Copy or move the items selected on the left into the right folder"
+     top="404"
+     width="40" />
+    <button
+     follows="left|bottom"
+     height="23"
+     label="←"
+     layout="topleft"
+     left_pad="4"
+     name="to_left_btn"
+     tool_tip="Copy or move the items selected on the right into the left folder"
+     top_delta="0"
+     width="40" />
+    <radio_group
+     follows="left|bottom"
+     height="20"
+     layout="topleft"
+     left_pad="12"
+     name="mode_radio"
+     top_delta="2"
+     width="130">
+        <radio_item
+         height="20"
+         label="Copy"
+         layout="topleft"
+         left="0"
+         name="copy"
+         top="0"
+         width="60" />
+        <radio_item
+         height="20"
+         label="Move"
+         layout="topleft"
+         left="64"
+         name="move"
+         top="0"
+         width="60" />
+    </radio_group>
+    <text
+     follows="left|right|bottom"
+     height="18"
+     layout="topleft"
+     left_pad="8"
+     name="status_text"
+     top_delta="2"
+     use_ellipses="true"
+     width="350" />
+</floater>
