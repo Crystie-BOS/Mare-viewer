@@ -8728,6 +8728,12 @@ bool enable_pay_object()
 
 bool enable_object_stand_up()
 {
+//MK
+    if (gRRenabled && gAgent.mRRInterface.mContainsUnsit)
+    {
+        return false;
+    }
+//mk
     // 'Object Stand Up' menu item is enabled when agent is sitting on selection
     return sitting_on_selection();
 }
