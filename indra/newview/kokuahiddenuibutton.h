@@ -27,27 +27,32 @@
 #include <functional>
 
 // When the UI is hidden and the "Hide controls" button is on a toolbar, the button
-// flashes, the UI hides and the button fades out where it was.
+// flashes, the UI hides and the button fades out where it was. While the UI stays
+// hidden, the button fades in when the mouse comes back to that spot, fades out when
+// it leaves, and a click on it shows the UI again.
 class KokuaHiddenUIButton : public LLView
 {
 public:
     // Starts hiding the UI from the toolbar button. Returns false when no toolbar shows
     // the button; the caller then hides the UI right away.
-    static bool startHiding(const std::function<void()>& hide_ui);
+    static bool startHiding(const std::function<void()>& toggle_ui);
     // The UI is back: stop showing the button
     static void onUIShown();
 
     void draw() override;
+    bool handleMouseDown(S32 x, S32 y, MASK mask) override;
 
 private:
     KokuaHiddenUIButton();
 
-    enum EPhase { PHASE_IDLE, PHASE_FLASH, PHASE_FADE_OUT };
+    enum EPhase { PHASE_IDLE, PHASE_FLASH, PHASE_HIDDEN };
 
     EPhase                  mPhase;
     LLFrameTimer            mTimer;
     LLHandle<LLView>        mButton;
-    std::function<void()>   mHideUI;
+    std::function<void()>   mToggleUI;
+    F32                     mAlpha;
+    bool                    mHoverArmed;    // the mouse left the spot once since the UI hid
 
     static KokuaHiddenUIButton* sInstance;
 };

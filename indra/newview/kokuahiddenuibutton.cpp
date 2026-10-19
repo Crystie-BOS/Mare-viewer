@@ -22,13 +22,14 @@
 
 #include "kokuahiddenuibutton.h"
 
+#include "llcallbacklist.h"
 #include "llrootview.h"
 #include "lltoolbarview.h"
 #include "llviewerwindow.h"
 
 static const std::string HIDE_UI_COMMAND("hide_ui");
 static const F32 FLASH_SECONDS = 1.f;       // one flash of the toolbar buttons (0.5 s on, 0.5 s off)
-static const F32 FADE_OUT_SECONDS = 0.5f;
+static const F32 FADE_SECONDS = 0.5f;      // fade in and fade out
 
 KokuaHiddenUIButton* KokuaHiddenUIButton::sInstance = nullptr;
 
@@ -41,14 +42,16 @@ static LLView::Params hidden_ui_button_params()
 
 KokuaHiddenUIButton::KokuaHiddenUIButton()
 :   LLView(hidden_ui_button_params()),
-    mPhase(PHASE_IDLE)
+    mPhase(PHASE_IDLE),
+    mAlpha(0.f),
+    mHoverArmed(false)
 {
     setMouseOpaque(false);
     setVisible(false);
 }
 
 // static
-bool KokuaHiddenUIButton::startHiding(const std::function<void()>& hide_ui)
+bool KokuaHiddenUIButton::startHiding(const std::function<void()>& toggle_ui)
 {
     if (!gToolBarView || !gViewerWindow)
     {
@@ -80,7 +83,7 @@ bool KokuaHiddenUIButton::startHiding(const std::function<void()>& hide_ui)
     button->localRectToOtherView(button->getLocalRect(), &rect, gViewerWindow->getRootView());
     sInstance->setRect(rect);
     sInstance->mButton = button->getHandle();
-    sInstance->mHideUI = hide_ui;
+    sInstance->mToggleUI = toggle_ui;
     sInstance->mPhase = PHASE_FLASH;
     sInstance->mTimer.reset();
     sInstance->setVisible(true);
@@ -94,6 +97,8 @@ void KokuaHiddenUIButton::onUIShown()
     if (sInstance)
     {
         sInstance->mPhase = PHASE_IDLE;
+        sInstance->mAlpha = 0.f;
+        sInstance->setMouseOpaque(false);
         sInstance->setVisible(false);
     }
 }
@@ -111,26 +116,68 @@ void KokuaHiddenUIButton::draw()
         {
             gToolBarView->flashCommand(LLCommandId(HIDE_UI_COMMAND), false);
         }
-        if (mHideUI)
+        // Hide the UI between frames, not in the middle of drawing it
+        std::function<void()> toggle_ui = mToggleUI;
+        if (toggle_ui)
         {
-            mHideUI();
+            doOnIdleOneTime(toggle_ui);
         }
-        mPhase = PHASE_FADE_OUT;
+        mPhase = PHASE_HIDDEN;
+        mAlpha = 1.f;
+        mHoverArmed = false;
         mTimer.reset();
     }
 
-    if (mPhase == PHASE_FADE_OUT)
+    if (mPhase != PHASE_HIDDEN)
     {
-        F32 alpha = 1.f - mTimer.getElapsedTimeF32() / FADE_OUT_SECONDS;
-        LLView* button = mButton.get();
-        if (alpha <= 0.f || !button)
-        {
-            mPhase = PHASE_IDLE;
-            setVisible(false);
-            return;
-        }
-        // Draw the real button, hidden with its toolbar, over the spot where it was
-        LLViewDrawContext context(alpha);
-        button->draw();
+        return;
     }
+
+    LLView* button = mButton.get();
+    if (!button)
+    {
+        onUIShown();
+        return;
+    }
+
+    // Fade towards visible while the mouse is on the spot, towards invisible otherwise.
+    // Right after hiding, the mouse is usually still there (it clicked the button), so the
+    // button first fades out and only reacts after the mouse has left the spot once.
+    S32 mouse_x, mouse_y;
+    LLUI::getInstance()->getMousePositionLocal(this, &mouse_x, &mouse_y);
+    const bool mouse_inside = pointInView(mouse_x, mouse_y);
+    if (!mouse_inside)
+    {
+        mHoverArmed = true;
+    }
+    const F32 target = (mHoverArmed && mouse_inside) ? 1.f : 0.f;
+    const F32 step = mTimer.getElapsedTimeF32() / FADE_SECONDS;
+    mTimer.reset();
+    mAlpha = (target > mAlpha) ? llmin(target, mAlpha + step) : llmax(target, mAlpha - step);
+
+    // Only catch clicks while the button can be seen
+    setMouseOpaque(mAlpha > 0.f);
+    if (mAlpha <= 0.f)
+    {
+        return;
+    }
+
+    // Draw the real button, hidden with its toolbar, over the spot where it was
+    LLViewDrawContext context(mAlpha);
+    button->draw();
+}
+
+bool KokuaHiddenUIButton::handleMouseDown(S32 x, S32 y, MASK mask)
+{
+    if (mPhase != PHASE_HIDDEN || mAlpha <= 0.f)
+    {
+        return false;
+    }
+    std::function<void()> toggle_ui = mToggleUI;
+    onUIShown();
+    if (toggle_ui)
+    {
+        toggle_ui();
+    }
+    return true;
 }
