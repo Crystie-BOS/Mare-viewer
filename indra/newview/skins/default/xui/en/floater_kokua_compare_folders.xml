@@ -12,6 +12,9 @@
  title="Compare Folders"
  width="640">
     <floater.string name="copied_status">Copied: [DONE]. Skipped: [SKIPPED] (no copy, or already there).</floater.string>
+    <floater.string name="object_header">Object contents: [NAME]</floater.string>
+    <floater.string name="object_gone">The object is no longer in view.</floater.string>
+    <floater.string name="object_no_modify">You need permission to modify the object to put items in it.</floater.string>
     <floater.string name="differences_status">Only left: [LEFT]. Only right: [RIGHT]. Folders on both sides that differ inside: [FOLDERS].</floater.string>
     <floater.string name="still_loading">Some folders are still loading, try again in a moment.</floater.string>
     <floater.string name="moved_status">Moved: [DONE]. Skipped: [SKIPPED] (system folder, or already there).</floater.string>
@@ -29,19 +32,28 @@
          user_resize="true"
          min_width="150"
          width="314">
-            <text
+            <panel
+             background_opaque="true"
              background_visible="true"
-             bg_visible="true"
-             border_visible="true"
+             bg_opaque_color="Kokua"
              follows="left|top|right"
              height="18"
              layout="topleft"
              left="0"
+             mouse_opaque="false"
+             name="left_header_bg"
+             top="0"
+             width="310" />
+            <text
+             follows="left|top|right"
+             height="18"
+             layout="topleft"
+             left="4"
              name="left_header"
              tool_tip="Drop a folder here to show it on this side"
              top="0"
              use_ellipses="true"
-             width="310">Drop a folder here</text>
+             width="302">Drop a folder here</text>
             <panel
              follows="all"
              height="350"
@@ -50,6 +62,22 @@
              name="left_placeholder"
              top_pad="4"
              width="310">
+                <scroll_list
+                 draw_heading="false"
+                 follows="all"
+                 height="350"
+                 layout="topleft"
+                 left="0"
+                 multi_select="true"
+                 name="left_object_list"
+                 top="0"
+                 visible="false"
+                 width="310">
+                    <scroll_list.columns
+                     dynamic_width="true"
+                     label="Name"
+                     name="name" />
+                </scroll_list>
                 <text
                  follows="all"
                  halign="center"
@@ -67,19 +95,28 @@
          user_resize="true"
          min_width="150"
          width="314">
-            <text
+            <panel
+             background_opaque="true"
              background_visible="true"
-             bg_visible="true"
-             border_visible="true"
+             bg_opaque_color="Kokua"
              follows="left|top|right"
              height="18"
              layout="topleft"
              left="0"
+             mouse_opaque="false"
+             name="right_header_bg"
+             top="0"
+             width="310" />
+            <text
+             follows="left|top|right"
+             height="18"
+             layout="topleft"
+             left="4"
              name="right_header"
              tool_tip="Drop a folder here to show it on this side"
              top="0"
              use_ellipses="true"
-             width="310">Drop a folder here</text>
+             width="302">Drop a folder here</text>
             <panel
              follows="all"
              height="350"

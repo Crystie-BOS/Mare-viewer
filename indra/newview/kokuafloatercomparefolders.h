@@ -22,25 +22,37 @@
 #define KOKUA_KOKUAFLOATERCOMPAREFOLDERS_H
 
 #include "llfloater.h"
+#include "llframetimer.h"
+#include "llinventoryobserver.h"
+#include "llvoinventorylistener.h"
 
 class LLInventoryObject;
 class LLInventoryPanel;
 class LLRadioGroup;
+class LLScrollListCtrl;
 class LLTextBox;
 
-class KokuaFloaterCompareFolders : public LLFloater
+class KokuaFloaterCompareFolders : public LLFloater, public LLVOInventoryListener, public LLInventoryObserver
 {
     friend class LLFloaterReg;
 public:
     enum ESide { LEFT = 0, RIGHT = 1 };
 
     bool postBuild() override;
+    void draw() override;
     void onOpen(const LLSD& key) override;
     bool handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
                            EDragAndDropType cargo_type, void* cargo_data,
                            EAcceptance* accept, std::string& tooltip_msg) override;
 
     void setFolder(ESide side, const LLUUID& folder_id);
+    // Shows the contents of an object (Edit > Content) on the left side
+    void setObject(const LLUUID& object_id);
+
+    void inventoryChanged(LLViewerObject* object, LLInventoryObject::object_list_t* inventory,
+                          S32 serial_num, void* user_data) override;
+    // LLInventoryObserver: removes items moved out of the object once their copy arrived
+    void changed(U32 mask) override;
 
 private:
     KokuaFloaterCompareFolders(const LLSD& key);
@@ -61,6 +73,11 @@ private:
     // Selects on each side the items of the first level the other side does not have
     void onSelectDifferences();
     void updateButtons();
+    bool leftIsObject() const { return mObjectID.notNull(); }
+    void clearObject();
+    void refreshObjectList();
+    // Copies or moves between the object on the left and the folder on the right
+    void onTransferObject(ESide from);
 
     LLUUID              mFolderID[2];
     LLInventoryPanel*   mPanel[2];
@@ -69,6 +86,14 @@ private:
     LLTextBox*          mDropHint[2];
     LLRadioGroup*       mModeRadio;
     LLTextBox*          mStatusText;
+    LLUUID              mObjectID;      // object shown on the left instead of a folder
+    LLScrollListCtrl*   mObjectList;
+    LLFrameTimer        mObjectCheckTimer;      // how often to look for changes in the object contents
+    bool                mObjectRequestPending;
+    // Items moved from the object, removed from it only when their copy shows up in the folder:
+    // object item id -> (destination folder, item name)
+    std::map<LLUUID, std::pair<LLUUID, std::string> > mPendingMoves;
+    LLUUID              mPendingMovesObjectID;
 };
 
 #endif // KOKUA_KOKUAFLOATERCOMPAREFOLDERS_H
