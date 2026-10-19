@@ -802,6 +802,7 @@ set(viewer_SOURCE_FILES
 	NACLfloaterexploresounds.cpp
 	  kokuachatbar.cpp
 	  kokuafloateravatarattachments.cpp
+	  kokuahiddenuibutton.cpp
 	  kokuafloaterbulkrename.cpp
 	  kokuafontpreview.cpp
 	  kokuafloaterstreaminfo.cpp
@@ -1530,6 +1531,7 @@ set(viewer_HEADER_FILES
 	NACLfloaterexploresounds.h
 	  kokuachatbar.h
 	  kokuafloateravatarattachments.h
+	  kokuahiddenuibutton.h
 	  kokuafloaterbulkrename.h
 	  kokuafontpreview.h
 	  kokuafloaterstreaminfo.h
