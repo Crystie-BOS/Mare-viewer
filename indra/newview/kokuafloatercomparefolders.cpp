@@ -29,6 +29,7 @@
 #include "llinventorymodel.h"
 #include "llinventorymodelbackgroundfetch.h"
 #include "llinventorypanel.h"
+#include "llpanelobjectinventory.h"
 #include "llradiogroup.h"
 #include "llscrolllistctrl.h"
 #include "llselectmgr.h"
@@ -37,6 +38,7 @@
 #include "llviewerobjectlist.h"
 #include "lltextbox.h"
 #include "lltrans.h"
+#include "llviewercontrol.h"
 #include "lluictrlfactory.h"
 #include "llviewerinventory.h"
 
@@ -87,8 +89,40 @@ bool KokuaFloaterCompareFolders::postBuild()
     return true;
 }
 
+void KokuaFloaterCompareFolders::setConeOwner(LLView* owner)
+{
+    mConeOwner = owner ? owner->getHandle() : LLHandle<LLView>();
+    mConeTaskPanel = LLHandle<LLPanel>();
+}
+
+void KokuaFloaterCompareFolders::setConeOwnerTaskFolder(LLPanel* content_panel, const LLUUID& folder_id)
+{
+    mConeOwner = LLHandle<LLView>();
+    mConeTaskPanel = content_panel ? content_panel->getHandle() : LLHandle<LLPanel>();
+    mConeTaskFolderID = folder_id;
+}
+
 void KokuaFloaterCompareFolders::draw()
 {
+    // Context cone back to the folder that opened the floater, as the color and texture pickers do
+    static LLCachedControl<F32> max_opacity(gSavedSettings, "PickerContextOpacity", 0.4f);
+    LLView* cone_owner = mConeOwner.get();
+    LLPanelObjectInventory* content_panel = static_cast<LLPanelObjectInventory*>(mConeTaskPanel.get());
+    if (!cone_owner && content_panel && content_panel->getRootFolder())
+    {
+        LLFolderView* root = content_panel->getRootFolder();
+        for (auto it = root->getFoldersBegin(); it != root->getFoldersEnd(); ++it)
+        {
+            LLFolderViewModelItemInventory* model = static_cast<LLFolderViewModelItemInventory*>((*it)->getViewModelItem());
+            if (model && model->getUUID() == mConeTaskFolderID)
+            {
+                cone_owner = *it;
+                break;
+            }
+        }
+    }
+    drawConeToOwner(mContextConeOpacity, max_opacity, cone_owner);
+
     // The object only sends its contents when asked: ask again when they changed,
     // the same checks the Content tab of the build floater does
     const F32 OBJECT_CHECK_SECONDS = 0.5f;
@@ -170,6 +204,8 @@ void KokuaFloaterCompareFolders::setFolder(ESide side, const LLUUID& folder_id)
     if (side == LEFT)
     {
         clearObject();
+        mConeOwner = LLHandle<LLView>();
+        mConeTaskPanel = LLHandle<LLPanel>();
     }
     if (mPanel[side])
     {
@@ -538,6 +574,8 @@ void KokuaFloaterCompareFolders::setObject(const LLUUID& object_id)
     }
     mFolderID[LEFT].setNull();
     mObjectID = object_id;
+    mConeOwner = LLHandle<LLView>();
+    mConeTaskPanel = LLHandle<LLPanel>();
 
     removeVOInventoryListener();
     registerVOInventoryListener(object, nullptr);

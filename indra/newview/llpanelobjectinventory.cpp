@@ -34,6 +34,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llpanelobjectinventory.h"
+#include "kokuafloatercomparefolders.h"
 
 #include "llmenugl.h"
 #include "llnotificationsutil.h"
@@ -552,7 +553,13 @@ void LLTaskInvFVBridge::performAction(LLInventoryModel* model, std::string actio
     // <Kokua> Compare the object contents with an inventory folder
     if (action == "compare_folders")
     {
-        LLFloaterReg::showInstance("kokua_compare_folders", LLSD().with("object_id", mPanel->getTaskUUID()));
+        KokuaFloaterCompareFolders* floater = LLFloaterReg::showTypedInstance<KokuaFloaterCompareFolders>(
+            "kokua_compare_folders", LLSD().with("object_id", mPanel->getTaskUUID()));
+        // The context cone points to this folder's row in the Content tab
+        if (floater)
+        {
+            floater->setConeOwnerTaskFolder(mPanel, mUUID);
+        }
         return;
     }
     // </Kokua>

@@ -46,6 +46,11 @@ public:
                            EAcceptance* accept, std::string& tooltip_msg) override;
 
     void setFolder(ESide side, const LLUUID& folder_id);
+    // The row that opened the floater (inventory or Edit > Content folder): the context cone points to it
+    void setConeOwner(LLView* owner);
+    // Same for a folder of an object's contents: the Content tab rebuilds its rows whenever the
+    // contents arrive, so the row is looked up again every frame
+    void setConeOwnerTaskFolder(LLPanel* content_panel, const LLUUID& folder_id);
     // Shows the contents of an object (Edit > Content) on the left side
     void setObject(const LLUUID& object_id);
 
@@ -94,6 +99,10 @@ private:
     // object item id -> (destination folder, item name)
     std::map<LLUUID, std::pair<LLUUID, std::string> > mPendingMoves;
     LLUUID              mPendingMovesObjectID;
+    LLHandle<LLView>    mConeOwner;
+    LLHandle<LLPanel>   mConeTaskPanel;
+    LLUUID              mConeTaskFolderID;
+    F32                 mContextConeOpacity = 0.f;
 };
 
 #endif // KOKUA_KOKUAFLOATERCOMPAREFOLDERS_H

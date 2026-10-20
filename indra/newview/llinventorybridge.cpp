@@ -26,6 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llinventorybridge.h"
+#include "kokuafloatercomparefolders.h"
 
 // external projects
 #include "lltransfersourceasset.h"
@@ -3701,7 +3702,12 @@ void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
     }
     else if ("compare_folders" == action)
     {
-        LLFloaterReg::showInstance("kokua_compare_folders", LLSD(mUUID));
+        KokuaFloaterCompareFolders* floater =
+            LLFloaterReg::showTypedInstance<KokuaFloaterCompareFolders>("kokua_compare_folders", LLSD(mUUID));
+        if (floater && mInventoryPanel.get())
+        {
+            floater->setConeOwner(mInventoryPanel.get()->getItemByID(mUUID));
+        }
         return;
     }
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
