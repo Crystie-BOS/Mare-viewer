@@ -3696,14 +3696,12 @@ void process_agent_movement_complete(LLMessageSystem* msg, void**)
         // <Kokua> As Imprudence did: tell in nearby chat where we teleported from, with a link back
         static LLCachedControl<bool> chat_origin(gSavedSettings, "KokuaChatTeleportOrigin", true);
         bool show_origin = chat_origin;
-#if 0
 //MK
         if (gRRenabled && gAgent.mRRInterface.mContainsShowloc)
         {
             show_origin = false;
         }
 //mk
-#endif
         if (show_origin)
         {
             LLSLURL origin;
