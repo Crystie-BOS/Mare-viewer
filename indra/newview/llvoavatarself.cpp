@@ -45,6 +45,7 @@
 #include "lltoolmgr.h" // for needsRenderBeam
 #include "lltoolmorph.h"
 #include "lltrans.h"
+#include "lluicolortable.h"     // <Kokua/> detach point rows
 #include "llviewercamera.h"
 #include "llviewercontrol.h"
 #include "llviewermenu.h"
@@ -349,8 +350,222 @@ bool LLVOAvatarSelf::buildSkeletonSelf(const LLAvatarSkeletonInfo *info)
     return true;
 }
 
+// <Kokua> Detach rows that list what is worn on each attachment point
+static bool kokua_can_detach_worn_object(const LLUUID& object_id)
+{
+    LLViewerObject* object = gObjectList.findObject(object_id);
+    if (!object)
+    {
+        return false;
+    }
+    bool allowed = true;
+#if 0
+//MK
+    gAgent.mRRInterface.mHandleNoStrip = FALSE;
+    allowed = !gRRenabled || gAgent.mRRInterface.canDetach(object);
+    gAgent.mRRInterface.mHandleNoStrip = TRUE;
+//mk
+#endif
+    return allowed;
+}
+
+static void kokua_detach_worn_object(const LLUUID& object_id)
+{
+    LLViewerObject* object = gObjectList.findObject(object_id);
+    if (object && kokua_can_detach_worn_object(object_id))
+    {
+        LLAppearanceMgr::instance().removeItemFromAvatar(object->getAttachmentItemID());
+    }
+}
+
+// Names and ids of the objects worn on an attachment point, sorted by name
+static std::vector<std::pair<std::string, LLUUID> > kokua_worn_objects_on_point(S32 point)
+{
+    std::vector<std::pair<std::string, LLUUID> > objects;
+    const LLViewerJointAttachment* attachment = isAgentAvatarValid()
+        ? get_if_there(gAgentAvatarp->mAttachmentPoints, point, (LLViewerJointAttachment*)NULL)
+        : NULL;
+    if (!attachment)
+    {
+        return objects;
+    }
+    for (const LLPointer<LLViewerObject>& object : attachment->mAttachedObjects)
+    {
+        if (object)
+        {
+            LLViewerInventoryItem* item = gInventory.getItem(object->getAttachmentItemID());
+            objects.emplace_back(item ? item->getName() : LLTrans::getString("Unknown"), object->getID());
+        }
+    }
+    std::sort(objects.begin(), objects.end(),
+              [](const std::pair<std::string, LLUUID>& a, const std::pair<std::string, LLUUID>& b)
+              { return LLStringUtil::compareDict(a.first, b.first) < 0; });
+    return objects;
+}
+
+// Pie: resting the mouse on an attachment point slice opens a pie with the objects worn
+// there (click one to detach only it); objects that don't fit go to "More >" pies
+static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::string, LLUUID> >& objects, size_t first)
+{
+    const size_t PIE_NAME_LENGTH = 18;
+    PieMenu::Params pie_params;
+    pie_params.visible(false);
+    PieMenu* pie = LLUICtrlFactory::create<PieMenu>(pie_params);
+
+    size_t count = objects.size() - first;
+    size_t shown = count > PIE_MAX_SLICES ? PIE_MAX_SLICES - 1 : count;
+    for (size_t i = first; i < first + shown; ++i)
+    {
+        std::string label = objects[i].first;
+        if (label.size() > PIE_NAME_LENGTH)
+        {
+            label = utf8str_truncate(label, PIE_NAME_LENGTH - 1) + "...";
+        }
+        PieSlice::Params slice_params;
+        slice_params.name = objects[i].first;
+        slice_params.label = label;
+        slice_params.tool_tip = objects[i].first;
+        LLUUID id = objects[i].second;
+        slice_params.on_click.function = [id](LLUICtrl*, const LLSD&) { kokua_detach_worn_object(id); };
+        slice_params.on_enable.function = [id](LLUICtrl*, const LLSD&) { return kokua_can_detach_worn_object(id); };
+        pie->addChild(LLUICtrlFactory::create<PieSlice>(slice_params));
+    }
+    if (shown < count)
+    {
+        PieMenu* more = kokua_build_detach_point_pie(objects, first + shown);
+        more->setLabel(LLTrans::getString("KokuaPieMore"));
+        pie->appendContextSubMenu(more);
+    }
+    return pie;
+}
+
+static PieMenu* kokua_detach_point_dwell_pie(const std::string& function_name, const LLSD& parameter)
+{
+    if (function_name != "Attachment.DetachFromPoint")
+    {
+        return NULL;
+    }
+    std::vector<std::pair<std::string, LLUUID> > objects = kokua_worn_objects_on_point(parameter.asInteger());
+    return objects.empty() ? NULL : kokua_build_detach_point_pie(objects, 0);
+}
+
+// Hovering the row opens the list of the objects worn on the point, to detach them one
+// by one; clicking the row itself detaches all of them, as the plain detach rows do
+class KokuaDetachPointBranch : public LLContextMenuBranch
+{
+public:
+    KokuaDetachPointBranch(const LLContextMenuBranch::Params& p) : LLContextMenuBranch(p) {}
+
+    void setAttachmentPoint(S32 point) { mAttachmentPoint = point; }
+
+    void buildDrawLabel() override
+    {
+        LLContextMenuBranch::buildDrawLabel();
+        bool filled = isFilled();
+        setEnabled(filled);
+        setDrawTextDisabled(!filled);
+        mDrawBranchLabel = filled ? LLMenuGL::BRANCH_SUFFIX : LLStringUtil::null;
+    }
+
+    void setHighlight(bool highlight) override
+    {
+        if (!isFilled())
+        {
+            LLMenuItemGL::setHighlight(highlight);
+            return;
+        }
+        if (highlight && !getHighlight())
+        {
+            rebuildObjectList();
+        }
+        LLContextMenuBranch::setHighlight(highlight);
+    }
+
+    void onCommit() override
+    {
+        // Runs the Attachment.DetachFromPoint commit callback set on the row
+        LLMenuItemGL::onCommit();
+    }
+
+private:
+    const LLViewerJointAttachment* getAttachment() const
+    {
+        return isAgentAvatarValid()
+            ? get_if_there(gAgentAvatarp->mAttachmentPoints, mAttachmentPoint, (LLViewerJointAttachment*)NULL)
+            : NULL;
+    }
+
+    bool isFilled() const
+    {
+        const LLViewerJointAttachment* attachment = getAttachment();
+        return attachment && attachment->getNumObjects() > 0;
+    }
+
+    void rebuildObjectList()
+    {
+        LLContextMenu* menu = getBranch();
+        const LLViewerJointAttachment* attachment = getAttachment();
+        if (!menu || !attachment)
+        {
+            return;
+        }
+        menu->empty();
+
+        for (const auto& [name, object_id] : kokua_worn_objects_on_point(mAttachmentPoint))
+        {
+            LLMenuItemCallGL::Params item_params;
+            item_params.name = name;
+            item_params.label = name;
+            LLUUID id = object_id;
+            item_params.on_click.function = [id](LLUICtrl*, const LLSD&) { kokua_detach_worn_object(id); };
+            item_params.on_enable.function = [id](LLUICtrl*, const LLSD&) { return kokua_can_detach_worn_object(id); };
+            menu->addChild(LLUICtrlFactory::create<LLMenuItemCallGL>(item_params));
+        }
+    }
+
+    S32 mAttachmentPoint = 0;
+};
+
+// Detach row for an attachment point. With KokuaDetachPointSubmenus off (read when the
+// menus are built, at login) it is the plain row that detaches everything at the point
+static LLMenuItemGL* kokua_create_detach_point_item(LLMenuItemCallGL::Params item_params, S32 point)
+{
+    static LLCachedControl<bool> point_submenus(gSavedSettings, "KokuaDetachPointSubmenus", true);
+    if (!point_submenus)
+    {
+        return LLUICtrlFactory::create<LLMenuItemCallGL>(item_params);
+    }
+
+    LLContextMenu::Params menu_params;
+    menu_params.name = item_params.name;
+    menu_params.label = item_params.label;
+    menu_params.visible = false;
+    LLContextMenu* branch = LLUICtrlFactory::create<LLContextMenu>(menu_params);
+    LLMenuGL::sMenuContainer->addChild(branch);
+
+    LLContextMenuBranch::Params p;
+    p.name = item_params.name;
+    p.label = item_params.label;
+    p.branch = branch;
+    p.enabled_color = LLUIColorTable::instance().getColor("MenuItemEnabledColor");
+    p.disabled_color = LLUIColorTable::instance().getColor("MenuItemDisabledColor");
+    p.highlight_bg_color = LLUIColorTable::instance().getColor("MenuItemHighlightBgColor");
+    p.highlight_fg_color = LLUIColorTable::instance().getColor("MenuItemHighlightFgColor");
+    p.commit_callback.function_name = "Attachment.DetachFromPoint";
+    p.commit_callback.parameter = point;
+    KokuaDetachPointBranch* item = LLUICtrlFactory::create<KokuaDetachPointBranch>(p);
+    item->setAttachmentPoint(point);
+    return item;
+}
+// </Kokua>
+
 bool LLVOAvatarSelf::buildMenus()
 {
+    // <Kokua> pie: resting on an attachment point slice lists the objects worn there
+    static LLCachedControl<bool> point_submenus(gSavedSettings, "KokuaDetachPointSubmenus", true);
+    PieSlice::setDwellSubmenuProvider(point_submenus ? kokua_detach_point_dwell_pie : PieSlice::dwell_submenu_provider_t());
+    // </Kokua>
+
     //-------------------------------------------------------------------------
     // build the attach and detach menus
     //-------------------------------------------------------------------------
@@ -555,11 +770,11 @@ bool LLVOAvatarSelf::buildMenus()
                     item_params.on_click.parameter = iter->first;
                     item_params.on_enable.function_name = "Attachment.PointFilled";
                     item_params.on_enable.parameter = iter->first;
-                    LLMenuItemCallGL* item = LLUICtrlFactory::create<LLMenuItemCallGL>(item_params);
-
-                    gDetachPieMenu->addChild(item);
-                    gDetachAttSelfMenu->addChild(LLUICtrlFactory::create<LLMenuItemCallGL>(item_params));
-                    gDetachAvatarMenu->addChild(LLUICtrlFactory::create<LLMenuItemCallGL>(item_params));
+                    // <Kokua> Rows that also list the objects worn on the point
+                    gDetachPieMenu->addChild(kokua_create_detach_point_item(item_params, iter->first));
+                    gDetachAttSelfMenu->addChild(kokua_create_detach_point_item(item_params, iter->first));
+                    gDetachAvatarMenu->addChild(kokua_create_detach_point_item(item_params, iter->first));
+                    // </Kokua>
                     break;
                 }
             }
@@ -700,10 +915,11 @@ bool LLVOAvatarSelf::buildMenus()
             item_params.on_click.parameter = iter->first;
             item_params.on_enable.function_name = "Attachment.PointFilled";
             item_params.on_enable.parameter = iter->first;
-            item = LLUICtrlFactory::create<LLMenuItemCallGL>(item_params);
-            gDetachScreenPieMenu->addChild(item);
-            gDetachHUDAttSelfMenu->addChild(LLUICtrlFactory::create<LLMenuItemCallGL>(item_params));
-            gDetachHUDAvatarMenu->addChild(LLUICtrlFactory::create<LLMenuItemCallGL>(item_params));
+            // <Kokua> Rows that also list the objects worn on the point
+            gDetachScreenPieMenu->addChild(kokua_create_detach_point_item(item_params, iter->first));
+            gDetachHUDAttSelfMenu->addChild(kokua_create_detach_point_item(item_params, iter->first));
+            gDetachHUDAvatarMenu->addChild(kokua_create_detach_point_item(item_params, iter->first));
+            // </Kokua>
 
             // <FS:Zi> Pie menu
             slice_params.name =(slice_params.label );
@@ -829,8 +1045,7 @@ bool LLVOAvatarSelf::buildMenus()
                 item_params.on_click.parameter = attach_index;
                 item_params.on_enable.function_name = "Attachment.PointFilled";
                 item_params.on_enable.parameter = attach_index;
-                item = LLUICtrlFactory::create<LLMenuItemCallGL>(item_params);
-                gDetachBodyPartPieMenus[group]->addChild(item);
+                gDetachBodyPartPieMenus[group]->addChild(kokua_create_detach_point_item(item_params, attach_index));  // <Kokua/>
             }
         }
     }

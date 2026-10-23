@@ -55,6 +55,8 @@ const S32 PIE_OUTER_SIZE = 96;              // radius of the outer pie circle
 const F32 PIE_OUTER_SHADE_FACTOR = 1.09f;   // size factor of the outer shading ring
 const F32 PIE_SLICE_DIVIDER_WIDTH = 0.04f;  // width of a slice divider in radians
 const F32 PIE_MAX_SLICES_F = F32(PIE_MAX_SLICES);
+const F32 PIE_DWELL_TIME = 0.5f;            // <Kokua> rest time on a slice that opens its dwell submenu
+const S32 PIE_DWELL_MOVE = 3;               // <Kokua> mouse movement (pixels) that restarts that wait
 
 PieMenu::PieMenu(const LLMenuGL::Params& p) :
     LLMenuGL(p),
@@ -122,6 +124,15 @@ bool PieMenu::handleHover(S32 x, S32 y, MASK mask)
 
     // initially, the current segment is marked as invalid
     mCurrentSegment = -1;
+
+    // <Kokua> moving the mouse restarts the wait that opens a dwell submenu
+    if (llabs(x - mDwellX) > PIE_DWELL_MOVE || llabs(y - mDwellY) > PIE_DWELL_MOVE)
+    {
+        mDwellX = x;
+        mDwellY = y;
+        mDwellTimer.start();
+    }
+    // </Kokua>
 
     // move mouse coordinates to be relative to the pie center
     LLVector2 mouseVector((F32)(x - PIE_OUTER_SIZE), (F32)(y - PIE_OUTER_SIZE));
@@ -218,6 +229,7 @@ void PieMenu::show(S32 x, S32 y, LLView* spawning_view)
     // cleanup
     mSlice = NULL;
     mOldSlice = NULL;
+    mDwellSlice = NULL;     // <Kokua/>
 
     // draw the menu on screen
     setVisible(TRUE);
@@ -252,9 +264,16 @@ void PieMenu::setVisible(bool visible)
     // hide the menu if needed
     if (!visible)
     {
+        // <Kokua> a pie being created while another one is open (dwell submenus) is told
+        // to hide; only a pie that was on screen clears the menus
+        bool was_visible = getVisible();
         hide();
         // clear all menus and temporary selections
-        sMenuContainer->hideMenus();
+        if (was_visible)
+        {
+            sMenuContainer->hideMenus();
+        }
+        // </Kokua>
     }
 }
 
@@ -479,7 +498,63 @@ void PieMenu::draw()
 
     // give control back to the UI library
     LLView::draw();
+
+    checkDwellSubmenu();    // <Kokua/>
 }
+
+// <Kokua> Resting the mouse on a slice that has a dwell submenu (the objects worn on an
+// attachment point) opens that submenu; a click on the slice still runs its own action
+void PieMenu::checkDwellSubmenu()
+{
+    PieSlice* slice = dynamic_cast<PieSlice*>(mSlice);
+    if (slice != mDwellSlice)
+    {
+        mDwellSlice = slice;
+        mDwellDone = false;
+        mDwellTimer.start();
+        return;
+    }
+    if (!slice || mDwellDone || mDwellTimer.getElapsedTimeF32() < PIE_DWELL_TIME)
+    {
+        return;
+    }
+
+    mDwellDone = true;
+    PieMenu* submenu = slice->buildDwellSubmenu();
+    if (submenu && !submenu->mMySlices.empty())
+    {
+        enterSubmenu(submenu);
+        mSlice = NULL;
+        mDwellSlice = NULL;
+    }
+}
+
+void PieMenu::enterSubmenu(PieMenu* submenu)
+{
+    // remember we clicked the menu already at least once
+    mFirstClick = false;
+    // remember where we came from, to be able to go back
+    mSlicesHistory.push_back(mSlices);
+    // swap out the list of items for the ones in the submenu
+    mSlices = &submenu->mMySlices;
+    // reset enable update checks for slices
+    for (slice_list_t::iterator it = mSlices->begin(); it != mSlices->end(); ++it)
+    {
+        PieSlice* resetSlice = dynamic_cast<PieSlice*>(*it);
+        if (resetSlice)
+        {
+            resetSlice->resetUpdateEnabledCheck();
+        }
+    }
+#if PIE_POPUP_EFFECT
+    // restart the popup timer
+    mPopupTimer.reset();
+    mPopupTimer.start();
+#endif
+    // make a sound
+    make_ui_sound("UISndPieMenuAppear");
+}
+// </Kokua>
 
 bool PieMenu::appendContextSubMenu(PieMenu* menu)
 {
@@ -566,30 +641,9 @@ bool PieMenu::handleMouseButtonUp(S32 x, S32 y, MASK mask)
             PieMenu* currentSubmenu = dynamic_cast<PieMenu*>(mSlice);
             if (currentSubmenu)
             {
-                // if so, remember we clicked the menu already at least once
-                mFirstClick = false;
-                // remember where we came from, to be able to go back
-                mSlicesHistory.push_back(mSlices);
-                // swap out the list of items for the ones in the submenu
-                mSlices = &currentSubmenu->mMySlices;
-                // reset enable update checks for slices
-                for (slice_list_t::iterator it = mSlices->begin(); it != mSlices->end(); ++it)
-                {
-                    PieSlice* resetSlice = dynamic_cast<PieSlice*>(*it);
-                    if (resetSlice)
-                    {
-                        resetSlice->resetUpdateEnabledCheck();
-                    }
-                }
+                enterSubmenu(currentSubmenu);   // <Kokua/> shared with the dwell submenus
                 // the menu stays visible
                 visible = TRUE;
-#if PIE_POPUP_EFFECT
-                // restart the popup timer
-                mPopupTimer.reset();
-                mPopupTimer.start();
-#endif
-                // make a sound
-                make_ui_sound("UISndPieMenuAppear");
             }
         }
         // show or hide the menu, as needed

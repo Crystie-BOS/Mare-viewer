@@ -30,6 +30,8 @@
 
 #include "lluictrl.h"
 
+class PieMenu;  // <Kokua/>
+
 // A slice in the pie. Does nothing by itself, just stores the function and
 // parameter to be execued when the user clicks on this item
 class PieSlice : public LLUICtrl
@@ -56,6 +58,15 @@ public:
     };
 
     PieSlice(const Params& p);
+    ~PieSlice();    // <Kokua/>
+
+    // <Kokua> A submenu that opens when the mouse rests on the slice, such as the objects
+    // worn on an attachment point. The provider builds it from the slice's on_click
+    // function name and parameter, or returns NULL when the slice has none.
+    typedef std::function<PieMenu*(const std::string& function_name, const LLSD& parameter)> dwell_submenu_provider_t;
+    static void setDwellSubmenuProvider(const dwell_submenu_provider_t& provider) { sDwellSubmenuProvider = provider; }
+    PieMenu* buildDwellSubmenu();
+    // </Kokua>
 
     // call these before checking on enabled/visible status
     void updateEnabled();
@@ -95,6 +106,13 @@ protected:
     bool mAutohide;
     bool mCheckEnableOnce;
     bool mDoUpdateEnabled;
+
+    // <Kokua> dwell submenu
+    std::string mClickFunctionName;
+    LLSD mClickParameter;
+    PieMenu* mDwellSubmenu = NULL;
+    static dwell_submenu_provider_t sDwellSubmenuProvider;
+    // </Kokua>
 
 private:
     enable_signal_t mEnableSignal;
