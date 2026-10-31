@@ -2548,7 +2548,6 @@ void LLPanelProfile::createClassified()
     mPanelClassifieds->createClassified();
     mTabContainer->selectTabPanel(mPanelClassifieds);
 }
-
 // <FS:Zi> FIRE-32184: Online/Offline status not working for non-friends
 FSPanelPropertiesObserver::FSPanelPropertiesObserver() : LLAvatarPropertiesObserver(),
     mPanelProfile(nullptr)

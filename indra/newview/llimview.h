@@ -28,6 +28,7 @@
 #define LL_LLIMVIEW_H
 
 #include "../llui/lldockablefloater.h"
+#include "llchatservicehistory.h"
 #include "lleventtimer.h"
 #include "llinstantmessage.h"
 
@@ -125,7 +126,16 @@ public:
         /** ad-hoc sessions involve sophisticated chat history file naming schemes */
         void buildHistoryFileName();
 
+        // Direct history is an asynchronous overlay; these operations never discard live rows.
         void loadHistory();
+        void replaceHistoricalMessages(const chat_message_list_t& history);
+
+        // Account deletion is the explicit exception that clears both live and historical rows.
+        void clearForHistoryDeletion();
+        bool isChatHistoryLoading() const
+        {
+            return mChatServiceHistory.isLoading();
+        }
 
         LLUUID mSessionID;
         std::string mName;
@@ -149,6 +159,9 @@ public:
         S32 mNumUnread;
 
         chat_message_list_t mMsgs;
+
+        // Historical rows are replaced as one overlay so live rows remain untouched.
+        LLChatServiceHistory::History mChatServiceHistory;
 
         LLVoiceChannel* mVoiceChannel;
         LLIMSpeakerMgr* mSpeakers;
@@ -191,6 +204,9 @@ public:
      * Returns NULL if the session does not exist
      */
     LLIMSession* findIMSession(const LLUUID& session_id) const;
+
+    // Reload every model-owned direct session, including sessions without an open floater.
+    void reloadDirectHistories();
 
     /**
      * Find an Ad-Hoc IM Session with specified participants
@@ -235,6 +251,7 @@ public:
      * Add a message to an IM Model - the message is saved in a message store associated with a session specified by session_id
      * and also saved into a file if log2file is specified.
      * It sends new message signal for each added message.
+     * history_context carries ChatService metadata through delivery and translation.
      */
     // <FS:Ansariel> Added is_announcement parameter
     //void addMessage(const LLUUID& session_id, const std::string& from, const LLUUID& from_id, const std::string& utf8_text, bool log2file = true, bool is_region_msg = false);
@@ -246,7 +263,8 @@ public:
                     bool is_announcement = false,
                     bool keyword_alert_performed = false,
                     bool is_region_msg = false,
-                    U32 time_stamp = 0);
+                    U32 time_stamp = 0,
+                    LLSD history_context = LLSD());
 
     void processAddingMessage(const LLUUID& session_id,
                                 const std::string& from,
@@ -256,7 +274,8 @@ public:
                                 bool is_announcement = false,
                                 bool keyword_alert_performed = false,
                                 bool is_region_msg = false,
-                                U32 time_stamp = 0);
+                    U32 time_stamp = 0,
+                    LLSD history_context = LLSD());
 
     /**
      * Similar to addMessage(...) above but won't send a signal about a new message added
@@ -265,7 +284,8 @@ public:
     //LLIMModel::LLIMSession* addMessageSilently(const LLUUID& session_id, const std::string& from, const LLUUID& from_id,
     //  const std::string& utf8_text, bool log2file = true, bool is_region_msg = false);
     LLIMModel::LLIMSession* addMessageSilently(const LLUUID& session_id, const std::string& from, const LLUUID& from_id,
-        const std::string& utf8_text, bool log2file = true, bool is_announcement = false, bool is_region_msg = false, U32 time_stamp = 0);
+        const std::string& utf8_text, bool log2file = true, bool is_announcement = false, bool is_region_msg = false, U32 time_stamp = 0,
+        LLSD history_context = LLSD());
 
     /**
      * Add a system message to an IM Model
@@ -391,7 +411,8 @@ public:
                     bool is_region_msg = false,
                     U32 timestamp = 0,
                     LLUUID display_id = LLUUID::null,
-                    std::string_view display_name = "");
+                    std::string_view display_name = "",
+                    const LLSD& original_text = LLSD());
 
     void addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args);
 
