@@ -70,6 +70,8 @@ bool gCameraBtnPan = false;
 
 const S32 SLOP_RANGE = 4;
 
+extern bool agent_push_forward(const LLKeyPressState& s);
+
 //
 // Camera - shared functionality
 //
@@ -88,8 +90,10 @@ LLToolCamera::LLToolCamera()
     mMouseSteering(false),
     mMouseUpX(0),
     mMouseUpY(0),
-    mMouseUpMask(MASK_NONE)
-{ }
+    mMouseUpMask(MASK_NONE),
+    mKeyState(LLKeyPressState(false,false,false,1.0))
+{
+}
 
 
 LLToolCamera::~LLToolCamera()
@@ -439,14 +443,21 @@ bool LLToolCamera::handleHover(S32 x, S32 y, MASK mask)
         ctrl_hold_mouse_walk = ctrl_walk;
         if (!right_hold_mouse_walk)
         {
-            agent_push_forward(ctrl_walk ? KEYSTATE_DOWN : KEYSTATE_UP);
+           mKeyState.mState = (ctrl_walk ? KEYSTATE_DOWN : KEYSTATE_UP);
+           agent_push_forward(mKeyState);
         }
     }
     if (right_hold_mouse_walk || ctrl_hold_mouse_walk)
     {
-        agent_push_forward(KEYSTATE_LEVEL);
+        mKeyState.mState = KEYSTATE_LEVEL;
+        agent_push_forward(mKeyState);
     }
     //</FS:JL>
+    else if (gViewerWindow->getRightMouseDown())
+    {
+        mKeyState.mState = KEYSTATE_LEVEL;
+        agent_push_forward(mKeyState);
+    }
 
     S32 dx = gViewerWindow->getCurrentMouseDX();
     S32 dy = gViewerWindow->getCurrentMouseDY();
@@ -586,7 +597,8 @@ bool LLToolCamera::handleRightMouseDown(S32 x, S32 y, MASK mask)
 {
     if (mMouseSteering && gSavedSettings.getBOOL("KokuaSingularityMouseMovement"))
     {
-        agent_push_forward(KEYSTATE_DOWN);
+        mKeyState.mState = KEYSTATE_DOWN;
+        agent_push_forward(mKeyState);
         right_hold_mouse_walk = true;
         return true;
     }
@@ -600,7 +612,8 @@ bool LLToolCamera::handleRightMouseUp(S32 x, S32 y, MASK mask)
 {
     if (mMouseSteering || right_hold_mouse_walk || ctrl_hold_mouse_walk)
     {
-        agent_push_forward(KEYSTATE_UP);
+        mKeyState.mState = KEYSTATE_UP;
+        agent_push_forward(mKeyState);
         right_hold_mouse_walk = false;
         ctrl_hold_mouse_walk = false;
         return true;
