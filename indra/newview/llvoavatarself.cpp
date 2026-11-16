@@ -403,9 +403,9 @@ static std::vector<std::pair<std::string, LLUUID> > kokua_worn_objects_on_point(
     return objects;
 }
 
-// Pie: an attachment point with several objects opens a pie with "All" and the objects
-// worn there (click one to detach only it); objects that don't fit go to "More >" pies.
-// A point with a single object keeps the plain click that detaches it.
+// Pie: an attachment point in use opens a pie with the names of the objects worn there
+// (click one to detach only it), after "All" when there are several; objects that don't
+// fit go to "More >" pies.
 static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::string, LLUUID> >& objects, size_t first)
 {
     const size_t PIE_NAME_LENGTH = 18;
@@ -414,7 +414,7 @@ static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::st
     PieMenu* pie = LLUICtrlFactory::create<PieMenu>(pie_params);
 
     size_t slots = PIE_MAX_SLICES;
-    if (first == 0)
+    if (first == 0 && objects.size() > 1)
     {
         // what a click on the point did before: detach everything worn there
         PieSlice::Params all_params;
@@ -469,13 +469,13 @@ static bool kokua_detach_point_has_pie(const std::string& function_name, const L
     }
     const LLViewerJointAttachment* attachment =
         get_if_there(gAgentAvatarp->mAttachmentPoints, parameter.asInteger(), (LLViewerJointAttachment*)NULL);
-    return attachment && attachment->getNumObjects() > 1;
+    return attachment && attachment->getNumObjects() > 0;
 }
 
 static PieMenu* kokua_detach_point_pie(const std::string& function_name, const LLSD& parameter)
 {
     std::vector<std::pair<std::string, LLUUID> > objects = kokua_worn_objects_on_point(parameter.asInteger());
-    return objects.size() > 1 ? kokua_build_detach_point_pie(objects, 0) : NULL;
+    return objects.empty() ? NULL : kokua_build_detach_point_pie(objects, 0);
 }
 
 // Hovering the row opens the list of the objects worn on the point, to detach them one
@@ -590,7 +590,7 @@ static LLMenuItemGL* kokua_create_detach_point_item(LLMenuItemCallGL::Params ite
 
 bool LLVOAvatarSelf::buildMenus()
 {
-    // <Kokua> pie: an attachment point with several objects opens the list of them
+    // <Kokua> pie: an attachment point in use opens the list of the objects worn there
     static LLCachedControl<bool> point_submenus(gSavedSettings, "KokuaDetachPointSubmenus", true);
     if (point_submenus)
     {

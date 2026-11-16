@@ -118,6 +118,10 @@ class PieMenu : public LLMenuGL
 
     // <Kokua> switch the pie to a submenu, remembering where we came from
     void enterSubmenu(PieMenu* submenu);
+    // whether this menu or its submenus have a slice that can be clicked
+    bool hasEnabledSlices();
+    bool mHasEnabledSlices = true;
+    LLFrameTimer mHasEnabledSlicesTimer;
     // </Kokua>
 };
 
