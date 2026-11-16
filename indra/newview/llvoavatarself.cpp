@@ -414,13 +414,11 @@ static std::vector<std::pair<std::string, LLUUID> > kokua_worn_objects_on_point(
 static bool kokua_can_take_off_wearable(const LLUUID& item_id)
 {
     bool allowed = true;
-#if 0
 //MK
     gAgent.mRRInterface.mHandleNoStrip = FALSE;
     allowed = !gRRenabled || gAgent.mRRInterface.canUnwear(gInventory.getItem(item_id));
     gAgent.mRRInterface.mHandleNoStrip = TRUE;
 //mk
-#endif
     return allowed;
 }
 
@@ -428,17 +426,13 @@ static void kokua_take_off_wearable(const LLUUID& item_id)
 {
     if (kokua_can_take_off_wearable(item_id))
     {
-#if 0
 //MK
         gAgent.mRRInterface.mHandleNoStrip = FALSE;
 //mk
-#endif
         LLAppearanceMgr::instance().removeItemFromAvatar(item_id);
-#if 0
 //MK
         gAgent.mRRInterface.mHandleNoStrip = TRUE;
 //mk
-#endif
     }
 }
 
