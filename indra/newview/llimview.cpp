@@ -1953,7 +1953,7 @@ LLIMModel::LLIMSession* LLIMModel::addMessageSilently(const LLUUID& session_id, 
 
     // Append without recomposing stale history. History loads and snapshot
     // updates reconcile copies when their source data is published.
-    addToHistory(session_id, from_name, from_id, utf8_text, is_announcement || is_region_msg, timestamp);
+    addToHistory(session_id, from_name, from_id, utf8_text, is_announcement, is_region_msg, timestamp);
     if (session->isP2P())
     {
         LLChatServiceHistory::recordLiveMessage(session->mMsgs.front(), history_context);
@@ -2200,8 +2200,7 @@ void LLIMModel::sendMessage(const std::string& utf8_text,
         std::string from;
         LLAgentUI::buildFullname(from);
         LLIMModel::getInstance()->addMessage(im_session_id, from, gAgentID, utf8_text,
-                                           true, false, 0, history_context);
-
+                                           true, false, false, false, 0, history_context);
         //local echo for the legacy communicate panel
         std::string history_echo;
         LLAgentUI::buildFullname(history_echo);
