@@ -683,14 +683,12 @@ static bool kokua_can_take_off_type(const std::string& clothing)
     {
         return false;
     }
-#if 0
 //MK
     if (gRRenabled && (gAgent.mRRInterface.contains("remoutfit") || gAgent.mRRInterface.contains("remoutfit:" + clothing)))
     {
         return false;
     }
 //mk
-#endif
     return true;
 }
 
