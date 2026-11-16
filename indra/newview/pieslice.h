@@ -60,12 +60,19 @@ public:
     PieSlice(const Params& p);
     ~PieSlice();    // <Kokua/>
 
-    // <Kokua> A submenu that opens when the mouse rests on the slice, such as the objects
-    // worn on an attachment point. The provider builds it from the slice's on_click
-    // function name and parameter, or returns NULL when the slice has none.
-    typedef std::function<PieMenu*(const std::string& function_name, const LLSD& parameter)> dwell_submenu_provider_t;
-    static void setDwellSubmenuProvider(const dwell_submenu_provider_t& provider) { sDwellSubmenuProvider = provider; }
-    PieMenu* buildDwellSubmenu();
+    // <Kokua> A submenu built when the slice is clicked, such as the objects worn on an
+    // attachment point: the click then opens it instead of running the slice's action.
+    // Both providers get the slice's on_click function name and parameter; "has" tells
+    // whether the slice opens a submenu right now (it is asked while drawing).
+    typedef std::function<bool(const std::string& function_name, const LLSD& parameter)> has_click_submenu_t;
+    typedef std::function<PieMenu*(const std::string& function_name, const LLSD& parameter)> build_click_submenu_t;
+    static void setClickSubmenuProvider(const has_click_submenu_t& has, const build_click_submenu_t& build)
+    {
+        sHasClickSubmenu = has;
+        sBuildClickSubmenu = build;
+    }
+    bool hasClickSubmenu() const;
+    PieMenu* buildClickSubmenu();
     // </Kokua>
 
     // call these before checking on enabled/visible status
@@ -107,11 +114,12 @@ protected:
     bool mCheckEnableOnce;
     bool mDoUpdateEnabled;
 
-    // <Kokua> dwell submenu
+    // <Kokua> click submenu
     std::string mClickFunctionName;
     LLSD mClickParameter;
-    PieMenu* mDwellSubmenu = NULL;
-    static dwell_submenu_provider_t sDwellSubmenuProvider;
+    PieMenu* mClickSubmenu = NULL;
+    static has_click_submenu_t sHasClickSubmenu;
+    static build_click_submenu_t sBuildClickSubmenu;
     // </Kokua>
 
 private:

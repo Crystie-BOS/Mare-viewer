@@ -118,13 +118,6 @@ class PieMenu : public LLMenuGL
 
     // <Kokua> switch the pie to a submenu, remembering where we came from
     void enterSubmenu(PieMenu* submenu);
-    // resting the mouse on a slice with a dwell submenu opens it
-    void checkDwellSubmenu();
-    PieSlice* mDwellSlice = NULL;
-    bool mDwellDone = false;
-    LLFrameTimer mDwellTimer;
-    S32 mDwellX = 0;
-    S32 mDwellY = 0;
     // </Kokua>
 };
 

@@ -16,7 +16,7 @@
     <key>KokuaDetachPointSubmenus</key>
     <map>
       <key>Comment</key>
-      <string>In the Detach menus, hovering an attachment point lists the objects worn there to detach them one by one; clicking the point still detaches all of them (applies at next login)</string>
+      <string>In the Detach menus, an attachment point lists the objects worn there to detach them one by one: on hover in the list menus, and in the pie by clicking a point that has several objects (All detaches them all). Off: a click on the point detaches all of them (applies at next login)</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

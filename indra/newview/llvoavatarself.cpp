@@ -403,8 +403,9 @@ static std::vector<std::pair<std::string, LLUUID> > kokua_worn_objects_on_point(
     return objects;
 }
 
-// Pie: resting the mouse on an attachment point slice opens a pie with the objects worn
-// there (click one to detach only it); objects that don't fit go to "More >" pies
+// Pie: an attachment point with several objects opens a pie with "All" and the objects
+// worn there (click one to detach only it); objects that don't fit go to "More >" pies.
+// A point with a single object keeps the plain click that detaches it.
 static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::string, LLUUID> >& objects, size_t first)
 {
     const size_t PIE_NAME_LENGTH = 18;
@@ -412,8 +413,29 @@ static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::st
     pie_params.visible(false);
     PieMenu* pie = LLUICtrlFactory::create<PieMenu>(pie_params);
 
+    size_t slots = PIE_MAX_SLICES;
+    if (first == 0)
+    {
+        // what a click on the point did before: detach everything worn there
+        PieSlice::Params all_params;
+        all_params.name = "all";
+        all_params.label = LLTrans::getString("KokuaPieAll");
+        all_params.on_click.function = [objects](LLUICtrl*, const LLSD&)
+        {
+            for (const std::pair<std::string, LLUUID>& object : objects)
+            {
+                if (kokua_can_detach_worn_object(object.second))
+                {
+                    kokua_detach_worn_object(object.second);
+                }
+            }
+        };
+        pie->addChild(LLUICtrlFactory::create<PieSlice>(all_params));
+        --slots;
+    }
+
     size_t count = objects.size() - first;
-    size_t shown = count > PIE_MAX_SLICES ? PIE_MAX_SLICES - 1 : count;
+    size_t shown = count > slots ? slots - 1 : count;
     for (size_t i = first; i < first + shown; ++i)
     {
         std::string label = objects[i].first;
@@ -439,14 +461,21 @@ static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::st
     return pie;
 }
 
-static PieMenu* kokua_detach_point_dwell_pie(const std::string& function_name, const LLSD& parameter)
+static bool kokua_detach_point_has_pie(const std::string& function_name, const LLSD& parameter)
 {
-    if (function_name != "Attachment.DetachFromPoint")
+    if (function_name != "Attachment.DetachFromPoint" || !isAgentAvatarValid())
     {
-        return NULL;
+        return false;
     }
+    const LLViewerJointAttachment* attachment =
+        get_if_there(gAgentAvatarp->mAttachmentPoints, parameter.asInteger(), (LLViewerJointAttachment*)NULL);
+    return attachment && attachment->getNumObjects() > 1;
+}
+
+static PieMenu* kokua_detach_point_pie(const std::string& function_name, const LLSD& parameter)
+{
     std::vector<std::pair<std::string, LLUUID> > objects = kokua_worn_objects_on_point(parameter.asInteger());
-    return objects.empty() ? NULL : kokua_build_detach_point_pie(objects, 0);
+    return objects.size() > 1 ? kokua_build_detach_point_pie(objects, 0) : NULL;
 }
 
 // Hovering the row opens the list of the objects worn on the point, to detach them one
@@ -561,9 +590,16 @@ static LLMenuItemGL* kokua_create_detach_point_item(LLMenuItemCallGL::Params ite
 
 bool LLVOAvatarSelf::buildMenus()
 {
-    // <Kokua> pie: resting on an attachment point slice lists the objects worn there
+    // <Kokua> pie: an attachment point with several objects opens the list of them
     static LLCachedControl<bool> point_submenus(gSavedSettings, "KokuaDetachPointSubmenus", true);
-    PieSlice::setDwellSubmenuProvider(point_submenus ? kokua_detach_point_dwell_pie : PieSlice::dwell_submenu_provider_t());
+    if (point_submenus)
+    {
+        PieSlice::setClickSubmenuProvider(kokua_detach_point_has_pie, kokua_detach_point_pie);
+    }
+    else
+    {
+        PieSlice::setClickSubmenuProvider(PieSlice::has_click_submenu_t(), PieSlice::build_click_submenu_t());
+    }
     // </Kokua>
 
     //-------------------------------------------------------------------------

@@ -28,7 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "pieslice.h"
-#include "piemenu.h"    // <Kokua/> dwell submenu
+#include "piemenu.h"    // <Kokua/> click submenu
 
 // pick up parameters from the XUI definition
 PieSlice::Params::Params() :
@@ -53,26 +53,32 @@ PieSlice::PieSlice(const PieSlice::Params& p) :
     LL_DEBUGS("Pie") << "PieSlice::PieSlice(): " << mLabel << " " << mAutohide << " " << mCheckEnableOnce << LL_ENDL;
 }
 
-// <Kokua> dwell submenu
-PieSlice::dwell_submenu_provider_t PieSlice::sDwellSubmenuProvider;
+// <Kokua> click submenu
+PieSlice::has_click_submenu_t PieSlice::sHasClickSubmenu;
+PieSlice::build_click_submenu_t PieSlice::sBuildClickSubmenu;
 
 PieSlice::~PieSlice()
 {
-    delete mDwellSubmenu;
+    delete mClickSubmenu;
 }
 
-PieMenu* PieSlice::buildDwellSubmenu()
+bool PieSlice::hasClickSubmenu() const
 {
-    if (!sDwellSubmenuProvider || mClickFunctionName.empty())
+    return sHasClickSubmenu && !mClickFunctionName.empty() && sHasClickSubmenu(mClickFunctionName, mClickParameter);
+}
+
+PieMenu* PieSlice::buildClickSubmenu()
+{
+    if (!sBuildClickSubmenu || !hasClickSubmenu())
     {
         return NULL;
     }
-    PieMenu* submenu = sDwellSubmenuProvider(mClickFunctionName, mClickParameter);
+    PieMenu* submenu = sBuildClickSubmenu(mClickFunctionName, mClickParameter);
     if (submenu)
     {
         // the previous one is no longer shown: the pie is on this slice's menu
-        delete mDwellSubmenu;
-        mDwellSubmenu = submenu;
+        delete mClickSubmenu;
+        mClickSubmenu = submenu;
     }
     return submenu;
 }
@@ -85,7 +91,7 @@ void PieSlice::initFromParams(const Params& p)
     if (p.on_click.isProvided())
     {
         setCommitCallback(initCommitCallback(p.on_click));
-        // <Kokua> kept for the dwell submenu provider
+        // <Kokua> kept for the click submenu provider
         mClickFunctionName = p.on_click.function_name;
         mClickParameter = p.on_click.parameter;
         // </Kokua>
