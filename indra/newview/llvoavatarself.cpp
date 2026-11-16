@@ -403,10 +403,72 @@ static std::vector<std::pair<std::string, LLUUID> > kokua_worn_objects_on_point(
     return objects;
 }
 
-// Pie: an attachment point in use opens a pie with the names of the objects worn there
-// (click one to detach only it), after "All" when there are several; objects that don't
-// fit go to "More >" pies.
-static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::string, LLUUID> >& objects, size_t first)
+// Clothing layers of a type, the top one first, for the Take Off > Clothes pie
+static bool kokua_can_take_off_wearable(const LLUUID& item_id)
+{
+    bool allowed = true;
+#if 0
+//MK
+    gAgent.mRRInterface.mHandleNoStrip = FALSE;
+    allowed = !gRRenabled || gAgent.mRRInterface.canUnwear(gInventory.getItem(item_id));
+    gAgent.mRRInterface.mHandleNoStrip = TRUE;
+//mk
+#endif
+    return allowed;
+}
+
+static void kokua_take_off_wearable(const LLUUID& item_id)
+{
+    if (kokua_can_take_off_wearable(item_id))
+    {
+#if 0
+//MK
+        gAgent.mRRInterface.mHandleNoStrip = FALSE;
+//mk
+#endif
+        LLAppearanceMgr::instance().removeItemFromAvatar(item_id);
+#if 0
+//MK
+        gAgent.mRRInterface.mHandleNoStrip = TRUE;
+//mk
+#endif
+    }
+}
+
+static LLWearableType::EType kokua_clothing_type(const LLSD& parameter)
+{
+    LLWearableType::EType type = LLWearableType::getInstance()->typeNameToType(parameter.asString());
+    bool clothing = type >= LLWearableType::WT_SHAPE && type < LLWearableType::WT_COUNT
+        && LLWearableType::getInstance()->getAssetType(type) == LLAssetType::AT_CLOTHING;
+    return clothing ? type : LLWearableType::WT_INVALID;
+}
+
+static std::vector<std::pair<std::string, LLUUID> > kokua_worn_wearables_of_type(LLWearableType::EType type)
+{
+    std::vector<std::pair<std::string, LLUUID> > wearables;
+    if (type == LLWearableType::WT_INVALID)
+    {
+        return wearables;
+    }
+    for (U32 i = gAgentWearables.getWearableCount(type); i > 0; --i)
+    {
+        const LLViewerWearable* wearable = gAgentWearables.getViewerWearable(type, i - 1);
+        if (wearable)
+        {
+            wearables.emplace_back(wearable->getName(), gAgentWearables.getWearableItemID(type, i - 1));
+        }
+    }
+    return wearables;
+}
+
+// Pie: an attachment point in use, or a clothing type with layers worn, opens a pie with
+// the names of what is worn there (click one to remove only it), after "All" when there
+// are several; names that don't fit go to "More >" pies.
+typedef std::function<bool(const LLUUID&)> kokua_can_remove_t;
+typedef std::function<void(const LLUUID&)> kokua_remove_t;
+
+static PieMenu* kokua_build_worn_list_pie(const std::vector<std::pair<std::string, LLUUID> >& objects, size_t first,
+                                          const kokua_can_remove_t& can_remove, const kokua_remove_t& remove)
 {
     const size_t PIE_NAME_LENGTH = 18;
     PieMenu::Params pie_params;
@@ -416,17 +478,16 @@ static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::st
     size_t slots = PIE_MAX_SLICES;
     if (first == 0 && objects.size() > 1)
     {
-        // what a click on the point did before: detach everything worn there
         PieSlice::Params all_params;
         all_params.name = "all";
         all_params.label = LLTrans::getString("KokuaPieAll");
-        all_params.on_click.function = [objects](LLUICtrl*, const LLSD&)
+        all_params.on_click.function = [objects, can_remove, remove](LLUICtrl*, const LLSD&)
         {
             for (const std::pair<std::string, LLUUID>& object : objects)
             {
-                if (kokua_can_detach_worn_object(object.second))
+                if (can_remove(object.second))
                 {
-                    kokua_detach_worn_object(object.second);
+                    remove(object.second);
                 }
             }
         };
@@ -448,34 +509,54 @@ static PieMenu* kokua_build_detach_point_pie(const std::vector<std::pair<std::st
         slice_params.label = label;
         slice_params.tool_tip = objects[i].first;
         LLUUID id = objects[i].second;
-        slice_params.on_click.function = [id](LLUICtrl*, const LLSD&) { kokua_detach_worn_object(id); };
-        slice_params.on_enable.function = [id](LLUICtrl*, const LLSD&) { return kokua_can_detach_worn_object(id); };
+        slice_params.on_click.function = [id, remove](LLUICtrl*, const LLSD&) { remove(id); };
+        slice_params.on_enable.function = [id, can_remove](LLUICtrl*, const LLSD&) { return can_remove(id); };
         pie->addChild(LLUICtrlFactory::create<PieSlice>(slice_params));
     }
     if (shown < count)
     {
-        PieMenu* more = kokua_build_detach_point_pie(objects, first + shown);
+        PieMenu* more = kokua_build_worn_list_pie(objects, first + shown, can_remove, remove);
         more->setLabel(LLTrans::getString("KokuaPieMore"));
         pie->appendContextSubMenu(more);
     }
     return pie;
 }
 
-static bool kokua_detach_point_has_pie(const std::string& function_name, const LLSD& parameter)
+static bool kokua_worn_list_has_pie(const std::string& function_name, const LLSD& parameter)
 {
-    if (function_name != "Attachment.DetachFromPoint" || !isAgentAvatarValid())
+    if (!isAgentAvatarValid())
     {
         return false;
     }
-    const LLViewerJointAttachment* attachment =
-        get_if_there(gAgentAvatarp->mAttachmentPoints, parameter.asInteger(), (LLViewerJointAttachment*)NULL);
-    return attachment && attachment->getNumObjects() > 0;
+    if (function_name == "Attachment.DetachFromPoint")
+    {
+        const LLViewerJointAttachment* attachment =
+            get_if_there(gAgentAvatarp->mAttachmentPoints, parameter.asInteger(), (LLViewerJointAttachment*)NULL);
+        return attachment && attachment->getNumObjects() > 0;
+    }
+    if (function_name == "Edit.TakeOff")
+    {
+        LLWearableType::EType type = kokua_clothing_type(parameter);
+        return type != LLWearableType::WT_INVALID && gAgentWearables.getWearableCount(type) > 0;
+    }
+    return false;
 }
 
-static PieMenu* kokua_detach_point_pie(const std::string& function_name, const LLSD& parameter)
+static PieMenu* kokua_worn_list_pie(const std::string& function_name, const LLSD& parameter)
 {
-    std::vector<std::pair<std::string, LLUUID> > objects = kokua_worn_objects_on_point(parameter.asInteger());
-    return objects.empty() ? NULL : kokua_build_detach_point_pie(objects, 0);
+    if (function_name == "Attachment.DetachFromPoint")
+    {
+        std::vector<std::pair<std::string, LLUUID> > objects = kokua_worn_objects_on_point(parameter.asInteger());
+        return objects.empty() ? NULL
+            : kokua_build_worn_list_pie(objects, 0, kokua_can_detach_worn_object, kokua_detach_worn_object);
+    }
+    if (function_name == "Edit.TakeOff")
+    {
+        std::vector<std::pair<std::string, LLUUID> > wearables = kokua_worn_wearables_of_type(kokua_clothing_type(parameter));
+        return wearables.empty() ? NULL
+            : kokua_build_worn_list_pie(wearables, 0, kokua_can_take_off_wearable, kokua_take_off_wearable);
+    }
+    return NULL;
 }
 
 // Hovering the row opens the list of the objects worn on the point, to detach them one
@@ -590,11 +671,12 @@ static LLMenuItemGL* kokua_create_detach_point_item(LLMenuItemCallGL::Params ite
 
 bool LLVOAvatarSelf::buildMenus()
 {
-    // <Kokua> pie: an attachment point in use opens the list of the objects worn there
+    // <Kokua> pie: an attachment point in use, or a clothing type with layers worn,
+    // opens the list of what is worn there
     static LLCachedControl<bool> point_submenus(gSavedSettings, "KokuaDetachPointSubmenus", true);
     if (point_submenus)
     {
-        PieSlice::setClickSubmenuProvider(kokua_detach_point_has_pie, kokua_detach_point_pie);
+        PieSlice::setClickSubmenuProvider(kokua_worn_list_has_pie, kokua_worn_list_pie);
     }
     else
     {
