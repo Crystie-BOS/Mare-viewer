@@ -559,14 +559,22 @@ static PieMenu* kokua_worn_list_pie(const std::string& function_name, const LLSD
     return NULL;
 }
 
-// Hovering the row opens the list of the objects worn on the point, to detach them one
-// by one; clicking the row itself detaches all of them, as the plain detach rows do
-class KokuaDetachPointBranch : public LLContextMenuBranch
+// List menus: hovering the row opens the list of what is worn there (the objects on an
+// attachment point, the clothing layers of a type) to remove them one by one; clicking
+// the row itself still runs its own action, as the plain rows do
+class KokuaWornListBranch : public LLContextMenuBranch
 {
 public:
-    KokuaDetachPointBranch(const LLContextMenuBranch::Params& p) : LLContextMenuBranch(p) {}
+    typedef std::function<bool()> has_worn_t;
+    typedef std::function<void(LLContextMenu*)> fill_list_t;
 
-    void setAttachmentPoint(S32 point) { mAttachmentPoint = point; }
+    KokuaWornListBranch(const LLContextMenuBranch::Params& p) : LLContextMenuBranch(p) {}
+
+    void setProviders(const has_worn_t& has_worn, const fill_list_t& fill_list)
+    {
+        mHasWorn = has_worn;
+        mFillList = fill_list;
+    }
 
     void buildDrawLabel() override
     {
@@ -586,55 +594,62 @@ public:
         }
         if (highlight && !getHighlight())
         {
-            rebuildObjectList();
+            LLContextMenu* menu = getBranch();
+            if (menu && mFillList)
+            {
+                menu->empty();
+                mFillList(menu);
+            }
         }
         LLContextMenuBranch::setHighlight(highlight);
     }
 
     void onCommit() override
     {
-        // Runs the Attachment.DetachFromPoint commit callback set on the row
+        // Runs the commit callback set on the row
         LLMenuItemGL::onCommit();
     }
 
 private:
-    const LLViewerJointAttachment* getAttachment() const
-    {
-        return isAgentAvatarValid()
-            ? get_if_there(gAgentAvatarp->mAttachmentPoints, mAttachmentPoint, (LLViewerJointAttachment*)NULL)
-            : NULL;
-    }
+    bool isFilled() const { return mHasWorn && mHasWorn(); }
 
-    bool isFilled() const
-    {
-        const LLViewerJointAttachment* attachment = getAttachment();
-        return attachment && attachment->getNumObjects() > 0;
-    }
-
-    void rebuildObjectList()
-    {
-        LLContextMenu* menu = getBranch();
-        const LLViewerJointAttachment* attachment = getAttachment();
-        if (!menu || !attachment)
-        {
-            return;
-        }
-        menu->empty();
-
-        for (const auto& [name, object_id] : kokua_worn_objects_on_point(mAttachmentPoint))
-        {
-            LLMenuItemCallGL::Params item_params;
-            item_params.name = name;
-            item_params.label = name;
-            LLUUID id = object_id;
-            item_params.on_click.function = [id](LLUICtrl*, const LLSD&) { kokua_detach_worn_object(id); };
-            item_params.on_enable.function = [id](LLUICtrl*, const LLSD&) { return kokua_can_detach_worn_object(id); };
-            menu->addChild(LLUICtrlFactory::create<LLMenuItemCallGL>(item_params));
-        }
-    }
-
-    S32 mAttachmentPoint = 0;
+    has_worn_t mHasWorn;
+    fill_list_t mFillList;
 };
+
+static void kokua_add_worn_list_row(LLContextMenu* menu, const std::string& name, const LLUUID& id,
+                                    const kokua_can_remove_t& can_remove, const kokua_remove_t& remove)
+{
+    LLMenuItemCallGL::Params item_params;
+    item_params.name = name;
+    item_params.label = name;
+    item_params.on_click.function = [id, remove](LLUICtrl*, const LLSD&) { remove(id); };
+    item_params.on_enable.function = [id, can_remove](LLUICtrl*, const LLSD&) { return can_remove(id); };
+    menu->addChild(LLUICtrlFactory::create<LLMenuItemCallGL>(item_params));
+}
+
+static KokuaWornListBranch* kokua_create_worn_list_branch(const std::string& name, const std::string& label,
+                                                          const std::string& function_name, const LLSD& parameter)
+{
+    LLContextMenu::Params menu_params;
+    menu_params.name = name;
+    menu_params.label = label;
+    menu_params.visible = false;
+    LLContextMenu* branch = LLUICtrlFactory::create<LLContextMenu>(menu_params);
+    LLMenuGL::sMenuContainer->addChild(branch);
+
+    LLContextMenuBranch::Params p;
+    p.name = name;
+    p.label = label;
+    p.branch = branch;
+    p.enabled_color = LLUIColorTable::instance().getColor("MenuItemEnabledColor");
+    p.disabled_color = LLUIColorTable::instance().getColor("MenuItemDisabledColor");
+    p.highlight_bg_color = LLUIColorTable::instance().getColor("MenuItemHighlightBgColor");
+    p.highlight_fg_color = LLUIColorTable::instance().getColor("MenuItemHighlightFgColor");
+    p.commit_callback.function_name = function_name;
+    p.commit_callback.parameter = parameter;
+    return LLUICtrlFactory::create<KokuaWornListBranch>(p);
+}
 
 // Detach row for an attachment point. With KokuaDetachPointSubmenus off (read when the
 // menus are built, at login) it is the plain row that detaches everything at the point
@@ -646,26 +661,107 @@ static LLMenuItemGL* kokua_create_detach_point_item(LLMenuItemCallGL::Params ite
         return LLUICtrlFactory::create<LLMenuItemCallGL>(item_params);
     }
 
-    LLContextMenu::Params menu_params;
-    menu_params.name = item_params.name;
-    menu_params.label = item_params.label;
-    menu_params.visible = false;
-    LLContextMenu* branch = LLUICtrlFactory::create<LLContextMenu>(menu_params);
-    LLMenuGL::sMenuContainer->addChild(branch);
-
-    LLContextMenuBranch::Params p;
-    p.name = item_params.name;
-    p.label = item_params.label;
-    p.branch = branch;
-    p.enabled_color = LLUIColorTable::instance().getColor("MenuItemEnabledColor");
-    p.disabled_color = LLUIColorTable::instance().getColor("MenuItemDisabledColor");
-    p.highlight_bg_color = LLUIColorTable::instance().getColor("MenuItemHighlightBgColor");
-    p.highlight_fg_color = LLUIColorTable::instance().getColor("MenuItemHighlightFgColor");
-    p.commit_callback.function_name = "Attachment.DetachFromPoint";
-    p.commit_callback.parameter = point;
-    KokuaDetachPointBranch* item = LLUICtrlFactory::create<KokuaDetachPointBranch>(p);
-    item->setAttachmentPoint(point);
+    KokuaWornListBranch* item = kokua_create_worn_list_branch(item_params.name, item_params.label, "Attachment.DetachFromPoint", point);
+    item->setProviders(
+        [point]() { return kokua_worn_list_has_pie("Attachment.DetachFromPoint", point); },
+        [point](LLContextMenu* menu)
+        {
+            for (const auto& [name, object_id] : kokua_worn_objects_on_point(point))
+            {
+                kokua_add_worn_list_row(menu, name, object_id, kokua_can_detach_worn_object, kokua_detach_worn_object);
+            }
+        });
     return item;
+}
+
+// Whether Take Off is allowed for a clothing type, as Edit.EnableTakeOff decides it
+static bool kokua_can_take_off_type(const std::string& clothing)
+{
+    LLWearableType::EType type = kokua_clothing_type(clothing);
+    if (type == LLWearableType::WT_INVALID || gAgentWearables.getWearableCount(type) == 0)
+    {
+        return false;
+    }
+#if 0
+//MK
+    if (gRRenabled && (gAgent.mRRInterface.contains("remoutfit") || gAgent.mRRInterface.contains("remoutfit:" + clothing)))
+    {
+        return false;
+    }
+//mk
+#endif
+    return true;
+}
+
+// Take Off > Clothes in a list menu: the rows of the clothing types become rows that
+// also list the layers worn of the type, the top one first; clicking the row still
+// takes off the top layer
+static void kokua_list_clothing_layers(LLContextMenu* menu)
+{
+    if (!menu)
+    {
+        return;
+    }
+    static const std::map<std::string, std::string> CLOTHING_ROWS = {
+        { "Shirt", "shirt" }, { "Pants", "pants" }, { "Skirt", "skirt" }, { "Shoes", "shoes" },
+        { "Socks", "socks" }, { "Jacket", "jacket" }, { "Gloves", "gloves" },
+        { "Self Undershirt", "undershirt" }, { "Self Underpants", "underpants" },
+        { "Self Tattoo", "tattoo" }, { "Self Physics", "physics" }, { "Self Alpha", "alpha" } };
+
+    std::vector<LLMenuItemGL*> rows;
+    for (U32 i = 0; i < menu->getItemCount(); ++i)
+    {
+        rows.push_back(menu->getItem(i));
+    }
+    bool is_clothes_menu = false;
+    for (LLMenuItemGL* row : rows)
+    {
+        if (LLContextMenuBranch* branch = dynamic_cast<LLContextMenuBranch*>(row))
+        {
+            if (!dynamic_cast<KokuaWornListBranch*>(row))
+            {
+                kokua_list_clothing_layers(branch->getBranch());
+            }
+        }
+        else if (row->getName() == "All Clothes")
+        {
+            is_clothes_menu = true;
+        }
+    }
+    if (!is_clothes_menu)
+    {
+        return;
+    }
+
+    // the rows are taken out and put back in the same order with the new ones in place
+    for (LLMenuItemGL* row : rows)
+    {
+        menu->removeChild(row);
+    }
+    for (LLMenuItemGL* row : rows)
+    {
+        std::map<std::string, std::string>::const_iterator found = CLOTHING_ROWS.find(row->getName());
+        if (found == CLOTHING_ROWS.end() || !dynamic_cast<LLMenuItemCallGL*>(row))
+        {
+            menu->addChild(row);
+            continue;
+        }
+        std::string clothing = found->second;
+        KokuaWornListBranch* item = kokua_create_worn_list_branch(row->getName(), row->getLabel(), "Edit.TakeOff", clothing);
+        item->setProviders(
+            [clothing]() { return kokua_can_take_off_type(clothing); },
+            [clothing](LLContextMenu* list)
+            {
+                std::vector<std::pair<std::string, LLUUID> > wearables = kokua_worn_wearables_of_type(kokua_clothing_type(clothing));
+                for (const std::pair<std::string, LLUUID>& wearable : wearables)
+                {
+                    kokua_add_worn_list_row(list, wearable.first, wearable.second, kokua_can_take_off_wearable, kokua_take_off_wearable);
+                }
+            });
+        menu->addChild(item);
+        row->die();
+    }
+    menu->needsArrange();
 }
 // </Kokua>
 
@@ -677,6 +773,9 @@ bool LLVOAvatarSelf::buildMenus()
     if (point_submenus)
     {
         PieSlice::setClickSubmenuProvider(kokua_worn_list_has_pie, kokua_worn_list_pie);
+        // the list menus get the clothing layers too
+        kokua_list_clothing_layers(gMenuAvatarSelf);
+        kokua_list_clothing_layers(gMenuAttachmentSelf);
     }
     else
     {
