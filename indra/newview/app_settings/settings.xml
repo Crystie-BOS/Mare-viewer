@@ -13,6 +13,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaSitOnGroundClassic</key>
+    <map>
+      <key>Comment</key>
+      <string>Sit on the ground as before 26.5: the avatar sits on whatever is under it, also a prim floor. When off, uses the 26.5 behaviour: Sit first walks to the terrain below (which fails on a prim floor) and does nothing when the terrain is more than 30 m away</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaVisitedTrashRemovesSelected</key>
     <map>
       <key>Comment</key>
