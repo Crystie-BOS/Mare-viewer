@@ -4944,6 +4944,11 @@ void LLFolderBridge::buildContextMenuOptions(U32 flags, menuentry_vec_t&   items
             mWearables = true;
         }
         items.push_back("Compare Folders");
+        if (flags & ITEM_IN_MULTI_SELECTION)
+        {
+            // Only one folder can go on the left side
+            disabled_items.push_back("Compare Folders");
+        }
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
         if (LLFolderType::FT_NONE == cat->getPreferredType())
         {

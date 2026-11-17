@@ -830,6 +830,10 @@ void LLTaskCategoryBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
     std::vector<std::string> items;
     std::vector<std::string> disabled_items;
     items.push_back("Compare Folders");    // <Kokua/> compare the object contents with an inventory folder
+    if (flags & ITEM_IN_MULTI_SELECTION)
+    {
+        disabled_items.push_back("Compare Folders");
+    }
     hide_context_entries(menu, items, disabled_items);
 }
 
