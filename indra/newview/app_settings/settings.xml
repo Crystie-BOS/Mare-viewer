@@ -13,6 +13,28 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaPieDimEmptySubmenus</key>
+    <map>
+      <key>Comment</key>
+      <string>In the pie menu, show a submenu with nothing to click in it (such as a body part with nothing worn on it in Detach) dimmed and disabled, like a disabled slice</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaDetachPointSubmenus</key>
+    <map>
+      <key>Comment</key>
+      <string>In the Detach menus, an attachment point lists the objects worn there to detach them one by one: on hover in the list menus, and in the pie by clicking a point in use (All detaches them all). In the pie, Take Off > Clothes lists the layers worn of each type the same way. Off: a click detaches all the objects on the point, or takes off the top layer of the type (applies at next login)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaChatTeleportOrigin</key>
     <map>
       <key>Comment</key>
