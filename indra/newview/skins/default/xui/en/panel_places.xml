@@ -26,6 +26,9 @@ background_visible="true"
   <string
    name="tooltip_trash_history"
    value="Delete list of visited places" />
+  <string
+   name="tooltip_trash_visited_item"
+   value="Remove selected place from history" />
   <layout_stack
     animate="false"
     border_size="0"

@@ -69,6 +69,7 @@
 #include "llteleporthistorystorage.h"
 #include "lltoggleablemenu.h"
 #include "llviewerinventory.h"
+#include "llviewercontrol.h"
 #include "llviewermenu.h"
 #include "llviewermessage.h"
 #include "llviewerparcelmgr.h"
@@ -692,7 +693,8 @@ void LLPanelPlaces::onTabSelected()
     }
     else
     {
-        mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_history"));
+        static LLCachedControl<bool> remove_selected(gSavedSettings, "KokuaVisitedTrashRemovesSelected", true);
+        mRemoveSelectedBtn->setToolTip(getString(remove_selected ? "tooltip_trash_visited_item" : "tooltip_trash_history"));
     }
 }
 
@@ -1254,7 +1256,8 @@ void LLPanelPlaces::createTabs()
         }
         else
         {
-            mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_history"));
+            static LLCachedControl<bool> remove_selected(gSavedSettings, "KokuaVisitedTrashRemovesSelected", true);
+            mRemoveSelectedBtn->setToolTip(getString(remove_selected ? "tooltip_trash_visited_item" : "tooltip_trash_history"));
         }
 
         mActivePanel->setRemoveBtn(mRemoveSelectedBtn);

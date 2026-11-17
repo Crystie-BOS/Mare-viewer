@@ -1694,8 +1694,6 @@ void LLAgent::sitDown()
     }
     if (gRRenabled && gAgent.mRRInterface.contains("sit"))
     {
-        return;
-    }
     if (gRRenabled && gAgentAvatarp && !gAgentAvatarp->mIsSitting)
     {
         // We are now standing, and we want to sit down => store our current location so that we can snap back here when we stand up, if under @standtp
@@ -1706,6 +1704,17 @@ void LLAgent::sitDown()
         }
     }
 //mk
+    // Kokua: sit on the ground as before 26.5, letting the server sit the avatar
+    // on whatever is under it. The 26.5 code below looks only at the terrain
+    // height, so on a prim floor (such as a balcony) it walks towards the terrain
+    // under it, never gets there and never sits.
+    static LLCachedControl<bool> sit_classic(gSavedSettings, "KokuaSitOnGroundClassic", true);
+    if (sit_classic)
+    {
+        setControlFlags(AGENT_CONTROL_SIT_ON_GROUND);
+        return;
+    }
+
     // Sit on the ground directly beneath (or above) the agent's current position.
     // Refuse if that spot is too far away, and otherwise walk/fly there first,
     // rather than snapping straight down onto it (e.g. terrain far below a flying

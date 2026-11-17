@@ -75,6 +75,7 @@ private:
     void onCollapseAllFolders();
     void onClearTeleportHistory();
     bool onClearTeleportHistoryDialog(const LLSD& notification, const LLSD& response);
+    bool onRemoveSelectedDialog(const LLSD& notification, const LLSD& response);
 
     void refresh() override;
     void getNextTab(const LLDate& item_date, S32& curr_tab, LLDate& tab_date);
