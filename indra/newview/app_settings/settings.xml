@@ -13,6 +13,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaVisitedTrashRemovesSelected</key>
+    <map>
+      <key>Comment</key>
+      <string>In Places > Visited, the trash button removes the selected place instead of the whole history; clearing the history moves to the gear menu</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaPieDimEmptySubmenus</key>
     <map>
       <key>Comment</key>

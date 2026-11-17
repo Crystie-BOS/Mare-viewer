@@ -548,6 +548,38 @@ void LLTeleportHistoryPanel::onTeleport()
 // virtual
 void LLTeleportHistoryPanel::onRemoveSelected()
 {
+    // Kokua: like in the other Places tabs, the trash button removes the
+    // selected place. Clearing the whole history moves to the gear menu.
+    static LLCachedControl<bool> remove_selected(gSavedSettings, "KokuaVisitedTrashRemovesSelected", true);
+    if (remove_selected)
+    {
+        if (!mLastSelectedFlatlList)
+        {
+            return;
+        }
+        std::vector<LLPanel*> selected;
+        mLastSelectedFlatlList->getSelectedItems(selected);
+        LLSD indexes = LLSD::emptyArray();
+        for (LLPanel* panel : selected)
+        {
+            LLTeleportHistoryFlatItem* itemp = dynamic_cast<LLTeleportHistoryFlatItem*>(panel);
+            if (itemp)
+            {
+                indexes.append(itemp->getIndex());
+            }
+        }
+        if (indexes.size() == 0)
+        {
+            return;
+        }
+        // Same confirmation as deleting landmarks and inventory items
+        LLSD args;
+        args["QUESTION"] = LLTrans::getString(indexes.size() > 1 ? "DeleteItems" : "DeleteItem");
+        LLSD payload;
+        payload["indexes"] = indexes;
+        LLNotificationsUtil::add("DeleteItems", args, payload, boost::bind(&LLTeleportHistoryPanel::onRemoveSelectedDialog, this, _1, _2));
+        return;
+    }
     LLNotificationsUtil::add("ConfirmClearTeleportHistory", LLSD(), LLSD(), boost::bind(&LLTeleportHistoryPanel::onClearTeleportHistoryDialog, this, _1, _2));
 }
 
@@ -583,7 +615,8 @@ void LLTeleportHistoryPanel::updateVerbs()
 
     if (sRemoveBtn)
     {
-        sRemoveBtn->setEnabled(true);
+        static LLCachedControl<bool> remove_selected(gSavedSettings, "KokuaVisitedTrashRemovesSelected", true);
+        sRemoveBtn->setEnabled(!remove_selected || isSingleItemSelected());
     }
 }
 
@@ -979,6 +1012,80 @@ void LLTeleportHistoryPanel::onAccordionTabClose(LLAccordionCtrlTab *tab)
     mHistoryAccordion->arrange();
 }
 
+bool LLTeleportHistoryPanel::onRemoveSelectedDialog(const LLSD& notification, const LLSD& response)
+{
+    if (LLNotificationsUtil::getSelectedOption(notification, response) != 0)
+    {
+        return false;
+    }
+    // Remove from the highest index down so the lower ones stay valid.
+    std::vector<S32> indexes;
+    const LLSD& list = notification["payload"]["indexes"];
+    for (LLSD::array_const_iterator it = list.beginArray(); it != list.endArray(); ++it)
+    {
+        indexes.push_back(it->asInteger());
+    }
+    std::sort(indexes.begin(), indexes.end(), std::greater<S32>());
+    indexes.erase(std::unique(indexes.begin(), indexes.end()), indexes.end());
+    LLTeleportHistoryStorage* storage = LLTeleportHistoryStorage::getInstance();
+    for (S32 index : indexes)
+    {
+        storage->removeItem(index);
+    }
+    storage->save();
+
+    // Take the removed places out of the lists instead of rebuilding them,
+    // so the list keeps its scroll position.
+    for (LLAccordionCtrlTab* tab : mItemContainers)
+    {
+        if (!tab || !tab->getVisible())
+            continue;
+        LLFlatListView* fv = getFlatListViewFromTab(tab);
+        if (!fv)
+            continue;
+
+        std::vector<LLPanel*> items;
+        fv->getItems(items);
+        for (LLPanel* panel : items)
+        {
+            LLTeleportHistoryFlatItem* item = dynamic_cast<LLTeleportHistoryFlatItem*>(panel);
+            if (!item)
+                continue;
+            S32 index = item->getIndex();
+            S32 removed_below = 0;
+            bool removed = false;
+            for (S32 removed_index : indexes)
+            {
+                if (removed_index == index)
+                {
+                    removed = true;
+                    break;
+                }
+                if (removed_index < index)
+                {
+                    removed_below++;
+                }
+            }
+            if (removed)
+            {
+                LLTeleportHistoryFlatItemStorage::instance().removeItem(item);
+                fv->removeItem(item);
+            }
+            else if (removed_below > 0)
+            {
+                item->setIndex(index - removed_below);
+            }
+        }
+        if (fv->size() == 0)
+        {
+            tab->setVisible(false);
+        }
+    }
+    mHistoryAccordion->arrange();
+    updateVerbs();
+    return false;
+}
+
 bool LLTeleportHistoryPanel::onClearTeleportHistoryDialog(const LLSD& notification, const LLSD& response)
 {
 
@@ -1088,6 +1195,10 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
         LLTeleportHistoryStorage::getInstance()->removeItem(index);
         LLTeleportHistoryStorage::getInstance()->save();
         showTeleportHistory();
+    }
+    else if ("clear_history" == command_name)
+    {
+        LLNotificationsUtil::add("ConfirmClearTeleportHistory", LLSD(), LLSD(), boost::bind(&LLTeleportHistoryPanel::onClearTeleportHistoryDialog, this, _1, _2));
     }
 }
 
