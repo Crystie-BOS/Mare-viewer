@@ -997,8 +997,8 @@ void LLFloaterPreference::onOpen(const LLSD& key)
     // Load (double-)click to walk/teleport settings.
     updateClickActionViews();
 
-#if LL_LINUX
-    // Lixux doesn't support automatic maose warp mode
+#if LL_LINUX || LL_DARWIN
+    // Linux and macOS don't support automatic mouse warp mode
     LLComboBox* combo = getChild<LLComboBox>("mouse_warp_combo");
     S32 mode = gSavedSettings.getS32("MouseWarpMode");
     if (mode == 0)
