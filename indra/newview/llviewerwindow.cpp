@@ -3542,7 +3542,14 @@ void LLViewerWindow::moveCursorToCenter()
         // MacOS
         // If 'decoupled', CGAssociateMouseAndMouseCursorPosition can make mouse stay in
         // one place and not move, do not move it (needs testing).
+#if LL_DARWIN
+        // Kokua: on macOS the cursor is decoupled during mouselook and drags,
+        // so isWrapMouse() returns false and the camera stops following the mouse.
+        // Treat Automatic as On.
+        mouse_warp = true;
+#else
         mouse_warp = mWindow->isWrapMouse();
+#endif
         break;
     case 1:
         mouse_warp = true;
