@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "pieslice.h"
+#include "piemenu.h"    // <Kokua/> click submenu
 
 // pick up parameters from the XUI definition
 PieSlice::Params::Params() :
@@ -52,6 +53,37 @@ PieSlice::PieSlice(const PieSlice::Params& p) :
     LL_DEBUGS("Pie") << "PieSlice::PieSlice(): " << mLabel << " " << mAutohide << " " << mCheckEnableOnce << LL_ENDL;
 }
 
+// <Kokua> click submenu
+PieSlice::has_click_submenu_t PieSlice::sHasClickSubmenu;
+PieSlice::build_click_submenu_t PieSlice::sBuildClickSubmenu;
+
+PieSlice::~PieSlice()
+{
+    delete mClickSubmenu;
+}
+
+bool PieSlice::hasClickSubmenu() const
+{
+    return sHasClickSubmenu && !mClickFunctionName.empty() && sHasClickSubmenu(mClickFunctionName, mClickParameter);
+}
+
+PieMenu* PieSlice::buildClickSubmenu()
+{
+    if (!sBuildClickSubmenu || !hasClickSubmenu())
+    {
+        return NULL;
+    }
+    PieMenu* submenu = sBuildClickSubmenu(mClickFunctionName, mClickParameter);
+    if (submenu)
+    {
+        // the previous one is no longer shown: the pie is on this slice's menu
+        delete mClickSubmenu;
+        mClickSubmenu = submenu;
+    }
+    return submenu;
+}
+// </Kokua>
+
 // initialize parameters
 void PieSlice::initFromParams(const Params& p)
 {
@@ -59,6 +91,10 @@ void PieSlice::initFromParams(const Params& p)
     if (p.on_click.isProvided())
     {
         setCommitCallback(initCommitCallback(p.on_click));
+        // <Kokua> kept for the click submenu provider
+        mClickFunctionName = p.on_click.function_name;
+        mClickParameter = p.on_click.parameter;
+        // </Kokua>
     }
     // add a callback if on_visible is provided
     if (p.on_visible.isProvided())

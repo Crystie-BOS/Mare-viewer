@@ -33,6 +33,8 @@
 
 const S32 PIE_MAX_SLICES = 8;
 
+class PieSlice;     // <Kokua/>
+
 // PieChildRegistry contains a list of allowed child types for the XUI definition
 struct PieChildRegistry : public LLChildRegistry<PieChildRegistry>
 {
@@ -113,6 +115,14 @@ class PieMenu : public LLMenuGL
     F32 getScaleFactor();
 
     S32 mCurrentSegment;
+
+    // <Kokua> switch the pie to a submenu, remembering where we came from
+    void enterSubmenu(PieMenu* submenu);
+    // whether this menu or its submenus have a slice that can be clicked
+    bool hasEnabledSlices();
+    bool mHasEnabledSlices = true;
+    LLFrameTimer mHasEnabledSlicesTimer;
+    // </Kokua>
 };
 
 #endif // PIEMENU_H
