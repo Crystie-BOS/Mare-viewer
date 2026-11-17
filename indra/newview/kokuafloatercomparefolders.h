@@ -26,6 +26,7 @@
 #include "llinventoryobserver.h"
 #include "llvoinventorylistener.h"
 
+class LLFolderViewItem;
 class LLInventoryObject;
 class LLInventoryPanel;
 class LLRadioGroup;
@@ -40,6 +41,7 @@ public:
 
     bool postBuild() override;
     void draw() override;
+    void drawConeToFolderRow(F32 max_opacity, LLFolderViewItem* folder);
     void onOpen(const LLSD& key) override;
     bool handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
                            EDragAndDropType cargo_type, void* cargo_data,

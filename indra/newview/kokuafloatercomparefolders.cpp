@@ -24,6 +24,7 @@
 
 #include "llagent.h"
 #include "llbutton.h"
+#include "lldraghandle.h"
 #include "llfolderview.h"
 #include "llinventoryfunctions.h"
 #include "llinventorymodel.h"
@@ -31,6 +32,7 @@
 #include "llinventorypanel.h"
 #include "llpanelobjectinventory.h"
 #include "llradiogroup.h"
+#include "llscrollcontainer.h"
 #include "llscrolllistctrl.h"
 #include "llselectmgr.h"
 #include "lltooldraganddrop.h"
@@ -102,6 +104,78 @@ void KokuaFloaterCompareFolders::setConeOwnerTaskFolder(LLPanel* content_panel, 
     mConeTaskFolderID = folder_id;
 }
 
+// Like LLFloater::drawConeToOwner, but the cone ends on the folder's row
+// (its icon and name) instead of the whole folder view, which also covers
+// its open contents and the full width of the list.
+void KokuaFloaterCompareFolders::drawConeToFolderRow(F32 max_opacity, LLFolderViewItem* folder)
+{
+    LLRect owner_rect;
+    bool visible = false;
+    if (folder && folder->isInVisibleChain() && hasFocus() && mContextConeOpacity > 0.001f
+        && gFocusMgr.childHasKeyboardFocus(this))
+    {
+        const LLRect& rect = folder->getLocalRect();
+        S32 left = llmax(0, folder->getLabelXPos() - 20); // include the folder icon
+        S32 right = folder->getLabelXPos() + LLFontGL::getFontSansSerifSmall()->getWidth(folder->getLabel().c_str()) + 4;
+        LLRect row(left, rect.mTop, llmin(right, rect.mRight), rect.mTop - folder->getItemHeight());
+        folder->localRectToOtherView(row, &owner_rect, this);
+
+        // Keep only the part shown in the list (it may be scrolled)
+        visible = true;
+        LLScrollContainer* scroller = folder->getParentByType<LLScrollContainer>();
+        if (scroller)
+        {
+            LLRect shown;
+            scroller->localRectToOtherView(scroller->getLocalRect(), &shown, this);
+            visible = owner_rect.overlaps(shown);
+            owner_rect.intersectWith(shown);
+        }
+    }
+
+    if (visible)
+    {
+        const F32 in_alpha = CONTEXT_CONE_IN_ALPHA;
+        const F32 out_alpha = CONTEXT_CONE_OUT_ALPHA;
+        LLRect local_rect = getLocalRect();
+        gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);
+        LLGLEnable cull_face(GL_CULL_FACE);
+        gGL.begin(LLRender::TRIANGLE_STRIP);
+        {
+            gGL.color4f(0.f, 0.f, 0.f, in_alpha * mContextConeOpacity);
+            gGL.vertex2i(owner_rect.mLeft, owner_rect.mTop);
+            gGL.color4f(0.f, 0.f, 0.f, out_alpha * mContextConeOpacity);
+            gGL.vertex2i(local_rect.mLeft, local_rect.mTop);
+            gGL.color4f(0.f, 0.f, 0.f, in_alpha * mContextConeOpacity);
+            gGL.vertex2i(owner_rect.mRight, owner_rect.mTop);
+            gGL.color4f(0.f, 0.f, 0.f, out_alpha * mContextConeOpacity);
+            gGL.vertex2i(local_rect.mRight, local_rect.mTop);
+            gGL.color4f(0.f, 0.f, 0.f, in_alpha * mContextConeOpacity);
+            gGL.vertex2i(owner_rect.mRight, owner_rect.mBottom);
+            gGL.color4f(0.f, 0.f, 0.f, out_alpha * mContextConeOpacity);
+            gGL.vertex2i(local_rect.mRight, local_rect.mBottom);
+            gGL.color4f(0.f, 0.f, 0.f, in_alpha * mContextConeOpacity);
+            gGL.vertex2i(owner_rect.mLeft, owner_rect.mBottom);
+            gGL.color4f(0.f, 0.f, 0.f, out_alpha * mContextConeOpacity);
+            gGL.vertex2i(local_rect.mLeft, local_rect.mBottom);
+            gGL.color4f(0.f, 0.f, 0.f, in_alpha * mContextConeOpacity);
+            gGL.vertex2i(owner_rect.mLeft, owner_rect.mTop);
+            gGL.color4f(0.f, 0.f, 0.f, out_alpha * mContextConeOpacity);
+            gGL.vertex2i(local_rect.mLeft, local_rect.mTop);
+        }
+        gGL.end();
+    }
+
+    // Same fade as drawConeToOwner: shown while the floater is being dragged
+    if (gFocusMgr.childHasMouseCapture(getDragHandle()))
+    {
+        mContextConeOpacity = lerp(mContextConeOpacity, max_opacity, LLSmoothInterpolation::getInterpolant(CONTEXT_CONE_FADE_TIME));
+    }
+    else
+    {
+        mContextConeOpacity = lerp(mContextConeOpacity, 0.f, LLSmoothInterpolation::getInterpolant(CONTEXT_CONE_FADE_TIME));
+    }
+}
+
 void KokuaFloaterCompareFolders::draw()
 {
     // Context cone back to the folder that opened the floater, as the color and texture pickers do
@@ -121,7 +195,7 @@ void KokuaFloaterCompareFolders::draw()
             }
         }
     }
-    drawConeToOwner(mContextConeOpacity, max_opacity, cone_owner);
+    drawConeToFolderRow(max_opacity, dynamic_cast<LLFolderViewItem*>(cone_owner));
 
     // The object only sends its contents when asked: ask again when they changed,
     // the same checks the Content tab of the build floater does
@@ -276,6 +350,17 @@ bool KokuaFloaterCompareFolders::handleDragAndDrop(S32 x, S32 y, MASK mask, bool
     if (drop)
     {
         setFolder((ESide)side, obj->getUUID());
+        if (side == LEFT)
+        {
+            // Point the cone to the folder in the inventory window it was dragged from
+            // (the top one); no cone when it is not shown there.
+            LLInventoryPanel* inventory = LLInventoryPanel::getActiveInventoryPanel(false);
+            LLFolderViewItem* row = inventory ? inventory->getItemByID(obj->getUUID()) : nullptr;
+            if (row)
+            {
+                setConeOwner(row);
+            }
+        }
     }
     return true;
 }
