@@ -413,6 +413,21 @@ void KokuaFloaterCompareFolders::onTransfer(ESide from)
 
     for (const LLUUID& id : ids)
     {
+#if 0
+//MK
+        // Like Paste in the inventory: nothing comes out of a folder locked by RLV into an unlocked one
+        if (gRRenabled && !move)
+        {
+            const LLInventoryObject* obj = gInventory.getObject(id);
+            if (obj && !gAgent.mRRInterface.isFolderLocked(dest_cat)
+                && gAgent.mRRInterface.isFolderLocked(gInventory.getCategory(obj->getParentUUID())))
+            {
+                ++skipped;
+                continue;
+            }
+        }
+//mk
+#endif
         if (LLViewerInventoryItem* item = gInventory.getItem(id))
         {
             if (item->getParentUUID() == dest_id)
@@ -422,7 +437,15 @@ void KokuaFloaterCompareFolders::onTransfer(ESide from)
             else if (move)
             {
                 gInventory.changeItemParent(item, dest_id, false);
-                ++done;
+                // The move can be refused (RLV folder locks): count only what really moved
+                if (item->getParentUUID() == dest_id)
+                {
+                    ++done;
+                }
+                else
+                {
+                    ++skipped;
+                }
             }
             else if (item->getIsLinkType())
             {
@@ -452,7 +475,14 @@ void KokuaFloaterCompareFolders::onTransfer(ESide from)
             else if (move)
             {
                 gInventory.changeCategoryParent(cat, dest_id, false);
-                ++done;
+                if (cat->getParentUUID() == dest_id)
+                {
+                    ++done;
+                }
+                else
+                {
+                    ++skipped;
+                }
             }
             else
             {
