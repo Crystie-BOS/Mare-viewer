@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes" ?>
 <floater
  can_resize="true"
- height="440"
+ height="462"
  layout="topleft"
- min_height="250"
+ min_height="272"
  min_width="420"
  name="kokua_compare_folders"
  help_topic="kokua_compare_folders"
@@ -17,6 +17,8 @@
     <floater.string name="object_no_modify">You need permission to modify the object to put items in it.</floater.string>
     <floater.string name="differences_status">Only left: [LEFT]. Only right: [RIGHT]. Folders on both sides that differ inside: [FOLDERS].</floater.string>
     <floater.string name="still_loading">Some folders are still loading, try again in a moment.</floater.string>
+    <floater.string name="drop_header">Drop a folder here</floater.string>
+    <floater.string name="drop_tooltip">Drop a folder here to show it on this side</floater.string>
     <floater.string name="moved_status">Moved: [DONE]. Skipped: [SKIPPED] (system folder, or already there).</floater.string>
     <layout_stack
      follows="all"
@@ -43,7 +45,7 @@
              mouse_opaque="false"
              name="left_header_bg"
              top="0"
-             width="310" />
+             width="286" />
             <text
              follows="left|top|right"
              height="18"
@@ -53,7 +55,17 @@
              tool_tip="Drop a folder here to show it on this side"
              top="0"
              use_ellipses="true"
-             width="302">Drop a folder here</text>
+             width="280">Drop a folder here</text>
+            <button
+             follows="top|right"
+             height="18"
+             label="⇄"
+             layout="topleft"
+             left="288"
+             name="swap_btn"
+             tool_tip="Swap the left and right folders"
+             top="0"
+             width="22" />
             <panel
              follows="all"
              height="350"
@@ -195,11 +207,11 @@
     </radio_group>
     <text
      follows="left|right|bottom"
-     height="18"
+     height="30"
      layout="topleft"
-     left_pad="8"
+     left="6"
      name="status_text"
-     top_delta="2"
-     use_ellipses="true"
-     width="214" />
+     top="429"
+     width="628"
+     wrap="true" />
 </floater>

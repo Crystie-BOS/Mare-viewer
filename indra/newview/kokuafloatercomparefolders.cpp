@@ -25,6 +25,7 @@
 #include "llagent.h"
 #include "llbutton.h"
 #include "lldraghandle.h"
+#include "llfloaterreg.h"
 #include "llfolderview.h"
 #include "llinventoryfunctions.h"
 #include "llinventorymodel.h"
@@ -86,6 +87,7 @@ bool KokuaFloaterCompareFolders::postBuild()
     getChild<LLButton>("to_right_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onTransfer, this, LEFT));
     getChild<LLButton>("to_left_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onTransfer, this, RIGHT));
     getChild<LLButton>("select_diff_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onSelectDifferences, this));
+    getChild<LLButton>("swap_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onSwapSides, this));
 
     gInventory.addObserver(this);
     updateButtons();
@@ -177,8 +179,48 @@ void KokuaFloaterCompareFolders::drawConeToFolderRow(F32 max_opacity, LLFolderVi
     }
 }
 
+void KokuaFloaterCompareFolders::fitSides()
+{
+    // The lists must fill exactly the space under each header, also after resizing the floater:
+    // otherwise their bottom goes out of view and so do the scroll bar's lower end and thumb
+    const S32 HEADER_SPACE = 22;    // header and the gap under it
+    for (S32 side = LEFT; side <= RIGHT; ++side)
+    {
+        LLView* holder = mPlaceholder[side]->getParent();
+        if (!holder)
+        {
+            continue;
+        }
+        const LLRect& holder_rect = holder->getRect();
+        const LLRect place_rect(0, llmax(0, holder_rect.getHeight() - HEADER_SPACE), llmax(0, holder_rect.getWidth() - 4), 0);
+        if (mPlaceholder[side]->getRect() != place_rect)
+        {
+            mPlaceholder[side]->setShape(place_rect);
+        }
+        const LLRect list_rect(0, place_rect.getHeight(), place_rect.getWidth(), 0);
+        if (mPanel[side])
+        {
+            if (mPanel[side]->getRect() != list_rect)
+            {
+                mPanel[side]->setShape(list_rect);
+            }
+            LLScrollContainer* scroller = mPanel[side]->getScrollableContainer();
+            if (scroller && scroller->getRect() != list_rect)
+            {
+                scroller->setShape(list_rect);
+            }
+        }
+        if (side == LEFT && mObjectList->getRect() != list_rect)
+        {
+            mObjectList->setShape(list_rect);
+        }
+    }
+}
+
 void KokuaFloaterCompareFolders::draw()
 {
+    fitSides();
+
     // Context cone back to the folder that opened the floater, as the color and texture pickers do
     static LLCachedControl<F32> max_opacity(gSavedSettings, "PickerContextOpacity", 0.4f);
     LLView* cone_owner = mConeOwner.get();
@@ -295,6 +337,8 @@ void KokuaFloaterCompareFolders::updateMarks()
     const bool object_marks = !mMarked[LEFT].empty() && leftIsObject();
     mMarked[LEFT].clear();
     mMarked[RIGHT].clear();
+    mMarkedParents[LEFT].clear();
+    mMarkedParents[RIGHT].clear();
     if ((mPanel[LEFT] || leftIsObject()) && mPanel[RIGHT])
     {
         contents_map_t contents[2];
@@ -320,6 +364,26 @@ void KokuaFloaterCompareFolders::updateMarks()
         }
         fillContents(mFolderID[RIGHT], contents[RIGHT], complete);
         markDifferences(contents, !leftIsObject(), complete);
+
+        // The folders above each difference, up to the side's folder, show that something inside differs
+        for (S32 side = LEFT; side <= RIGHT; ++side)
+        {
+            if (side == LEFT && leftIsObject())
+            {
+                continue;
+            }
+            for (const LLUUID& id : mMarked[side])
+            {
+                const LLInventoryObject* obj = gInventory.getObject(id);
+                LLUUID parent_id = obj ? obj->getParentUUID() : LLUUID::null;
+                while (parent_id.notNull() && parent_id != mFolderID[side]
+                       && mMarkedParents[side].insert(parent_id).second)
+                {
+                    const LLViewerInventoryCategory* cat = gInventory.getCategory(parent_id);
+                    parent_id = cat ? cat->getParentUUID() : LLUUID::null;
+                }
+            }
+        }
     }
     if (leftIsObject() && (object_marks || !mMarked[LEFT].empty()))
     {
@@ -336,11 +400,18 @@ void KokuaFloaterCompareFolders::applyMarks(bool marked)
         {
             continue;
         }
+        for (const LLUUID& id : mMarkedParents[side])
+        {
+            if (LLFolderViewItem* row = mPanel[side]->getItemByID(id))
+            {
+                row->setMarkLevel(marked ? LLFolderViewItem::MARK_CONTAINS : LLFolderViewItem::MARK_NONE);
+            }
+        }
         for (const LLUUID& id : mMarked[side])
         {
             if (LLFolderViewItem* row = mPanel[side]->getItemByID(id))
             {
-                row->setMarked(marked);
+                row->setMarkLevel(marked ? LLFolderViewItem::MARK_DIFFERS : LLFolderViewItem::MARK_NONE);
             }
         }
     }
@@ -351,6 +422,12 @@ void KokuaFloaterCompareFolders::onOpen(const LLSD& key)
     if (key.isUUID() && key.asUUID().notNull())
     {
         setFolder(LEFT, key.asUUID());
+    }
+    else if (key.isMap() && key.has("left") && key.has("right"))
+    {
+        // Two folders selected in the inventory: one on each side
+        setFolder(LEFT, key["left"].asUUID());
+        setFolder(RIGHT, key["right"].asUUID());
     }
     else if (key.isMap() && key.has("object_id"))
     {
@@ -381,6 +458,58 @@ bool KokuaFloaterCompareFolders::isValidFolder(const LLUUID& folder_id)
         return false;
     }
     return true;
+}
+
+// static
+bool KokuaFloaterCompareFolders::isFolderPairSelected(LLInventoryPanel* panel)
+{
+    if (!panel || !panel->getRootFolder())
+    {
+        return false;
+    }
+    const std::set<LLFolderViewItem*>& selected = panel->getRootFolder()->getSelectionList();
+    if (selected.size() != 2)
+    {
+        return false;
+    }
+    for (LLFolderViewItem* view_item : selected)
+    {
+        LLFolderViewModelItemInventory* model = static_cast<LLFolderViewModelItemInventory*>(view_item->getViewModelItem());
+        if (!model || !gInventory.getCategory(model->getUUID()) || !isValidFolder(model->getUUID()))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// static
+void KokuaFloaterCompareFolders::showFolderPair(LLFolderView* root)
+{
+    if (!root)
+    {
+        return;
+    }
+    const std::set<LLFolderViewItem*>& selected = root->getSelectionList();
+    if (selected.size() != 2)
+    {
+        return;
+    }
+    // The one shown higher in the list goes on the left
+    std::vector<std::pair<S32, LLUUID> > folders;
+    for (LLFolderViewItem* view_item : selected)
+    {
+        LLFolderViewModelItemInventory* model = static_cast<LLFolderViewModelItemInventory*>(view_item->getViewModelItem());
+        if (!model || !gInventory.getCategory(model->getUUID()) || !isValidFolder(model->getUUID()))
+        {
+            return;
+        }
+        LLRect rect;
+        view_item->localRectToOtherView(view_item->getLocalRect(), &rect, root);
+        folders.emplace_back(-rect.mTop, model->getUUID());
+    }
+    std::sort(folders.begin(), folders.end());
+    LLFloaterReg::showInstance("kokua_compare_folders", LLSD().with("left", folders[0].second).with("right", folders[1].second));
 }
 
 // static
@@ -504,6 +633,43 @@ void KokuaFloaterCompareFolders::updateButtons()
     getChildView("to_right_btn")->setEnabled(can_transfer && left_selected);
     getChildView("to_left_btn")->setEnabled(can_transfer && !mPanel[RIGHT]->getRootFolder()->getSelectionList().empty());
     getChildView("select_diff_btn")->setEnabled(can_transfer);
+    // An object's contents can only be on the left
+    getChildView("swap_btn")->setEnabled(!leftIsObject() && (mPanel[LEFT] || mPanel[RIGHT]));
+}
+
+void KokuaFloaterCompareFolders::onSwapSides()
+{
+    if (leftIsObject())
+    {
+        return;
+    }
+    const LLUUID left_id = mPanel[LEFT] ? mFolderID[LEFT] : LLUUID::null;
+    const LLUUID right_id = mPanel[RIGHT] ? mFolderID[RIGHT] : LLUUID::null;
+    for (S32 side = LEFT; side <= RIGHT; ++side)
+    {
+        if (mPanel[side])
+        {
+            mPanel[side]->die();
+            mPanel[side] = nullptr;
+        }
+        mFolderID[side].setNull();
+        mHeader[side]->setText(getString("drop_header"));
+        mHeader[side]->setToolTip(getString("drop_tooltip"));
+        mDropHint[side]->setVisible(true);
+    }
+    // The cone points to the folder that opened the floater, which is no longer on the left
+    mConeOwner = LLHandle<LLView>();
+    mConeTaskPanel = LLHandle<LLPanel>();
+    if (right_id.notNull())
+    {
+        setFolder(LEFT, right_id);
+    }
+    if (left_id.notNull())
+    {
+        setFolder(RIGHT, left_id);
+    }
+    mMarksDirty = true;
+    updateButtons();
 }
 
 void KokuaFloaterCompareFolders::onTransfer(ESide from)

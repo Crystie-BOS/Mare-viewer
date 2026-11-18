@@ -27,6 +27,7 @@
 #include "llinventoryobserver.h"
 #include "llvoinventorylistener.h"
 
+class LLFolderView;
 class LLFolderViewItem;
 class LLInventoryObject;
 class LLInventoryPanel;
@@ -49,6 +50,10 @@ public:
                            EAcceptance* accept, std::string& tooltip_msg) override;
 
     void setFolder(ESide side, const LLUUID& folder_id);
+    // True when the panel's selection is exactly two folders that can be compared
+    static bool isFolderPairSelected(LLInventoryPanel* panel);
+    // Opens the floater with the two folders selected in the folder view, the upper one on the left
+    static void showFolderPair(LLFolderView* root);
     // The row that opened the floater (inventory or Edit > Content folder): the context cone points to it
     void setConeOwner(LLView* owner);
     // Same for a folder of an object's contents: the Content tab rebuilds its rows whenever the
@@ -101,6 +106,10 @@ private:
     // Selects on each side the items of the first level the other side does not have
     void onSelectDifferences();
     void updateButtons();
+    // Sizes each side's list to the space under its header
+    void fitSides();
+    // Puts each side's folder on the other side
+    void onSwapSides();
     bool leftIsObject() const { return mObjectID.notNull(); }
     void clearObject();
     void refreshObjectList();
@@ -128,6 +137,7 @@ private:
     F32                 mContextConeOpacity = 0.f;
     // Differences shown in color on each side, kept up to date while the inventory changes
     std::set<LLUUID>    mMarked[2];
+    std::set<LLUUID>    mMarkedParents[2];  // folders with a difference somewhere inside
     bool                mMarksDirty = false;
     LLFrameTimer        mMarksTimer;    // how often to recompute them while the inventory changes
     // Folders being created for a transfer: (parent, name) -> who waits for them

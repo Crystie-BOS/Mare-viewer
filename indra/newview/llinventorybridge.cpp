@@ -4943,11 +4943,16 @@ void LLFolderBridge::buildContextMenuOptions(U32 flags, menuentry_vec_t&   items
             // Assume that there are wearables in the root folder
             mWearables = true;
         }
-        items.push_back("Compare Folders");
-        if (flags & ITEM_IN_MULTI_SELECTION)
+        // Not inside Compare Folders itself: a folder there is already on its side
+        LLInventoryPanel* panel = mInventoryPanel.get();
+        if (!panel || !panel->getParentByType<KokuaFloaterCompareFolders>())
         {
-            // Only one folder can go on the left side
-            disabled_items.push_back("Compare Folders");
+            items.push_back("Compare Folders");
+            // One folder goes on the left side, or exactly two folders go one on each side
+            if ((flags & ITEM_IN_MULTI_SELECTION) && !KokuaFloaterCompareFolders::isFolderPairSelected(panel))
+            {
+                disabled_items.push_back("Compare Folders");
+            }
         }
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
         if (LLFolderType::FT_NONE == cat->getPreferredType())
