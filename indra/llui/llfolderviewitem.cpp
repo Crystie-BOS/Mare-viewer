@@ -66,6 +66,7 @@ LLUIImagePtr LLFolderViewItem::sFavoriteImg;
 LLUIImagePtr LLFolderViewItem::sFavoriteContentImg;
 LLFontGL* LLFolderViewItem::sSuffixFont = nullptr;
 LLUIColor LLFolderViewItem::sFavoriteColor;
+LLUIColor LLFolderViewItem::sMarkedColor;
 bool LLFolderViewItem::sColorSetInitialized = false;
 
 // only integers can be initialized in header
@@ -174,6 +175,7 @@ LLFolderViewItem::LLFolderViewItem(const LLFolderViewItem::Params& p)
     mLabelWidthDirty(false),
     mIsFavorite(false),
     mHasFavorites(false),
+    mIsMarked(false),
     mSuffixNeedsRefresh(false),
     mLabelPaddingRight(DEFAULT_LABEL_PADDING_RIGHT),
     mParentFolder( NULL ),
@@ -222,6 +224,7 @@ LLFolderViewItem::LLFolderViewItem(const LLFolderViewItem::Params& p)
         sSuffixColor = LLUIColorTable::instance().getColor("InventoryItemLinkColor", DEFAULT_WHITE);
         sSearchStatusColor = LLUIColorTable::instance().getColor("InventorySearchStatusColor", DEFAULT_WHITE);
         sFavoriteColor = LLUIColorTable::instance().getColor("InventoryFavoriteColor", DEFAULT_WHITE);
+        sMarkedColor = LLUIColorTable::instance().getColor("InventoryMarkedColor", DEFAULT_WHITE);
         sColorSetInitialized = true;
     }
 
@@ -1124,6 +1127,10 @@ void LLFolderViewItem::draw()
     if (mIsSelected && filled)
     {
         color = mFontHighlightColor;
+    }
+    else if (mIsMarked)
+    {
+        color = sMarkedColor;
     }
     else if (mIsFavorite && highlight_color)
     {

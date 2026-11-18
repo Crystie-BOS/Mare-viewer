@@ -22,6 +22,7 @@
 #define KOKUA_KOKUAFLOATERCOMPAREFOLDERS_H
 
 #include "llfloater.h"
+#include <functional>
 #include "llframetimer.h"
 #include "llinventoryobserver.h"
 #include "llvoinventorylistener.h"
@@ -72,10 +73,30 @@ private:
     // Sorted keys of everything under a folder, with relative paths, to tell whether two folders differ inside
     static void collectContents(const LLUUID& folder_id, const std::string& prefix, std::vector<std::string>& keys, bool& complete);
 
+    typedef std::multimap<std::string, LLInventoryObject*> contents_map_t;
+    // First level of a folder by compare key
+    static void fillContents(const LLUUID& folder_id, contents_map_t& contents, bool& complete);
+    // Adds to mMarked what one side has and the other not, and goes into the folders both sides have
+    void markDifferences(contents_map_t contents[2], bool recurse, bool& complete);
+    // Recomputes mMarked and colors the rows
+    void updateMarks();
+    void applyMarks(bool marked);
+
+    // Names of the folders between base and the object's parent; false when the object is not under base
+    static bool getRelativePath(const LLUUID& id, const LLUUID& base, std::vector<std::string>& names);
+    static LLUUID findChildFolder(const LLUUID& parent_id, const std::string& name);
+    // Calls done with the folder at the names under base, creating the missing ones (null on failure)
+    void ensureFolderPath(const LLUUID& base, const std::vector<std::string>& names, size_t index,
+                          std::function<void(const LLUUID&)> done);
+    // Copies or moves the objects into dest_id, adding to mTransferDone/mTransferSkipped
+    void transferIds(const uuid_vec_t& ids, const LLUUID& dest_id, bool move);
+    void updateTransferStatus();
+
     // Side whose folder drop zone contains the point, or -1
     S32 getDropSide(S32 x, S32 y) const;
 
-    // Copies or moves the items selected on one side into the other side's folder
+    // Copies or moves the items selected on one side into the other side's folder,
+    // each one into the folder with the same path of names (created when missing)
     void onTransfer(ESide from);
     // Selects on each side the items of the first level the other side does not have
     void onSelectDifferences();
@@ -105,6 +126,15 @@ private:
     LLHandle<LLPanel>   mConeTaskPanel;
     LLUUID              mConeTaskFolderID;
     F32                 mContextConeOpacity = 0.f;
+    // Differences shown in color on each side, kept up to date while the inventory changes
+    std::set<LLUUID>    mMarked[2];
+    bool                mMarksDirty = false;
+    LLFrameTimer        mMarksTimer;    // how often to recompute them while the inventory changes
+    // Folders being created for a transfer: (parent, name) -> who waits for them
+    std::map<std::pair<LLUUID, std::string>, std::vector<std::function<void(const LLUUID&)> > > mCreating;
+    S32                 mTransferDone = 0;
+    S32                 mTransferSkipped = 0;
+    bool                mTransferMove = false;
 };
 
 #endif // KOKUA_KOKUAFLOATERCOMPAREFOLDERS_H

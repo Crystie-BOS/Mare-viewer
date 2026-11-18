@@ -536,6 +536,9 @@
      name="InventoryFavoriteColor"
      reference="Yellow" />
     <color
+     name="InventoryMarkedColor"
+     reference="Kokua" />
+    <color
      name="InventoryFocusOutlineColor"
      reference="White_25" />
     <color

@@ -87,6 +87,7 @@ bool KokuaFloaterCompareFolders::postBuild()
     getChild<LLButton>("to_left_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onTransfer, this, RIGHT));
     getChild<LLButton>("select_diff_btn")->setCommitCallback(boost::bind(&KokuaFloaterCompareFolders::onSelectDifferences, this));
 
+    gInventory.addObserver(this);
     updateButtons();
     return true;
 }
@@ -214,7 +215,135 @@ void KokuaFloaterCompareFolders::draw()
             }
         }
     }
+    // Differences in color: recomputed at most a few times per second while the inventory changes
+    const F32 MARKS_CHECK_SECONDS = 0.25f;
+    if (mMarksDirty && mMarksTimer.getElapsedTimeF32() > MARKS_CHECK_SECONDS)
+    {
+        updateMarks();
+    }
+    // Rows are rebuilt when the inventory changes: mark them again every frame
+    applyMarks(true);
+
     LLFloater::draw();
+}
+
+// static
+void KokuaFloaterCompareFolders::fillContents(const LLUUID& folder_id, contents_map_t& contents, bool& complete)
+{
+    if (!gInventory.isCategoryComplete(folder_id))
+    {
+        complete = false;
+    }
+    LLInventoryModel::cat_array_t* cats;
+    LLInventoryModel::item_array_t* items;
+    gInventory.getDirectDescendentsOf(folder_id, cats, items);
+    if (items)
+    {
+        for (const LLPointer<LLViewerInventoryItem>& item : *items)
+        {
+            contents.emplace(getCompareKey(item), item.get());
+        }
+    }
+    if (cats)
+    {
+        for (const LLPointer<LLViewerInventoryCategory>& cat : *cats)
+        {
+            contents.emplace(getCompareKey(cat), cat.get());
+        }
+    }
+}
+
+void KokuaFloaterCompareFolders::markDifferences(contents_map_t contents[2], bool recurse, bool& complete)
+{
+    for (S32 side = LEFT; side <= RIGHT; ++side)
+    {
+        const S32 other = (side == LEFT) ? RIGHT : LEFT;
+        for (auto it = contents[side].begin(); it != contents[side].end(); )
+        {
+            // Objects with the same key on both sides pair up in order; the ones left over are differences
+            auto range = contents[side].equal_range(it->first);
+            auto other_range = contents[other].equal_range(it->first);
+            auto other_it = other_range.first;
+            for (auto obj_it = range.first; obj_it != range.second; ++obj_it)
+            {
+                if (other_it == other_range.second)
+                {
+                    mMarked[side].insert(obj_it->second->getUUID());
+                    continue;
+                }
+                // Folders on both sides: compare inside them too (once, from the left)
+                if (recurse && side == LEFT && obj_it->second->getType() == LLAssetType::AT_CATEGORY
+                    && other_it->second->getType() == LLAssetType::AT_CATEGORY)
+                {
+                    contents_map_t inside[2];
+                    fillContents(obj_it->second->getUUID(), inside[LEFT], complete);
+                    fillContents(other_it->second->getUUID(), inside[RIGHT], complete);
+                    markDifferences(inside, true, complete);
+                }
+                ++other_it;
+            }
+            it = range.second;
+        }
+    }
+}
+
+void KokuaFloaterCompareFolders::updateMarks()
+{
+    mMarksDirty = false;
+    mMarksTimer.reset();
+    applyMarks(false);
+    const bool object_marks = !mMarked[LEFT].empty() && leftIsObject();
+    mMarked[LEFT].clear();
+    mMarked[RIGHT].clear();
+    if ((mPanel[LEFT] || leftIsObject()) && mPanel[RIGHT])
+    {
+        contents_map_t contents[2];
+        bool complete = true;
+        LLInventoryObject::object_list_t object_contents;  // keeps the object's items alive while comparing
+        if (leftIsObject())
+        {
+            if (LLViewerObject* object = gObjectList.findObject(mObjectID))
+            {
+                object->getInventoryContents(object_contents);
+                for (const LLPointer<LLInventoryObject>& inv : object_contents)
+                {
+                    if (inv && inv->getType() != LLAssetType::AT_CATEGORY)
+                    {
+                        contents[LEFT].emplace(getCompareKey(inv), inv.get());
+                    }
+                }
+            }
+        }
+        else
+        {
+            fillContents(mFolderID[LEFT], contents[LEFT], complete);
+        }
+        fillContents(mFolderID[RIGHT], contents[RIGHT], complete);
+        markDifferences(contents, !leftIsObject(), complete);
+    }
+    if (leftIsObject() && (object_marks || !mMarked[LEFT].empty()))
+    {
+        refreshObjectList();
+    }
+    applyMarks(true);
+}
+
+void KokuaFloaterCompareFolders::applyMarks(bool marked)
+{
+    for (S32 side = LEFT; side <= RIGHT; ++side)
+    {
+        if (!mPanel[side])
+        {
+            continue;
+        }
+        for (const LLUUID& id : mMarked[side])
+        {
+            if (LLFolderViewItem* row = mPanel[side]->getItemByID(id))
+            {
+                row->setMarked(marked);
+            }
+        }
+    }
 }
 
 void KokuaFloaterCompareFolders::onOpen(const LLSD& key)
@@ -306,6 +435,7 @@ void KokuaFloaterCompareFolders::setFolder(ESide side, const LLUUID& folder_id)
     mHeader[side]->setToolTip(getFolderPath(folder_id));
     mDropHint[side]->setVisible(false);
     mStatusText->setText(LLStringUtil::null);
+    mMarksDirty = true;
     updateButtons();
 }
 
@@ -384,32 +514,187 @@ void KokuaFloaterCompareFolders::onTransfer(ESide from)
         return;
     }
     ESide to = (from == LEFT) ? RIGHT : LEFT;
-    if (!mPanel[from] || !mPanel[to])
+    if (!mPanel[from] || !mPanel[to] || !isValidFolder(mFolderID[to]))
     {
         return;
     }
 
-    const LLUUID dest_id = mFolderID[to];
-    LLViewerInventoryCategory* dest_cat = gInventory.getCategory(dest_id);
-    if (!dest_cat || !isValidFolder(dest_id))
-    {
-        return;
-    }
-
-    const bool move = (mModeRadio->getSelectedIndex() == 1);
-    S32 done = 0;
-    S32 skipped = 0;
+    mTransferMove = (mModeRadio->getSelectedIndex() == 1);
+    mTransferDone = 0;
+    mTransferSkipped = 0;
 
     // Collect the ids first: moving items rebuilds the views of the selection
-    uuid_vec_t ids;
+    std::set<LLUUID> selected;
     for (LLFolderViewItem* view_item : mPanel[from]->getRootFolder()->getSelectionList())
     {
         LLFolderViewModelItemInventory* model_item = static_cast<LLFolderViewModelItemInventory*>(view_item->getViewModelItem());
         if (model_item)
         {
-            ids.push_back(model_item->getUUID());
+            selected.insert(model_item->getUUID());
         }
     }
+
+    // Group them by the path of their folder below the side's folder; leave out what goes
+    // with a selected folder anyway
+    std::map<std::vector<std::string>, uuid_vec_t> groups;
+    for (const LLUUID& id : selected)
+    {
+        bool inside_selected = false;
+        for (const LLUUID& other : selected)
+        {
+            if (other != id && gInventory.isObjectDescendentOf(id, other))
+            {
+                inside_selected = true;
+                break;
+            }
+        }
+        if (inside_selected)
+        {
+            continue;
+        }
+        std::vector<std::string> names;
+        if (!getRelativePath(id, mFolderID[from], names))
+        {
+            names.clear();
+        }
+        groups[names].push_back(id);
+    }
+
+    LLHandle<LLFloater> handle = getHandle();
+    const bool move = mTransferMove;
+    for (const auto& group : groups)
+    {
+        const uuid_vec_t ids = group.second;
+        ensureFolderPath(mFolderID[to], group.first, 0, [handle, ids, move](const LLUUID& dest_id)
+        {
+            KokuaFloaterCompareFolders* self = static_cast<KokuaFloaterCompareFolders*>(handle.get());
+            if (!self)
+            {
+                return;
+            }
+            if (dest_id.isNull())
+            {
+                self->mTransferSkipped += (S32)ids.size();
+                self->updateTransferStatus();
+                return;
+            }
+            self->transferIds(ids, dest_id, move);
+        });
+    }
+    updateTransferStatus();
+}
+
+void KokuaFloaterCompareFolders::updateTransferStatus()
+{
+    LLStringUtil::format_map_t args;
+    args["[DONE]"] = llformat("%d", mTransferDone);
+    args["[SKIPPED]"] = llformat("%d", mTransferSkipped);
+    mStatusText->setText(getString(mTransferMove ? "moved_status" : "copied_status", args));
+    updateButtons();
+}
+
+// static
+bool KokuaFloaterCompareFolders::getRelativePath(const LLUUID& id, const LLUUID& base, std::vector<std::string>& names)
+{
+    const LLInventoryObject* obj = gInventory.getObject(id);
+    if (!obj)
+    {
+        return false;
+    }
+    LLUUID parent_id = obj->getParentUUID();
+    while (parent_id.notNull() && parent_id != base)
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(parent_id);
+        if (!cat)
+        {
+            return false;
+        }
+        names.insert(names.begin(), cat->getName());
+        parent_id = cat->getParentUUID();
+    }
+    return parent_id == base;
+}
+
+// static
+LLUUID KokuaFloaterCompareFolders::findChildFolder(const LLUUID& parent_id, const std::string& name)
+{
+    LLInventoryModel::cat_array_t* cats;
+    LLInventoryModel::item_array_t* items;
+    gInventory.getDirectDescendentsOf(parent_id, cats, items);
+    if (cats)
+    {
+        for (const LLPointer<LLViewerInventoryCategory>& cat : *cats)
+        {
+            if (cat->getName() == name)
+            {
+                return cat->getUUID();
+            }
+        }
+    }
+    return LLUUID::null;
+}
+
+void KokuaFloaterCompareFolders::ensureFolderPath(const LLUUID& base, const std::vector<std::string>& names, size_t index,
+                                                  std::function<void(const LLUUID&)> done)
+{
+    if (base.isNull() || index == names.size())
+    {
+        done(base);
+        return;
+    }
+    auto next = [this, names, index, done](const LLUUID& folder_id)
+    {
+        ensureFolderPath(folder_id, names, index + 1, done);
+    };
+    const LLUUID existing = findChildFolder(base, names[index]);
+    if (existing.notNull())
+    {
+        next(existing);
+        return;
+    }
+
+    // Several transfers can need the same new folder: create it once
+    const auto key = std::make_pair(base, names[index]);
+    const bool already_creating = (mCreating.find(key) != mCreating.end());
+    mCreating[key].push_back(next);
+    if (already_creating)
+    {
+        return;
+    }
+    LLHandle<LLFloater> handle = getHandle();
+    gInventory.createNewCategory(base, LLFolderType::FT_NONE, names[index], [handle, key](const LLUUID& new_id)
+    {
+        KokuaFloaterCompareFolders* self = static_cast<KokuaFloaterCompareFolders*>(handle.get());
+        if (!self)
+        {
+            return;
+        }
+        auto it = self->mCreating.find(key);
+        if (it == self->mCreating.end())
+        {
+            return;
+        }
+        std::vector<std::function<void(const LLUUID&)> > waiting;
+        waiting.swap(it->second);
+        self->mCreating.erase(it);
+        for (auto& callback : waiting)
+        {
+            callback(new_id);
+        }
+    });
+}
+
+void KokuaFloaterCompareFolders::transferIds(const uuid_vec_t& ids, const LLUUID& dest_id, bool move)
+{
+    LLViewerInventoryCategory* dest_cat = gInventory.getCategory(dest_id);
+    if (!dest_cat || !isValidFolder(dest_id))
+    {
+        mTransferSkipped += (S32)ids.size();
+        updateTransferStatus();
+        return;
+    }
+    S32 done = 0;
+    S32 skipped = 0;
 
     for (const LLUUID& id : ids)
     {
@@ -494,11 +779,9 @@ void KokuaFloaterCompareFolders::onTransfer(ESide from)
     }
     gInventory.notifyObservers();
 
-    LLStringUtil::format_map_t args;
-    args["[DONE]"] = llformat("%d", done);
-    args["[SKIPPED]"] = llformat("%d", skipped);
-    mStatusText->setText(getString(move ? "moved_status" : "copied_status", args));
-    updateButtons();
+    mTransferDone += done;
+    mTransferSkipped += skipped;
+    updateTransferStatus();
 }
 
 // static
@@ -731,6 +1014,7 @@ void KokuaFloaterCompareFolders::inventoryChanged(LLViewerObject* object, LLInve
 {
     mObjectRequestPending = false;
     refreshObjectList();
+    mMarksDirty = true;
 }
 
 void KokuaFloaterCompareFolders::refreshObjectList()
@@ -758,6 +1042,10 @@ void KokuaFloaterCompareFolders::refreshObjectList()
             row["id"] = inv->getUUID();
             row["columns"][0]["column"] = "name";
             row["columns"][0]["value"] = inv->getName();
+            if (mMarked[LEFT].count(inv->getUUID()))
+            {
+                row["columns"][0]["color"] = LLUIColorTable::instance().getColor("InventoryMarkedColor").get().getValue();
+            }
             mObjectList->addElement(row);
         }
     }
@@ -802,10 +1090,6 @@ void KokuaFloaterCompareFolders::onTransferObject(ESide from)
                 // Never remove before the copy is safe in the inventory: wait for it (see changed())
                 mPendingMoves[id] = std::make_pair(dest_id, item->getName());
                 mPendingMovesObjectID = mObjectID;
-                if (!gInventory.containsObserver(this))
-                {
-                    gInventory.addObserver(this);
-                }
             }
             ++done;
         }
@@ -869,6 +1153,7 @@ void KokuaFloaterCompareFolders::onTransferObject(ESide from)
 
 void KokuaFloaterCompareFolders::changed(U32 mask)
 {
+    mMarksDirty = true;
     if (!(mask & LLInventoryObserver::ADD) || mPendingMoves.empty())
     {
         return;
