@@ -1694,6 +1694,8 @@ void LLAgent::sitDown()
     }
     if (gRRenabled && gAgent.mRRInterface.contains("sit"))
     {
+        return;
+    }
     if (gRRenabled && gAgentAvatarp && !gAgentAvatarp->mIsSitting)
     {
         // We are now standing, and we want to sit down => store our current location so that we can snap back here when we stand up, if under @standtp
