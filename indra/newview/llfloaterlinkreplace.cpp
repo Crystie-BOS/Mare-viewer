@@ -414,7 +414,7 @@ void LLFloaterLinkReplace::processBatch(LLInventoryModel::item_array_t items)
         {
             bool is_outfit_folder = gInventory.isObjectDescendentOf(source_item->getParentUUID(), outfit_folder_id);
             // If either the new or old item in the COF is a wearable, we need to update wearable ordering after the link has been replaced
-            bool needs_wearable_ordering_update = (is_outfit_folder && source_item->getType() == LLAssetType::AT_CLOTHING) || target_item->getType() == LLAssetType::AT_CLOTHING;
+            bool needs_wearable_ordering_update = (is_outfit_folder && source_item->getType() == LLAssetType::AT_CLOTHING) || (!mDeleteOnly && target_item && target_item->getType() == LLAssetType::AT_CLOTHING);
 
             LL_DEBUGS() << "is_outfit_folder = " << (is_outfit_folder ? "true" : "false") << LL_NEWLINE
                 << "needs_wearable_ordering_update = " << (needs_wearable_ordering_update ? "true" : "false") << LL_ENDL;
