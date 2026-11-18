@@ -13,6 +13,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaHideUIButtonFade</key>
+    <map>
+      <key>Comment</key>
+      <string>When the UI is hidden with the Hide controls toolbar button, flash the button and fade it out; while the UI is hidden, show it again where it was when the mouse goes there</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaSitOnGroundClassic</key>
     <map>
       <key>Comment</key>

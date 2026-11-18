@@ -31,6 +31,7 @@
 #endif
 
 #include "llviewermenu.h"
+#include "kokuahiddenuibutton.h"
 
 // linden library includes
 #include "indra_constants.h"
@@ -5796,9 +5797,23 @@ class LLViewToggleUI : public view_listener_t
 
         if (option == 0) // OK
         {
-            gViewerWindow->setUIVisibility(gSavedSettings.getBOOL("HideUIControls"));
-            LLPanelStandStopFlying::getInstance()->setVisible(gSavedSettings.getBOOL("HideUIControls"));
-            gSavedSettings.setBOOL("HideUIControls",!gSavedSettings.getBOOL("HideUIControls"));
+            auto toggle_ui = []()
+            {
+                gViewerWindow->setUIVisibility(gSavedSettings.getBOOL("HideUIControls"));
+                LLPanelStandStopFlying::getInstance()->setVisible(gSavedSettings.getBOOL("HideUIControls"));
+                gSavedSettings.setBOOL("HideUIControls",!gSavedSettings.getBOOL("HideUIControls"));
+            };
+            // <Kokua> When hiding with the "Hide controls" button on a toolbar, flash it first and fade it out
+            const bool hiding = !gSavedSettings.getBOOL("HideUIControls");
+            if (!hiding)
+            {
+                KokuaHiddenUIButton::onUIShown();
+            }
+            if (!hiding || !KokuaHiddenUIButton::startHiding(toggle_ui))
+            // </Kokua>
+            {
+                toggle_ui();
+            }
         }
     }
 };

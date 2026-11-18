@@ -321,6 +321,14 @@
            is_enabled_function="View.EnableHUDAttachments"
            is_running_function="View.CheckHUDAttachments"
            />
+  <command name="hide_ui"
+           available_in_toybox="true"
+           icon="Command_HideUI_Icon"
+           label_ref="Command_HideUI_Label"
+           tooltip_ref="Command_HideUI_Tooltip"
+           execute_function="View.ToggleUI"
+           is_flashing_allowed="true"
+           />
   <command name="view"
            available_in_toybox="true"
            icon="Command_View_Icon"
