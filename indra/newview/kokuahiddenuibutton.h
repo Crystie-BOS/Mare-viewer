@@ -49,7 +49,7 @@ private:
 
     EPhase                  mPhase;
     LLFrameTimer            mTimer;
-    LLHandle<LLView>        mButton;
+    LLHandle<LLView>        mButton;        // a copy of the toolbar button, drawn while the UI is hidden
     std::function<void()>   mToggleUI;
     F32                     mAlpha;
     bool                    mHoverArmed;    // the mouse left the spot once since the UI hid

@@ -25,6 +25,7 @@
 #include "llcallbacklist.h"
 #include "llrootview.h"
 #include "lltoolbarview.h"
+#include "llviewercontrol.h"
 #include "llviewerwindow.h"
 
 static const std::string HIDE_UI_COMMAND("hide_ui");
@@ -53,12 +54,15 @@ KokuaHiddenUIButton::KokuaHiddenUIButton()
 // static
 bool KokuaHiddenUIButton::startHiding(const std::function<void()>& toggle_ui)
 {
-    if (!gToolBarView || !gViewerWindow)
+    static LLCachedControl<bool> enabled(gSavedSettings, "KokuaHideUIButtonFade", true);
+    if (!enabled || !gToolBarView || !gViewerWindow)
     {
         return false;
     }
     const LLCommandId command_id(HIDE_UI_COMMAND);
-    if (gToolBarView->hasCommand(command_id) == LLToolBarEnums::TOOLBAR_NONE)
+    const S32 location = gToolBarView->hasCommand(command_id);
+    LLToolBar* toolbar = (location == LLToolBarEnums::TOOLBAR_NONE) ? nullptr : gToolBarView->getToolbar((LLToolBarEnums::EToolBarLocation)location);
+    if (!toolbar)
     {
         return false;
     }
@@ -82,7 +86,23 @@ bool KokuaHiddenUIButton::startHiding(const std::function<void()>& toggle_ui)
     LLRect rect;
     button->localRectToOtherView(button->getLocalRect(), &rect, gViewerWindow->getRootView());
     sInstance->setRect(rect);
-    sInstance->mButton = button->getHandle();
+
+    // The toolbar hides with the rest of the UI and can change its buttons meanwhile:
+    // draw our own copy of the button, made by the same toolbar, with the size it had
+    if (LLView* old_copy = sInstance->mButton.get())
+    {
+        sInstance->removeChild(old_copy);
+        delete old_copy;
+    }
+    LLView* copy = toolbar->createButton(command_id);
+    if (!copy)
+    {
+        return false;
+    }
+    copy->setRect(LLRect(0, rect.getHeight(), rect.getWidth(), 0));
+    copy->setMouseOpaque(false);
+    sInstance->addChild(copy);
+    sInstance->mButton = copy->getHandle();
     sInstance->mToggleUI = toggle_ui;
     sInstance->mPhase = PHASE_FLASH;
     sInstance->mTimer.reset();
