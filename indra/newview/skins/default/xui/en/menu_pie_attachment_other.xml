@@ -45,6 +45,8 @@
             name="Remove Friend">
             <pie_slice.on_click
                 function="Avatar.RemoveFriend" />
+            <pie_slice.on_enable
+                function="RLV.CanShowName" />
             <pie_slice.on_visible
                 function="Avatar.EnableRemoveFriend" />
         </pie_slice>
