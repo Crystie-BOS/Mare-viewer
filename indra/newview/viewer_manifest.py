@@ -1301,10 +1301,23 @@ class Darwin_x86_64_Manifest(ViewerManifest):
                 if not os.path.islink(path) and is_macho(path):
                     binaries.append(path)
 
+        def resign(path):
+            # Sign a copy outside the bundle and put it back: codesign treats a
+            # binary in Contents/MacOS (or a framework's binary) as its whole
+            # bundle, and signing a bundle fails while it holds unsigned code,
+            # such as the Intel slice of a universal library. The new file
+            # also avoids the kernel's cached signature of the old one.
+            # (next to the bundle, so os.replace stays on the same volume)
+            with tempfile.TemporaryDirectory(dir=os.path.dirname(app.rstrip(os.sep))) as tmp:
+                copy = os.path.join(tmp, os.path.basename(path))
+                shutil.copy2(path, copy)
+                self.run_command(['codesign', '--force', '--sign', '-', copy])
+                os.replace(copy, path)
+
         resigned = []
         for path in binaries:
             if has_arch(path) and signature_broken(path):
-                self.run_command(['codesign', '--force', '--sign', '-', path])
+                resign(path)
                 resigned.append(path)
         # Bundles are not sealed again: when loading code, macOS checks the
         # signature of each binary's pages, not the bundle seal, and sealing
