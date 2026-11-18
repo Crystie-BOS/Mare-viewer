@@ -379,7 +379,100 @@
         <pie_slice.on_enable
             function="Self.EnableStandUp" />
     </pie_slice>
-    <pie_separator name="script_count_placeholder" />
+    <pie_menu
+        label="More &gt;"
+        name="Self More Menu">
+        <pie_slice
+            label="Fly / Land"
+            name="Fly land">
+            <pie_slice.on_click
+                function="Agent.toggleFlying" />
+            <pie_slice.on_enable
+                function="Agent.enableFlyLand" />
+        </pie_slice>
+        <pie_slice
+            label="Stop Anims"
+            name="Stop Animating My Avatar">
+            <pie_slice.on_click
+                function="Tools.StopAllAnimations" />
+        </pie_slice>
+        <pie_slice
+            label="Now Wearing"
+            name="NowWearing">
+            <pie_slice.on_click
+                function="NowWearing" />
+            <pie_slice.on_enable
+                function="Edit.EnableCustomizeAvatar" />
+        </pie_slice>
+        <pie_slice
+            label="My Outfits"
+            name="Change Outfit">
+            <pie_slice.on_click
+                function="CustomizeAvatar" />
+            <pie_slice.on_enable
+                function="Edit.EnableCustomizeAvatar" />
+        </pie_slice>
+        <pie_slice
+            label="My Friends"
+            name="Friends...">
+            <pie_slice.on_click
+                function="SideTray.PanelPeopleTab"
+                parameter="friends_panel" />
+        </pie_slice>
+        <pie_menu
+            label="Copy &gt;"
+            name="Copy Menu">
+            <pie_slice
+                label="Name"
+                name="Copy My Name">
+                <pie_slice.on_click
+                    function="Avatar.CopyName" />
+            </pie_slice>
+            <pie_slice
+                label="UUID"
+                name="Copy My UUID">
+                <pie_slice.on_click
+                    function="Avatar.CopyUUID" />
+            </pie_slice>
+            <pie_slice
+                label="Profile SLURL"
+                name="Copy My Profile SLURL">
+                <pie_slice.on_click
+                    function="Avatar.CopyProfileSLURL" />
+            </pie_slice>
+        </pie_menu>
+        <pie_menu
+            label="Particles &gt;"
+            name="Particles Menu">
+            <pie_slice
+                enabled="false"
+                label="Owner Profile"
+                name="Particle Owner Profile">
+                <pie_slice.on_click
+                    function="Particle.OwnerProfile" />
+                <pie_slice.on_enable
+                    function="EnableParticleOwnerProfile" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Zoom to Owner"
+                name="Zoom Particle Owner">
+                <pie_slice.on_click
+                    function="Particle.ZoomOwner" />
+                <pie_slice.on_enable
+                    function="EnableZoomOwnerParticle" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Block Owner"
+                name="Mute Particle">
+                <pie_slice.on_click
+                    function="Particle.Mute" />
+                <pie_slice.on_enable
+                    function="EnableMuteParticle" />
+            </pie_slice>
+        </pie_menu>
+    </pie_menu>
     <pie_slice
         label="Gestures..."
         name="Gestures">

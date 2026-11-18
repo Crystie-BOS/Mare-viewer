@@ -94,24 +94,61 @@
         <pie_slice.on_enable
             function="Object.EnableDelete" />
     </pie_slice>
-    <pie_slice
-        enabled="false"
-        label="Wear"
-        name="Wear">
-        <pie_slice.on_click
-            function="Object.AttachToAvatar" />
-        <pie_slice.on_enable
-            function="Object.EnableWear" />
-    </pie_slice>
-    <pie_slice
-        enabled="false"
-        label="Take Copy"
-        name="Take Copy">
-        <pie_slice.on_click
-            function="Tools.TakeCopy" />
-        <pie_slice.on_enable
-            function="Tools.EnableTakeCopy" />
-    </pie_slice>
+    <pie_menu
+        label="Wear &gt;"
+        name="Wear Menu">
+        <pie_slice
+            enabled="false"
+            label="Wear"
+            name="Wear">
+            <pie_slice.on_click
+                function="Object.AttachToAvatar" />
+            <pie_slice.on_enable
+                function="Object.EnableWear" />
+        </pie_slice>
+        <pie_slice
+            enabled="false"
+            label="Add"
+            name="Add">
+            <pie_slice.on_click
+                function="Object.AttachAddToAvatar" />
+            <pie_slice.on_enable
+                function="Object.EnableWear" />
+        </pie_slice>
+    </pie_menu>
+    <pie_menu
+        label="Take &gt;"
+        name="Take Menu">
+        <pie_slice
+            enabled="false"
+            label="Take Copy"
+            name="Take Copy">
+            <pie_slice.on_click
+                function="Tools.TakeCopy" />
+            <pie_slice.on_enable
+                function="Tools.EnableTakeCopy" />
+        </pie_slice>
+        <pie_slice
+            label="Take Separate"
+            name="Take Separate">
+            <pie_slice.on_click
+                function="Object.TakeSeparate" />
+            <pie_slice.on_enable
+                function="Object.EnableTakeMultiple" />
+            <pie_slice.on_visible
+                function="Object.VisibleTakeMultiple" />
+        </pie_slice>
+        <pie_slice
+            label="Copies Separate"
+            name="Take Copy Separate">
+            <pie_slice.on_click
+                function="Object.TakeSeparateCopy" />
+            <pie_slice.on_enable
+                function="Tools.EnableCopySeparate" />
+            <pie_slice.on_visible
+                function="Object.VisibleTakeMultiple" />
+        </pie_slice>
+    </pie_menu>
     <pie_menu
         label="Attach HUD &gt;"
         name="Pie Object Attach HUD" />
@@ -423,15 +460,37 @@
 	          <pie_slice.on_enable
                  function="Object.EnableDerender" />
         </pie_slice>
-        <pie_slice
-            enabled="false"
-            label="Part. Owner"
-            name="Mute Particle">
-            <pie_slice.on_click
-                function="Particle.Mute" />
-            <pie_slice.on_enable
-                function="EnableMuteParticle" />
-        </pie_slice>
+        <pie_menu
+            label="Particles &gt;"
+            name="Particles Menu">
+            <pie_slice
+                enabled="false"
+                label="Owner Profile"
+                name="Particle Owner Profile">
+                <pie_slice.on_click
+                    function="Particle.OwnerProfile" />
+                <pie_slice.on_enable
+                    function="EnableParticleOwnerProfile" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Zoom to Owner"
+                name="Zoom Particle Owner">
+                <pie_slice.on_click
+                    function="Particle.ZoomOwner" />
+                <pie_slice.on_enable
+                    function="EnableZoomOwnerParticle" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Block Owner"
+                name="Mute Particle">
+                <pie_slice.on_click
+                    function="Particle.Mute" />
+                <pie_slice.on_enable
+                    function="EnableMuteParticle" />
+            </pie_slice>
+        </pie_menu>
     </pie_menu>
         
         <pie_menu
@@ -524,22 +583,46 @@
       </pie_slice>
 		
 		</pie_menu>
-		  <pie_slice
-		      label="Object Profile"
-		      name="Object Inspect">
-		    <pie_slice.on_click
-		        function="Object.Inspect" />
-		    <pie_slice.on_enable
-		        function="Object.EnableInspect" />
-		  </pie_slice>		
-		  <pie_slice
-		      label="Object Inspect"
-		      name="Object Inspector">
-		    <pie_slice.on_click
-		        function="Object.FullInspect" />
-		    <pie_slice.on_enable
-		        function="Object.EnableInspect" />
-		  </pie_slice>  
+        <pie_menu
+            label="Inspect &gt;"
+            name="Inspect Menu">
+                  <pie_slice
+                      label="Object Profile"
+                      name="Object Inspect">
+                    <pie_slice.on_click
+                        function="Object.Inspect" />
+                    <pie_slice.on_enable
+                        function="Object.EnableInspect" />
+                  </pie_slice>      
+                  <pie_slice
+                      label="Object Inspect"
+                      name="Object Inspector">
+                    <pie_slice.on_click
+                        function="Object.FullInspect" />
+                    <pie_slice.on_enable
+                        function="Object.EnableInspect" />
+                  </pie_slice>  
+            <pie_slice
+                label="Zoom In"
+                name="Zoom In">
+                <pie_slice.on_click
+                    function="Object.ZoomIn" />
+            </pie_slice>
+            <pie_slice
+                label="Edit PBR"
+                name="EditGLTFMaterial">
+                <pie_slice.on_click
+                    function="Object.EditGLTFMaterial" />
+                <pie_slice.on_visible
+                    function="Object.EnableEditGLTFMaterial" />
+            </pie_slice>
+        </pie_menu>
+        <pie_slice
+            label="Teleport Here"
+            name="Object Teleport Here">
+            <pie_slice.on_click
+                function="Object.Teleport" />
+        </pie_slice>
 
     </pie_menu>
 
