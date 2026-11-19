@@ -864,7 +864,6 @@ void KokuaFloaterCompareFolders::transferIds(const uuid_vec_t& ids, const LLUUID
 
     for (const LLUUID& id : ids)
     {
-#if 0
 //MK
         // Like Paste in the inventory: nothing comes out of a folder locked by RLV into an unlocked one
         if (gRRenabled && !move)
@@ -878,7 +877,6 @@ void KokuaFloaterCompareFolders::transferIds(const uuid_vec_t& ids, const LLUUID
             }
         }
 //mk
-#endif
         if (LLViewerInventoryItem* item = gInventory.getItem(id))
         {
             if (item->getParentUUID() == dest_id)

@@ -157,6 +157,7 @@ bool RRHelper::preventFloater(std::string floaterName)
     else if (floaterName == "Destinations" && gAgent.mRRInterface.mContainsTp) return true;
     else if (floaterName == "floater_my_inventory" && gAgent.mRRInterface.mContainsShowinv) return true;
     else if (floaterName == "floater_fs_wearable_favorites" && gAgent.mRRInterface.mContainsShowinv) return true; // KKA-991
+    else if (floaterName == "kokua_compare_folders" && gAgent.mRRInterface.mContainsShowinv) return true; // Kokua: it shows the inventory too
     else if (floaterName == "rlv_console" && gAgent.mRRInterface.mContainsViewScript) return true;
     else if (floaterName == "360capture" && gAgent.mRRInterface.mHasLockedHuds) return true; // KKA-1027
 
@@ -487,6 +488,7 @@ void refreshCachedVariable (std::string var)
 //          LLSideTray::getInstance()->childSetVisible("panel_main_inventory", false);
             LLFloaterReg::hideInstance("panel_main_inventory", LLSD());
             LLFloaterReg::hideInstance("fs_wearable_favorites", LLSD()); // KKA-991
+            setVisibleAll("kokua_compare_folders", false); // Kokua: it shows the inventory too
             setVisibleAll("inventory", false);
             LLPanelOutfitEdit* panel_outfit_edit = dynamic_cast<LLPanelOutfitEdit*>(LLFloaterSidePanelContainer::getPanel("appearance", "panel_outfit_edit"));
             if (NULL != panel_outfit_edit) {
