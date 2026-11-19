@@ -115,10 +115,9 @@ const F32 AUTOPILOT_MIN_TARGET_HEIGHT_OFF_GROUND = 1.f; // meters
 const F32 AUTOPILOT_MAX_TIME_NO_PROGRESS_WALK = 1.5f;       // seconds
 const F32 AUTOPILOT_MAX_TIME_NO_PROGRESS_FLY = 2.5f;        // seconds. Flying is less presize, needs a bit more time
 
-// Ground-sit requests that do not originate from a click on the ground (e.g. the
-// game-control/keyboard "toggle sit" action) have no target position to check
-// against, so refuse them outright when the ground below the agent is farther
-// than this away, rather than snapping the agent down onto distant terrain.
+// Game-control ground-sit requests made while flying have no target position
+// to check against, so refuse them outright when the ground below the agent
+// is farther than this away, rather than snapping the agent down onto distant terrain.
 const F32 MAX_SIT_ON_GROUND_DISTANCE = 30.f;                // meters
 
 const F32 MAX_VELOCITY_AUTO_LAND_SQUARED = 4.f * 4.f;
@@ -1451,14 +1450,15 @@ static void finish_sit_on_ground(bool success, void*)
 
 void LLAgent::sitDown()
 {
-    // Kokua: sit on the ground as before 26.5, letting the server sit the avatar
-    // on whatever is under it. The 26.5 code below looks only at the terrain
-    // height, so on a prim floor (such as a balcony) it walks towards the terrain
-    // under it, never gets there and never sits.
-    static LLCachedControl<bool> sit_classic(gSavedSettings, "KokuaSitOnGroundClassic", true);
-    if (sit_classic)
+    setControlFlags(AGENT_CONTROL_SIT_ON_GROUND);
+}
+
+void LLAgent::sitDownNearby()
+{
+    // When standing on a surface, send the request immediately.
+    if (!getFlying() && isAgentAvatarValid() && !gAgentAvatarp->mInAir)
     {
-        setControlFlags(AGENT_CONTROL_SIT_ON_GROUND);
+        sitDown();
         return;
     }
 
@@ -5351,7 +5351,7 @@ void LLAgent::applyExternalActions(const LLGameControl::AgentActions& actions)
         }
         else
         {
-            sitDown();
+            sitDownNearby();
         }
     }
 
@@ -5635,7 +5635,7 @@ void LLAgent::applyExternalActions(const LLGameControl::AgentActions& actions)
     {
         // "Sit": only sit if currently standing; a no-op otherwise
         // (already sitting, flying, or airborne).
-        sitDown();
+        sitDownNearby();
     }
     else if ((mExternalActionFlags & AGENT_CONTROL_STAND_UP) > 0 && isSitting())
     {
