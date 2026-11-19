@@ -26,6 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llinventorybridge.h"
+#include "kokuafloatercomparefolders.h"
 
 // external projects
 #include "lltransfersourceasset.h"
@@ -3769,6 +3770,16 @@ void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
         LLFloaterReg::showInstance("change_item_thumbnail", data);
         return;
     }
+    else if ("compare_folders" == action)
+    {
+        KokuaFloaterCompareFolders* floater =
+            LLFloaterReg::showTypedInstance<KokuaFloaterCompareFolders>("kokua_compare_folders", LLSD(mUUID));
+        if (floater && mInventoryPanel.get())
+        {
+            floater->setConeOwner(mInventoryPanel.get()->getItemByID(mUUID));
+        }
+        return;
+    }
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
     else if ("toggle_protected" == action)
     {
@@ -5001,6 +5012,17 @@ void LLFolderBridge::buildContextMenuOptions(U32 flags, menuentry_vec_t&   items
         {
             // Assume that there are wearables in the root folder
             mWearables = true;
+        }
+        // Not inside Compare Folders itself: a folder there is already on its side
+        LLInventoryPanel* panel = mInventoryPanel.get();
+        if (!panel || !panel->getParentByType<KokuaFloaterCompareFolders>())
+        {
+            items.push_back("Compare Folders");
+            // One folder goes on the left side, or exactly two folders go one on each side
+            if ((flags & ITEM_IN_MULTI_SELECTION) && !KokuaFloaterCompareFolders::isFolderPairSelected(panel))
+            {
+                disabled_items.push_back("Compare Folders");
+            }
         }
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
         if (LLFolderType::FT_NONE == cat->getPreferredType())

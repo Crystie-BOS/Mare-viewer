@@ -29,6 +29,7 @@
 #include <utility> // for std::pair<>
 
 #include "llinventoryfunctions.h"
+#include "kokuafloatercomparefolders.h"
 
 // library includes
 #include "llagent.h"
@@ -3438,6 +3439,14 @@ void LLInventoryAction::doToSelected(LLInventoryModel* model, LLFolderView* root
 
         return;
     }
+
+    // <Kokua> Two folders selected: compare them, one on each side
+    if ("compare_folders" == action && selected_items.size() == 2)
+    {
+        KokuaFloaterCompareFolders::showFolderPair(root);
+        return;
+    }
+    // </Kokua>
 
     // Prompt the user and check for authorization for some marketplace active listing edits
     if (user_confirm && (("delete" == action) || ("cut" == action) || ("rename" == action) || ("properties" == action) || ("task_properties" == action) || ("open" == action)))
