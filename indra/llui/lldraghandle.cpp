@@ -376,7 +376,7 @@ bool LLDragHandle::handleHover(S32 x, S32 y, MASK mask)
 
         // <Kokua> floater groups: move the rest of the group, or look for a floater to join
         KokuaFloaterGroups::dragged(parent, getParent()->getRect().mLeft - original_rect.mLeft,
-                                    getParent()->getRect().mBottom - original_rect.mBottom);
+                                    getParent()->getRect().mBottom - original_rect.mBottom, mask);
         // </Kokua>
 
         mDragLastScreenX += delta_x;

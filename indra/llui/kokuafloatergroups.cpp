@@ -29,8 +29,6 @@
 
 // Two floaters touch only when their shared edge is at least this long
 static const S32 MIN_OVERLAP = 16;
-// Distance at which floaters already in a group count as touching
-static const S32 GROUP_TOUCH_DISTANCE = 2;
 
 std::vector<KokuaFloaterGroups::group_t> KokuaFloaterGroups::sGroups;
 LLHandle<LLFloater> KokuaFloaterGroups::sDragged;
@@ -154,12 +152,25 @@ void KokuaFloaterGroups::beginDrag(LLFloater* floater, MASK mask)
     sDragged = floater ? floater->getHandle() : LLHandle<LLFloater>();
     sCandidate = LLHandle<LLFloater>();
     sCandidateSide = SIDE_NONE;
-    sGroupDrag = enabled() && (mask & MASK_ALT) && canJoin(floater);
-    if (sGroupDrag)
+    sGroupDrag = false;
+    if (enabled() && (mask & MASK_ALT))
     {
-        // Dragging with the group key takes the floater out of its group
-        removeFloater(floater);
+        startGroupDrag(floater);
     }
+}
+
+// The group key went down: the floater leaves its group and looks for a floater to join.
+// Its old neighbour shows as a candidate until the floater moves away from it.
+//static
+void KokuaFloaterGroups::startGroupDrag(LLFloater* floater)
+{
+    if (!canJoin(floater))
+    {
+        return;
+    }
+    sGroupDrag = true;
+    removeFloater(floater);
+    findCandidate(floater);
 }
 
 // Where the floater goes when it joins other by its given side. As in Haiku, it must be near one of the corners of
@@ -246,10 +257,22 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
 }
 
 //static
-void KokuaFloaterGroups::dragged(LLFloater* floater, S32 delta_x, S32 delta_y)
+void KokuaFloaterGroups::dragged(LLFloater* floater, S32 delta_x, S32 delta_y, MASK mask)
 {
     if (!floater || floater != sDragged.get())
     {
+        return;
+    }
+    const bool key_down = enabled() && (mask & MASK_ALT);
+    if (key_down && !sGroupDrag)
+    {
+        startGroupDrag(floater);
+        return;
+    }
+    if (!key_down && sGroupDrag)
+    {
+        // The group key went up during the drag: join now, as Haiku does
+        joinCandidate(floater);
         return;
     }
     if (sGroupDrag)
@@ -279,30 +302,36 @@ void KokuaFloaterGroups::dragged(LLFloater* floater, S32 delta_x, S32 delta_y)
 }
 
 //static
-void KokuaFloaterGroups::endDrag(LLFloater* floater)
+void KokuaFloaterGroups::joinCandidate(LLFloater* floater)
 {
     if (sGroupDrag && floater && floater == sDragged.get())
     {
         findCandidate(floater);
-    }
-    LLFloater* candidate = sCandidate.get();
-    if (sGroupDrag && floater && floater == sDragged.get() && canJoin(candidate) && canJoin(floater))
-    {
-        // Take the place found: touching the other floater, aligned with it and with its height or width
-        floater->setShape(sCandidateRect, true);
-
-        group_t* group = findGroup(candidate);
-        if (!group)
+        LLFloater* candidate = sCandidate.get();
+        if (canJoin(candidate) && canJoin(floater))
         {
-            sGroups.push_back(group_t(1, candidate->getHandle()));
-            group = &sGroups.back();
+            // Take the place found: touching the other floater, aligned with it and with its height or width
+            floater->setShape(sCandidateRect, true);
+
+            group_t* group = findGroup(candidate);
+            if (!group)
+            {
+                sGroups.push_back(group_t(1, candidate->getHandle()));
+                group = &sGroups.back();
+            }
+            group->push_back(floater->getHandle());
         }
-        group->push_back(floater->getHandle());
     }
-    sDragged = LLHandle<LLFloater>();
     sCandidate = LLHandle<LLFloater>();
     sCandidateSide = SIDE_NONE;
     sGroupDrag = false;
+}
+
+//static
+void KokuaFloaterGroups::endDrag(LLFloater* floater)
+{
+    joinCandidate(floater);
+    sDragged = LLHandle<LLFloater>();
 }
 
 //static
@@ -352,23 +381,7 @@ void KokuaFloaterGroups::drawHighlight(const LLFloater* floater)
         const LLFloater* other = (floater == dragged) ? candidate : dragged;
         static LLUICachedControl<S32> join_distance("KokuaFloaterGroupDistance", 12);
         ESide side = touchingSide(other->getRect(), floater->getRect(), join_distance);
-        drawSide(floater, other->getRect(), side, 4, group_color.get());
-    }
-
-    // Mark the edges shared with the other floaters of the group
-    group_t* group = findGroup(floater);
-    if (group)
-    {
-        LLColor4 color = group_color.get();
-        color.mV[VALPHA] *= 0.6f;
-        for (const LLHandle<LLFloater>& handle : *group)
-        {
-            const LLFloater* other = handle.get();
-            if (other && other != floater && other->getVisible() && !other->isMinimized())
-            {
-                ESide side = touchingSide(other->getRect(), floater->getRect(), GROUP_TOUCH_DISTANCE);
-                drawSide(floater, other->getRect(), side, 2, color);
-            }
-        }
+        // As in Haiku, the whole border is highlighted: it is the line the new floater will take
+        drawSide(floater, floater->getRect(), side, 4, group_color.get());
     }
 }
