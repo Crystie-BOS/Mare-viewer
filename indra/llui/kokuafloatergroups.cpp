@@ -36,7 +36,7 @@ std::vector<KokuaFloaterGroups::group_t> KokuaFloaterGroups::sGroups;
 LLHandle<LLFloater> KokuaFloaterGroups::sDragged;
 LLHandle<LLFloater> KokuaFloaterGroups::sCandidate;
 KokuaFloaterGroups::ESide KokuaFloaterGroups::sCandidateSide = KokuaFloaterGroups::SIDE_NONE;
-S32 KokuaFloaterGroups::sCandidateGap = 0;
+LLRect KokuaFloaterGroups::sCandidateRect;
 bool KokuaFloaterGroups::sGroupDrag = false;
 
 //static
@@ -162,6 +162,60 @@ void KokuaFloaterGroups::beginDrag(LLFloater* floater, MASK mask)
     }
 }
 
+// Where the floater goes when it joins other by its given side. As in Haiku, it must be near one of the corners of
+// that side: it then takes the other floater's lines, aligned by that corner, keeping its own size only where
+// it cannot be resized or would go below its minimum.
+//static
+bool KokuaFloaterGroups::joinRect(const LLFloater* floater, const LLRect& other, ESide side, S32 distance, LLRect& target)
+{
+    const LLRect& rect = floater->getRect();
+    if (side == SIDE_LEFT || side == SIDE_RIGHT)
+    {
+        const bool top = llabs(rect.mTop - other.mTop) <= distance;
+        const bool bottom = llabs(rect.mBottom - other.mBottom) <= distance;
+        if (!top && !bottom)
+        {
+            return false;
+        }
+        S32 height = floater->isResizable() ? llmax(other.getHeight(), floater->getMinHeight()) : rect.getHeight();
+        S32 left = (side == SIDE_LEFT) ? other.mRight : other.mLeft - rect.getWidth();
+        if (top)
+        {
+            target.setLeftTopAndSize(left, other.mTop, rect.getWidth(), height);
+        }
+        else
+        {
+            target.setOriginAndSize(left, other.mBottom, rect.getWidth(), height);
+        }
+    }
+    else if (side == SIDE_TOP || side == SIDE_BOTTOM)
+    {
+        const bool left = llabs(rect.mLeft - other.mLeft) <= distance;
+        const bool right = llabs(rect.mRight - other.mRight) <= distance;
+        if (!left && !right)
+        {
+            return false;
+        }
+        S32 width = floater->isResizable() ? llmax(other.getWidth(), floater->getMinWidth()) : rect.getWidth();
+        S32 x = left ? other.mLeft : other.mRight - width;
+        if (side == SIDE_TOP)
+        {
+            // Below the other floater
+            target.setLeftTopAndSize(x, other.mBottom, width, rect.getHeight());
+        }
+        else
+        {
+            // Above the other floater
+            target.setOriginAndSize(x, other.mTop, width, rect.getHeight());
+        }
+    }
+    else
+    {
+        return false;
+    }
+    return true;
+}
+
 //static
 void KokuaFloaterGroups::findCandidate(LLFloater* floater)
 {
@@ -180,11 +234,12 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
         }
         S32 gap = 0;
         ESide side = touchingSide(other->getRect(), rect, join_distance, &gap);
-        if (side != SIDE_NONE && llabs(gap) < best_distance)
+        LLRect target;
+        if (side != SIDE_NONE && llabs(gap) < best_distance && joinRect(floater, other->getRect(), side, join_distance, target))
         {
             sCandidate = other->getHandle();
             sCandidateSide = side;
-            sCandidateGap = gap;
+            sCandidateRect = target;
             best_distance = llabs(gap);
         }
     }
@@ -226,20 +281,15 @@ void KokuaFloaterGroups::dragged(LLFloater* floater, S32 delta_x, S32 delta_y)
 //static
 void KokuaFloaterGroups::endDrag(LLFloater* floater)
 {
+    if (sGroupDrag && floater && floater == sDragged.get())
+    {
+        findCandidate(floater);
+    }
     LLFloater* candidate = sCandidate.get();
     if (sGroupDrag && floater && floater == sDragged.get() && canJoin(candidate) && canJoin(floater))
     {
-        // Close the gap, so that the two floaters touch exactly
-        LLRect rect = floater->getRect();
-        if (sCandidateSide == SIDE_LEFT || sCandidateSide == SIDE_RIGHT)
-        {
-            rect.translate(sCandidateGap, 0);
-        }
-        else
-        {
-            rect.translate(0, sCandidateGap);
-        }
-        floater->setShape(rect, true);
+        // Take the place found: touching the other floater, aligned with it and with its height or width
+        floater->setShape(sCandidateRect, true);
 
         group_t* group = findGroup(candidate);
         if (!group)

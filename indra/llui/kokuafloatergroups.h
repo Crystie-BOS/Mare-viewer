@@ -30,7 +30,9 @@
 class LLFloater;
 
 // Floaters dragged by the title bar with the group key (Option on Mac, Alt elsewhere) join the floater
-// whose edge they touch. A group then moves as a whole when one of its floaters is dragged normally.
+// whose corner they come near, as Haiku's Stack & Tile does: side by side they take its top and bottom lines
+// (the same height), one above the other they take its left and right lines (the same width).
+// A group then moves as a whole when one of its floaters is dragged normally.
 // Dragging a floater with the group key takes it out of its group.
 // Behind the setting KokuaFloaterGroups.
 class KokuaFloaterGroups
@@ -61,6 +63,7 @@ private:
     static group_t* findGroup(const LLFloater* floater);
     static void pruneGroups();
     static ESide touchingSide(const LLRect& other, const LLRect& rect, S32 distance, S32* gap = nullptr);
+    static bool joinRect(const LLFloater* floater, const LLRect& other, ESide side, S32 distance, LLRect& target);
     static void findCandidate(LLFloater* floater);
     static void drawSide(const LLFloater* floater, const LLRect& other, ESide side, S32 thickness, const LLColor4& color);
 
@@ -68,7 +71,7 @@ private:
     static LLHandle<LLFloater> sDragged;
     static LLHandle<LLFloater> sCandidate;
     static ESide sCandidateSide;
-    static S32 sCandidateGap;
+    static LLRect sCandidateRect;
     static bool sGroupDrag;
 };
 
