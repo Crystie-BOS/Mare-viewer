@@ -30,6 +30,7 @@
 #include "linden_common.h"
 #include "llviewereventrecorder.h"
 #include "llfloater.h"
+#include "kokuafloatergroups.h" // <Kokua/>
 
 #include "llfocusmgr.h"
 
@@ -618,6 +619,7 @@ void LLFloater::setVisible( bool visible )
     if( !visible )
     {
         LLUI::getInstance()->removePopup(this);
+        KokuaFloaterGroups::removeFloater(this); // <Kokua/> a hidden floater leaves its group
 
         if( gFocusMgr.childHasMouseCapture( this ) )
         {
@@ -2063,6 +2065,10 @@ void LLFloater::draw()
     {
         // don't call LLPanel::draw() since we've implemented custom background rendering
         LLView::draw();
+
+        // <Kokua> floater groups: shared edges and the join preview
+        KokuaFloaterGroups::drawHighlight(this);
+        // </Kokua>
     }
 
     // update tearoff button for torn off floaters

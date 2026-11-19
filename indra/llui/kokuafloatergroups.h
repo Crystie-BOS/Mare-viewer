@@ -1,0 +1,75 @@
+/**
+ * @file kokuafloatergroups.h
+ * @author Kentron Katana
+ * @brief Floaters joined side by side, moved together
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation;
+ * version 2.1 of the License only.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ */
+
+#ifndef KOKUA_FLOATERGROUPS_H
+#define KOKUA_FLOATERGROUPS_H
+
+#include "llhandle.h"
+#include "llrect.h"
+#include "indra_constants.h"
+#include "v4color.h"
+#include <vector>
+
+class LLFloater;
+
+// Floaters dragged by the title bar with the group key (Option on Mac, Alt elsewhere) join the floater
+// whose edge they touch. A group then moves as a whole when one of its floaters is dragged normally.
+// Dragging a floater with the group key takes it out of its group.
+// Behind the setting KokuaFloaterGroups.
+class KokuaFloaterGroups
+{
+public:
+    static bool enabled();
+
+    // Called from LLDragHandle
+    static void beginDrag(LLFloater* floater, MASK mask);
+    static void dragged(LLFloater* floater, S32 delta_x, S32 delta_y);
+    static void endDrag(LLFloater* floater);
+
+    // True when the floater moves together with other floaters, so it must not snap to them
+    static bool isGrouped(const LLFloater* floater);
+
+    // Called when a floater is hidden or closed
+    static void removeFloater(const LLFloater* floater);
+
+    // Called at the end of LLFloater::draw(), in the floater's local coordinates
+    static void drawHighlight(const LLFloater* floater);
+
+private:
+    enum ESide { SIDE_NONE, SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM };
+
+    typedef std::vector<LLHandle<LLFloater> > group_t;
+
+    static bool canJoin(const LLFloater* floater);
+    static group_t* findGroup(const LLFloater* floater);
+    static void pruneGroups();
+    static ESide touchingSide(const LLRect& other, const LLRect& rect, S32 distance, S32* gap = nullptr);
+    static void findCandidate(LLFloater* floater);
+    static void drawSide(const LLFloater* floater, const LLRect& other, ESide side, S32 thickness, const LLColor4& color);
+
+    static std::vector<group_t> sGroups;
+    static LLHandle<LLFloater> sDragged;
+    static LLHandle<LLFloater> sCandidate;
+    static ESide sCandidateSide;
+    static S32 sCandidateGap;
+    static bool sGroupDrag;
+};
+
+#endif // KOKUA_FLOATERGROUPS_H

@@ -547,6 +547,9 @@
      name="InventoryMarkedColor"
      reference="Kokua" />
     <color
+     name="KokuaFloaterGroupColor"
+     reference="Kokua" />
+    <color
      name="InventoryNoCopyColor"
      reference="Yellow" />
     <color
