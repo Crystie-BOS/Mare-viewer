@@ -57,6 +57,7 @@ public:
     void onRemoveSelected() override;
     void updateVerbs() override;
     bool isSingleItemSelected() override;
+    size_t getSelectedCount() const;    // Kokua: selected places in the last used list
 
     LLToggleableMenu* getSelectionMenu() override;
     LLToggleableMenu* getSortingMenu() override;
