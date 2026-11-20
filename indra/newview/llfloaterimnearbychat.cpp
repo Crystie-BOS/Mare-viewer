@@ -625,19 +625,21 @@ void LLFloaterIMNearbyChat::onChatBoxKeystrokeWithText(LLChatEntry* lmInputEdito
 
         if (buildGestureAutocompleteRows(utf8_trigger, rows, total))
         {
+            // Kokua: lmInputEditor, not mInputEditor, so that it also works in the Kokua chat bar
+            // (the helper only calls back while that editor exists)
             LLGestureAutocompleteHelper::instance().showHelper(
-                mInputEditor,
+                lmInputEditor,
                 rows,
                 total,
-                [this](std::string trigger)
+                [lmInputEditor](std::string trigger)
                 {
-                    mInputEditor->setText(trigger + " ");
-                    mInputEditor->endOfDoc();
+                    lmInputEditor->setText(trigger + " ");
+                    lmInputEditor->endOfDoc();
                 });
             return;
         }
 
-        LLGestureAutocompleteHelper::instance().hideHelper(mInputEditor);
+        LLGestureAutocompleteHelper::instance().hideHelper(lmInputEditor);
     }
     // Ignore "special" keys, like backspace, arrows, etc.
     if (autocomplete_gestures
@@ -658,7 +660,7 @@ void LLFloaterIMNearbyChat::onChatBoxKeystrokeWithText(LLChatEntry* lmInputEdito
                 lmInputEditor->setText(utf8_trigger + rest_of_match); // keep original capitalization for user-entered part
                 // Select to end of line, starting from the character
                 // after the last one the user typed.
-                mInputEditor->selectByCursorPosition(static_cast<S32>(utf8_out_str.size() - rest_of_match.size()), static_cast<S32>(utf8_out_str.size()));
+                lmInputEditor->selectByCursorPosition(static_cast<S32>(utf8_out_str.size() - rest_of_match.size()), static_cast<S32>(utf8_out_str.size()));
             }
 
         }
