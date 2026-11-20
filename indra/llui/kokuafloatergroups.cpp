@@ -27,6 +27,8 @@
 #include "llui.h"
 #include "lluicolortable.h"
 
+#include <algorithm>
+
 // Two floaters touch only when their shared edge is at least this long
 static const S32 MIN_OVERLAP = 16;
 
@@ -35,6 +37,7 @@ LLHandle<LLFloater> KokuaFloaterGroups::sDragged;
 LLHandle<LLFloater> KokuaFloaterGroups::sCandidate;
 KokuaFloaterGroups::ESide KokuaFloaterGroups::sCandidateSide = KokuaFloaterGroups::SIDE_NONE;
 LLRect KokuaFloaterGroups::sCandidateRect;
+std::vector<LLHandle<LLFloater> > KokuaFloaterGroups::sCandidateLine;
 bool KokuaFloaterGroups::sGroupDrag = false;
 
 //static
@@ -91,9 +94,82 @@ void KokuaFloaterGroups::pruneGroups()
                                    }),
                     group.end());
     }
+    splitGroups();
     sGroups.erase(std::remove_if(sGroups.begin(), sGroups.end(),
                                  [](const group_t& group) { return group.size() < 2; }),
                   sGroups.end());
+}
+
+// Two floaters of a group are joined when they still touch along an edge
+//static
+bool KokuaFloaterGroups::touching(const LLFloater* a, const LLFloater* b)
+{
+    return touchingSide(a->getRect(), b->getRect(), 1) != SIDE_NONE;
+}
+
+// As Haiku's _SplitGroupIfNecessary: a group is made of the floaters that touch each other, directly or
+// through others. After one leaves (closed, hidden, dragged out) or is resized, the parts that no longer
+// touch become groups of their own, or single floaters. Minimized floaters keep their place in the group.
+//static
+void KokuaFloaterGroups::splitGroups()
+{
+    std::vector<group_t> result;
+    for (group_t& group : sGroups)
+    {
+        group_t pending;
+        group_t minimized;
+        for (const LLHandle<LLFloater>& handle : group)
+        {
+            LLFloater* floater = handle.get();
+            if (floater && floater->isMinimized())
+            {
+                minimized.push_back(handle);
+            }
+            else if (floater)
+            {
+                pending.push_back(handle);
+            }
+        }
+        size_t first_part = result.size();
+        while (!pending.empty())
+        {
+            // Collect everything connected to the first floater left
+            group_t part(1, pending.front());
+            pending.erase(pending.begin());
+            for (size_t i = 0; i < part.size(); ++i)
+            {
+                LLFloater* floater = part[i].get();
+                for (auto it = pending.begin(); it != pending.end(); )
+                {
+                    if (touching(floater, it->get()))
+                    {
+                        part.push_back(*it);
+                        it = pending.erase(it);
+                    }
+                    else
+                    {
+                        ++it;
+                    }
+                }
+            }
+            result.push_back(part);
+        }
+        if (!minimized.empty())
+        {
+            if (result.size() > first_part)
+            {
+                // Kept with the largest part until a group minimize exists
+                auto largest = std::max_element(result.begin() + first_part, result.end(),
+                                                [](const group_t& a, const group_t& b) { return a.size() < b.size(); });
+                largest->insert(largest->end(), minimized.begin(), minimized.end());
+            }
+            else
+            {
+                result.push_back(minimized);
+            }
+        }
+    }
+    sGroups.swap(result);
 }
 
 //static
@@ -152,7 +228,10 @@ void KokuaFloaterGroups::beginDrag(LLFloater* floater, MASK mask)
     sDragged = floater ? floater->getHandle() : LLHandle<LLFloater>();
     sCandidate = LLHandle<LLFloater>();
     sCandidateSide = SIDE_NONE;
+    sCandidateLine.clear();
     sGroupDrag = false;
+    // A floater of the group may have been resized away from the others since the last drag
+    pruneGroups();
     if (enabled() && (mask & MASK_ALT))
     {
         startGroupDrag(floater);
@@ -227,6 +306,65 @@ bool KokuaFloaterGroups::joinRect(const LLFloater* floater, const LLRect& other,
     return true;
 }
 
+// The line the dragged floater joins on the given side of other: as in Haiku, not just other's edge but the
+// edges of the floaters of its group that continue it, in line and touching. Two floaters side by side give
+// a line as wide as both to a floater joining them from below. members gets the floaters of that line.
+//static
+LLRect KokuaFloaterGroups::groupLine(LLFloater* other, ESide side, std::vector<LLHandle<LLFloater> >& members)
+{
+    LLRect line = other->getRect();
+    members.assign(1, other->getHandle());
+    group_t* group = findGroup(other);
+    if (!group)
+    {
+        return line;
+    }
+    const bool horizontal = (side == SIDE_TOP || side == SIDE_BOTTOM);
+    bool grown = true;
+    while (grown)
+    {
+        grown = false;
+        for (const LLHandle<LLFloater>& handle : *group)
+        {
+            LLFloater* member = handle.get();
+            if (!member || member->isMinimized() || std::find(members.begin(), members.end(), handle) != members.end())
+            {
+                continue;
+            }
+            const LLRect& rect = member->getRect();
+            bool in_line = false;
+            if (horizontal)
+            {
+                // The dragged floater touches other's bottom edge (SIDE_TOP) or top edge (SIDE_BOTTOM)
+                const bool same_edge = (side == SIDE_TOP) ? llabs(rect.mBottom - line.mBottom) <= 1 : llabs(rect.mTop - line.mTop) <= 1;
+                in_line = same_edge && (llabs(rect.mLeft - line.mRight) <= 1 || llabs(rect.mRight - line.mLeft) <= 1);
+                if (in_line)
+                {
+                    line.mLeft = llmin(line.mLeft, rect.mLeft);
+                    line.mRight = llmax(line.mRight, rect.mRight);
+                }
+            }
+            else
+            {
+                // The dragged floater touches other's right edge (SIDE_LEFT) or left edge (SIDE_RIGHT)
+                const bool same_edge = (side == SIDE_LEFT) ? llabs(rect.mRight - line.mRight) <= 1 : llabs(rect.mLeft - line.mLeft) <= 1;
+                in_line = same_edge && (llabs(rect.mBottom - line.mTop) <= 1 || llabs(rect.mTop - line.mBottom) <= 1);
+                if (in_line)
+                {
+                    line.mBottom = llmin(line.mBottom, rect.mBottom);
+                    line.mTop = llmax(line.mTop, rect.mTop);
+                }
+            }
+            if (in_line)
+            {
+                members.push_back(handle);
+                grown = true;
+            }
+        }
+    }
+    return line;
+}
+
 //static
 void KokuaFloaterGroups::findCandidate(LLFloater* floater)
 {
@@ -234,6 +372,7 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
 
     sCandidate = LLHandle<LLFloater>();
     sCandidateSide = SIDE_NONE;
+    sCandidateLine.clear();
     S32 best_distance = join_distance + 1;
     const LLRect& rect = floater->getRect();
     for (LLView* view : *gFloaterView->getChildList())
@@ -245,12 +384,19 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
         }
         S32 gap = 0;
         ESide side = touchingSide(other->getRect(), rect, join_distance, &gap);
+        if (side == SIDE_NONE || llabs(gap) >= best_distance)
+        {
+            continue;
+        }
+        std::vector<LLHandle<LLFloater> > line_members;
+        const LLRect line = groupLine(other, side, line_members);
         LLRect target;
-        if (side != SIDE_NONE && llabs(gap) < best_distance && joinRect(floater, other->getRect(), side, join_distance, target))
+        if (joinRect(floater, line, side, join_distance, target))
         {
             sCandidate = other->getHandle();
             sCandidateSide = side;
             sCandidateRect = target;
+            sCandidateLine = line_members;
             best_distance = llabs(gap);
         }
     }
@@ -324,6 +470,7 @@ void KokuaFloaterGroups::joinCandidate(LLFloater* floater)
     }
     sCandidate = LLHandle<LLFloater>();
     sCandidateSide = SIDE_NONE;
+    sCandidateLine.clear();
     sGroupDrag = false;
 }
 
@@ -376,12 +523,19 @@ void KokuaFloaterGroups::drawHighlight(const LLFloater* floater)
     // While dragging with the group key, show where the floater will join
     LLFloater* dragged = sDragged.get();
     LLFloater* candidate = sCandidate.get();
-    if (sGroupDrag && dragged && candidate && (floater == dragged || floater == candidate))
+    if (!sGroupDrag || !dragged || !candidate)
     {
-        const LLFloater* other = (floater == dragged) ? candidate : dragged;
-        static LLUICachedControl<S32> join_distance("KokuaFloaterGroupDistance", 12);
-        ESide side = touchingSide(other->getRect(), floater->getRect(), join_distance);
-        // As in Haiku, the whole border is highlighted: it is the line the new floater will take
-        drawSide(floater, floater->getRect(), side, 4, group_color.get());
+        return;
+    }
+    // As in Haiku, the whole borders are highlighted: the dragged floater's joining side, and the line it
+    // will take, made of the edges of the candidate and of the floaters of its group in line with it
+    if (floater == dragged)
+    {
+        drawSide(floater, floater->getRect(), sCandidateSide, 4, group_color.get());
+    }
+    else if (std::find(sCandidateLine.begin(), sCandidateLine.end(), floater->getHandle()) != sCandidateLine.end())
+    {
+        static const ESide facing[] = { SIDE_NONE, SIDE_RIGHT, SIDE_LEFT, SIDE_BOTTOM, SIDE_TOP };
+        drawSide(floater, floater->getRect(), facing[sCandidateSide], 4, group_color.get());
     }
 }

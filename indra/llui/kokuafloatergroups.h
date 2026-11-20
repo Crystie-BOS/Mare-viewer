@@ -63,10 +63,13 @@ private:
     static bool canJoin(const LLFloater* floater);
     static group_t* findGroup(const LLFloater* floater);
     static void pruneGroups();
+    static void splitGroups();
+    static bool touching(const LLFloater* a, const LLFloater* b);
     static ESide touchingSide(const LLRect& other, const LLRect& rect, S32 distance, S32* gap = nullptr);
     static void startGroupDrag(LLFloater* floater);
     static void joinCandidate(LLFloater* floater);
     static bool joinRect(const LLFloater* floater, const LLRect& other, ESide side, S32 distance, LLRect& target);
+    static LLRect groupLine(LLFloater* other, ESide side, std::vector<LLHandle<LLFloater> >& members);
     static void findCandidate(LLFloater* floater);
     static void drawSide(const LLFloater* floater, const LLRect& other, ESide side, S32 thickness, const LLColor4& color);
 
@@ -75,6 +78,7 @@ private:
     static LLHandle<LLFloater> sCandidate;
     static ESide sCandidateSide;
     static LLRect sCandidateRect;
+    static std::vector<LLHandle<LLFloater> > sCandidateLine;   // the floaters whose edges form the line to join
     static bool sGroupDrag;
 };
 
