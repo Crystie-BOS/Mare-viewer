@@ -1724,8 +1724,18 @@ void LLViewerWindow::handleFocusLost(LLWindow *window)
 }
 
 
+#if LL_DARWIN
+// Kokua: on the Mac, a key still reaches the input method after a menu accelerator
+// took it, so Option+H typed a "˙" into the chat bar it had just opened.
+// Set when an Option accelerator takes the key down, so that the character is dropped.
+static bool sOptionAcceleratorHandled = false;
+#endif
+
 bool LLViewerWindow::handleTranslatedKeyDown(KEY key,  MASK mask, bool repeated)
 {
+#if LL_DARWIN
+    sOptionAcceleratorHandled = false;
+#endif
     // Handle non-consuming global keybindings, like voice
     // Never affects event processing.
     gViewerInput.handleGlobalBindsKeyDown(key, mask);
@@ -3212,6 +3222,9 @@ bool LLViewerWindow::handleKey(KEY key, MASK mask)
             && keyboard_focus->handleKey(key,mask,false))
         {
             LLViewerEventRecorder::instance().logKeyEvent(key,mask);
+#if LL_DARWIN
+            sOptionAcceleratorHandled = (mask & MASK_ALT) != 0;
+#endif
             return true;
         }
 
@@ -3221,12 +3234,18 @@ bool LLViewerWindow::handleKey(KEY key, MASK mask)
             && gMenuBarView->handleAcceleratorKey(key, mask))
         {
             LLViewerEventRecorder::instance().logKeyEvent(key, mask);
+#if LL_DARWIN
+            sOptionAcceleratorHandled = (mask & MASK_ALT) != 0;
+#endif
             return true;
         }
 
         if (gLoginMenuBarView && gLoginMenuBarView->handleAcceleratorKey(key, mask))
         {
             LLViewerEventRecorder::instance().logKeyEvent(key,mask);
+#if LL_DARWIN
+            sOptionAcceleratorHandled = (mask & MASK_ALT) != 0;
+#endif
             return true;
         }
     }
@@ -3367,6 +3386,15 @@ bool LLViewerWindow::handleKey(KEY key, MASK mask)
 
 bool LLViewerWindow::handleUnicodeChar(llwchar uni_char, MASK mask)
 {
+#if LL_DARWIN
+    // Kokua: drop the character of a key that an Option accelerator already took
+    if (sOptionAcceleratorHandled)
+    {
+        sOptionAcceleratorHandled = false;
+        return true;
+    }
+#endif
+
     // HACK:  We delay processing of return keys until they arrive as a Unicode char,
     // so that if you're typing chat text at low frame rate, we don't send the chat
     // until all keystrokes have been entered. JC

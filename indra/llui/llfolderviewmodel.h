@@ -169,6 +169,8 @@ public:
 
     virtual LLFontGL::StyleFlags getLabelStyle() const = 0;
     virtual std::string getLabelSuffix() const = 0;
+    // Kokua: part of the label suffix drawn in InventoryNoCopyColor (empty: none)
+    virtual std::string getLabelSuffixHighlight() const { return std::string(); }
 
     virtual void openItem( void ) = 0;
     virtual void closeItem( void ) = 0;
