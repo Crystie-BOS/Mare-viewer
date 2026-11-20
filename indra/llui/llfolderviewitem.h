@@ -105,6 +105,7 @@ protected:
     LLPointer<LLFolderViewModelItem> mViewModelItem;
     LLFontGL::StyleFlags        mLabelStyle;
     LLWString                   mLabelSuffix;
+    LLWString                   mLabelSuffixHighlight;  // Kokua: drawn in sSuffixHighlightColor
     bool                        mSuffixNeedsRefresh; //suffix and icons
     LLUIImagePtr                mIcon,
                                 mIconOpen,
@@ -158,6 +159,7 @@ protected:
     static LLUIColor            sFavoriteColor;
     static LLUIColor            sMarkedColor;
     static LLUIColor            sMarkedParentColor;
+    static LLUIColor            sSuffixHighlightColor;
 
 
     // this is an internal method used for adding items to folders. A

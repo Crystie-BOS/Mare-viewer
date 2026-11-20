@@ -90,6 +90,12 @@ public:
     // highlights currently worn outfit in list and unhighlights previously worn
     void highlightBaseOutfit();
     void ChangeOutfitSelection(LLWearableItemsList* list, const LLUUID& category_id);
+    // <Kokua> An outfit tab or tile got the focus: with Cmd/Ctrl it is added to or removed from
+    // the selection, to delete several outfits at once
+    void onOutfitFocused(LLWearableItemsList* list, const LLUUID& category_id);
+    bool hasMultipleOutfitsSelected() const { return mSelectedOutfits.size() > 1; }
+    bool isOutfitSelected(const LLUUID& category_id) const { return mSelectedOutfits.count(category_id) > 0; }
+    // </Kokua>
 
 
     virtual void getCurrentCategories(uuid_vec_t& vcur) = 0;
@@ -110,6 +116,7 @@ public:
     virtual void sortOutfits();
 
     void removeSelected();
+    void onSelectedOutfitsRemovalConfirmation(const LLSD& notification, const LLSD& response);   // <Kokua/>
     void setSelectedOutfitByUUID(const LLUUID& outfit_uuid);
     const LLUUID& getSelectedOutfitUUID() const { return mSelectedOutfitUUID; }
     boost::signals2::connection setSelectionChangeCallback(selection_change_callback_t cb);
@@ -171,6 +178,13 @@ protected:
     bool                            mIsInitialized;
     LLInventoryCategoriesObserver*  mCategoriesObserver;
     LLUUID                          mSelectedOutfitUUID;
+    // <Kokua> All the selected outfits (mSelectedOutfitUUID is one of them)
+    std::set<LLUUID>                mSelectedOutfits;
+    LLUUID                          mDeselectedOutfit;  // removed from the selection, kept unmarked
+    // Marks the selected outfits again: the tabs and tiles only know about one selection
+    void applyOutfitSelectionMarks();
+    virtual void showOutfitSelected(const LLUUID& category_id, bool selected) {}
+    // </Kokua>
     // id of currently highlited outfit
     LLUUID                          mHighlightedOutfitUUID;
     selection_change_signal_t       mSelectionChangeSignal;
@@ -196,6 +210,7 @@ protected:
 
     bool onEnable(LLSD::String param);
     bool onVisible(LLSD::String param);
+    LLContextMenu* keepOnlyDeleteForSelection(LLContextMenu* menu);  // <Kokua/>
 
     static void editOutfit();
 
@@ -205,7 +220,7 @@ protected:
     void onFavorite(const LLUUID& outfit_cat_id);
     void onSave(const LLUUID &outfit_cat_id);
 
-private:
+protected:
     LLOutfitListBase*   mOutfitList;
 };
 
@@ -281,6 +296,13 @@ public:
 
     virtual void draw();
     virtual bool handleToolTip(S32 x, S32 y, MASK mask);
+    // <Kokua> Cmd+click on the header adds the outfit to the selection or removes it,
+    // without opening or closing the tab
+    virtual bool handleMouseDown(S32 x, S32 y, MASK mask);
+    // A second quick click arrives as a double click
+    virtual bool handleDoubleClick(S32 x, S32 y, MASK mask);
+    void setSelectionToggleCallback(const std::function<void()>& cb) { mSelectionToggleCallback = cb; }
+    // </Kokua>
 
     void setFavorite(bool is_favorite);
     bool getFavorite() const { return mIsFavorite; }
@@ -301,6 +323,7 @@ public:
 
     void updateTitleColor();
     void drawFavoriteIcon();
+    std::function<void()> mSelectionToggleCallback;  // <Kokua/>
 
     LLUUID mFolderID;
     bool mIsFavorite = false;
@@ -392,6 +415,10 @@ private:
      * Resets previous selection and stores newly selected list and outfit id.
      */
     /*virtual*/ void onChangeOutfitSelection(LLWearableItemsList* list, const LLUUID& category_id);
+    /*virtual*/ void showOutfitSelected(const LLUUID& category_id, bool selected);  // <Kokua/>
+public:
+    /*virtual*/ void draw();    // <Kokua/>
+private:
 
     /**
      *Resets items selection inside outfit

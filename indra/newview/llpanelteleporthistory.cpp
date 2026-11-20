@@ -452,6 +452,11 @@ bool LLTeleportHistoryPanel::postBuild()
                     fl->setDoubleClickCallback(boost::bind(&LLTeleportHistoryPanel::onDoubleClickItem, this));
                     fl->setCommitCallback(boost::bind(&LLTeleportHistoryPanel::handleItemSelect, this, fl));
                     fl->setReturnCallback(boost::bind(&LLTeleportHistoryPanel::onReturnKeyPressed, this));
+                    // Kokua: select several places of a day at once, to remove them together
+                    if (gSavedSettings.getBOOL("KokuaVisitedTrashRemovesSelected"))
+                    {
+                        fl->setAllowMultipleSelection(true);
+                    }
                 }
             }
         }
@@ -494,7 +499,18 @@ void LLTeleportHistoryPanel::onSearchEdit(const std::string& string)
 // virtual
 bool LLTeleportHistoryPanel::isSingleItemSelected()
 {
-    return mLastSelectedFlatlList && mLastSelectedFlatlList->getSelectedItem();
+    return getSelectedCount() == 1;
+}
+
+size_t LLTeleportHistoryPanel::getSelectedCount() const
+{
+    if (!mLastSelectedFlatlList)
+    {
+        return 0;
+    }
+    std::vector<LLPanel*> selected;
+    mLastSelectedFlatlList->getSelectedItems(selected);
+    return selected.size();
 }
 
 // virtual
@@ -616,7 +632,7 @@ void LLTeleportHistoryPanel::updateVerbs()
     if (sRemoveBtn)
     {
         static LLCachedControl<bool> remove_selected(gSavedSettings, "KokuaVisitedTrashRemovesSelected", true);
-        sRemoveBtn->setEnabled(!remove_selected || isSingleItemSelected());
+        sRemoveBtn->setEnabled(!remove_selected || getSelectedCount() > 0);
     }
 }
 
@@ -1192,6 +1208,13 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
     }
     else if ("remove" == command_name)
     {
+        // Kokua: remove the whole selection, with the same confirmation as the trash button
+        static LLCachedControl<bool> remove_selected(gSavedSettings, "KokuaVisitedTrashRemovesSelected", true);
+        if (remove_selected)
+        {
+            onRemoveSelected();
+            return;
+        }
         LLTeleportHistoryStorage::getInstance()->removeItem(index);
         LLTeleportHistoryStorage::getInstance()->save();
         showTeleportHistory();
@@ -1262,7 +1285,12 @@ bool LLTeleportHistoryPanel::isActionEnabled(const LLSD& userdata) const
             return false;
         }
         LLTeleportHistoryFlatItem* itemp = dynamic_cast<LLTeleportHistoryFlatItem *> (mLastSelectedFlatlList->getSelectedItem());
-        return itemp != NULL;
+        if (!itemp)
+        {
+            return false;
+        }
+        // Kokua: with several places selected, only Remove makes sense
+        return "remove" == command_name || getSelectedCount() == 1;
     }
 
     return false;

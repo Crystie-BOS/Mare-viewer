@@ -539,6 +539,9 @@
      name="InventoryMarkedColor"
      reference="Kokua" />
     <color
+     name="InventoryNoCopyColor"
+     reference="Yellow" />
+    <color
      name="InventoryMarkedParentColor"
      value="0.749 0.467 0.808 0.6" />
     <color

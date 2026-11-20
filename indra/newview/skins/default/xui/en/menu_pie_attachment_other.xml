@@ -40,7 +40,14 @@
         <pie_separator/>
         <pie_separator/>
         <pie_separator/>
-        <pie_separator/>
+        <pie_slice
+            label="Remove Friend"
+            name="Remove Friend">
+            <pie_slice.on_click
+                function="Avatar.RemoveFriend" />
+            <pie_slice.on_visible
+                function="Avatar.EnableRemoveFriend" />
+        </pie_slice>
         <pie_slice
             enabled="false"
             label="As Friend..."
@@ -71,14 +78,42 @@
     <pie_menu
         name="Avatar Pie More 1"
         label="More >">
-        <pie_slice
-            label="Freeze"
-            name="Freeze...">
-            <pie_slice.on_click
-                function="Avatar.Freeze" />
-            <pie_slice.on_enable
-                function="Avatar.EnableFreezeEject"/>
-        </pie_slice>
+        <pie_menu
+            label="Manage &gt;"
+            name="Manage Menu">
+            <pie_slice
+                label="Freeze"
+                name="Freeze...">
+                <pie_slice.on_click
+                    function="Avatar.Freeze" />
+                <pie_slice.on_enable
+                    function="Avatar.EnableFreezeEject"/>
+            </pie_slice>
+            <pie_slice
+                label="Eject..."
+                name="Eject...">
+                <pie_slice.on_click
+                    function="Avatar.Eject" />
+                <pie_slice.on_enable
+                    function="Avatar.EnableFreezeEject"/>
+            </pie_slice>
+            <pie_slice
+                label="Estate Ban"
+                name="Estate Ban">
+                <pie_slice.on_click
+                    function="Avatar.EstateBan" />
+                <pie_slice.on_visible
+                    function="Avatar.IsOnYourLand" />
+            </pie_slice>
+            <pie_slice
+                label="Teleport Home"
+                name="Teleport Home">
+                <pie_slice.on_click
+                    function="Avatar.TeleportHome" />
+                <pie_slice.on_visible
+                    function="Avatar.IsOnYourLand" />
+            </pie_slice>
+        </pie_menu>
         <pie_slice
             label="Give Card"
             name="Add Calling Card">
@@ -94,24 +129,64 @@
                 function="RLV.EnableIfNot"
                 parameter="shownames" />
         </pie_slice>
-        <pie_separator />
+        <pie_menu
+            label="Particles &gt;"
+            name="Particles Menu">
+            <pie_slice
+                enabled="false"
+                label="Owner Profile"
+                name="Particle Owner Profile">
+                <pie_slice.on_click
+                    function="Particle.OwnerProfile" />
+                <pie_slice.on_enable
+                    function="EnableParticleOwnerProfile" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Zoom to Owner"
+                name="Zoom Particle Owner">
+                <pie_slice.on_click
+                    function="Particle.ZoomOwner" />
+                <pie_slice.on_enable
+                    function="EnableZoomOwnerParticle" />
+            </pie_slice>
+            <pie_slice
+                enabled="false"
+                label="Block Owner"
+                name="Mute Particle">
+                <pie_slice.on_click
+                    function="Particle.Mute" />
+                <pie_slice.on_enable
+                    function="EnableMuteParticle" />
+            </pie_slice>
+        </pie_menu>
         <pie_slice
-            label="Eject..."
-            name="Eject...">
+            label="Share"
+            name="Share">
             <pie_slice.on_click
-                function="Avatar.Eject" />
-            <pie_slice.on_enable
-                function="Avatar.EnableFreezeEject"/>
+                function="Avatar.Share" />
         </pie_slice>
-        <pie_slice
-            label="Inspect"
-            name="Avatar Inspect">
-            <pie_slice.on_click
-                function="Floater.Show"
-                parameter="inspect" />
-            <pie_slice.on_enable
-                function="Object.EnableInspect" />
-        </pie_slice>
+        <pie_menu
+            label="Inspect &gt;"
+            name="Inspect Menu">
+            <pie_slice
+                label="Inspect"
+                name="Avatar Inspect">
+                <pie_slice.on_click
+                    function="Floater.Show"
+                    parameter="inspect" />
+                <pie_slice.on_enable
+                    function="Object.EnableInspect" />
+            </pie_slice>
+            <pie_slice
+                label="Object Profile"
+                name="Object Inspect">
+                <pie_slice.on_click
+                    function="Object.Inspect" />
+                <pie_slice.on_enable
+                    function="Object.EnableInspect" />
+            </pie_slice>
+        </pie_menu>
         <pie_menu
             name="Avatar Pie More 2"
             label="More >">
@@ -143,16 +218,16 @@
                     function="Tools.LookAtSelection"
                     parameter="zoom" />
             </pie_slice>
-            <pie_slice
-                enabled="true"
-                label="Tex Refresh"
-                name="Texture Refresh">
-                <pie_slice.on_click
-                    function="Object.TexRefresh" />
-            </pie_slice>
             <pie_menu
                 name="ResetMenu"
                 label="Reset &gt;">
+                <pie_slice
+                    enabled="true"
+                    label="Tex Refresh"
+                    name="Texture Refresh">
+                    <pie_slice.on_click
+                        function="Object.TexRefresh" />
+                </pie_slice>
                 <pie_slice
                     label="Skel. &amp; Anim."
                     name="Reset Skeleton And Animations">
@@ -207,6 +282,28 @@
                         parameter="avatar_rendering_tab" />
                 </pie_slice>
 						</pie_menu>
+            <pie_menu
+                label="Copy &gt;"
+                name="Copy Menu">
+                <pie_slice
+                    label="Name"
+                    name="Copy Avatar Name">
+                    <pie_slice.on_click
+                        function="Avatar.CopyName" />
+                </pie_slice>
+                <pie_slice
+                    label="UUID"
+                    name="Copy Avatar UUID">
+                    <pie_slice.on_click
+                        function="Avatar.CopyUUID" />
+                </pie_slice>
+                <pie_slice
+                    label="Profile SLURL"
+                    name="Copy Avatar Profile SLURL">
+                    <pie_slice.on_click
+                        function="Avatar.CopyProfileSLURL" />
+                </pie_slice>
+            </pie_menu>
         </pie_menu>
         <pie_slice
             enabled="true"
