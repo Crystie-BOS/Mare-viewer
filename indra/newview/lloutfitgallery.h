@@ -117,6 +117,7 @@ protected:
     /*virtual*/ void onSetSelectedOutfitByUUID(const LLUUID& outfit_uuid);
     /*virtual*/ void onOutfitRightClick(LLUICtrl* ctrl, S32 x, S32 y, const LLUUID& cat_id);
     /*virtual*/ void onChangeOutfitSelection(LLWearableItemsList* list, const LLUUID& category_id);
+    /*virtual*/ void showOutfitSelected(const LLUUID& category_id, bool selected);  // <Kokua/>
 
     /*virtual*/ void onCollapseAllFolders() {}
     /*virtual*/ void onExpandAllFolders() {}
