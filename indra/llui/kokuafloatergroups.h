@@ -52,6 +52,10 @@ public:
     // Called when a floater is hidden or closed
     static void removeFloater(const LLFloater* floater);
 
+    // Called from LLFloater::handleReshape when the user resized a floater: the floaters of its group on the
+    // moved edges follow them, as in Haiku, so the group neither overlaps nor comes apart
+    static void resized(LLFloater* floater, const LLRect& old_rect);
+
     // Called at the end of LLFloater::draw(), in the floater's local coordinates
     static void drawHighlight(const LLFloater* floater);
 
@@ -80,6 +84,7 @@ private:
     static LLRect sCandidateRect;
     static std::vector<LLHandle<LLFloater> > sCandidateLine;   // the floaters whose edges form the line to join
     static bool sGroupDrag;
+    static bool sAdjusting;     // while resized() reshapes the group, so that it is not called again
 };
 
 #endif // KOKUA_FLOATERGROUPS_H

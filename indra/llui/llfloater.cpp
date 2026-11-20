@@ -1191,6 +1191,13 @@ void LLFloater::handleReshape(const LLRect& new_rect, bool by_user)
         }
     }
 
+    // <Kokua> the floaters of its group follow the edges the user moved
+    if (by_user && !getHost())
+    {
+        KokuaFloaterGroups::resized(this, old_rect);
+    }
+    // </Kokua>
+
     // if not minimized, adjust all snapped dependents to new shape
     if (!isMinimized())
     {

@@ -39,6 +39,7 @@ KokuaFloaterGroups::ESide KokuaFloaterGroups::sCandidateSide = KokuaFloaterGroup
 LLRect KokuaFloaterGroups::sCandidateRect;
 std::vector<LLHandle<LLFloater> > KokuaFloaterGroups::sCandidateLine;
 bool KokuaFloaterGroups::sGroupDrag = false;
+bool KokuaFloaterGroups::sAdjusting = false;
 
 //static
 bool KokuaFloaterGroups::enabled()
@@ -189,6 +190,92 @@ void KokuaFloaterGroups::removeFloater(const LLFloater* floater)
                      group->end());
         pruneGroups();
     }
+}
+
+// The edges of the resized floater that moved take along the edges of the group floaters that were on the same
+// line: the floater across that edge and the ones beside it sharing the edge. If one of them cannot follow
+// (not resizable, or below its minimum size), the resize stops there.
+//static
+void KokuaFloaterGroups::resized(LLFloater* floater, const LLRect& old_rect)
+{
+    if (sAdjusting || !enabled() || !floater || floater->isMinimized())
+    {
+        return;
+    }
+    const LLRect new_rect = floater->getRect();
+    if (new_rect.getWidth() == old_rect.getWidth() && new_rect.getHeight() == old_rect.getHeight())
+    {
+        return;     // only moved
+    }
+    group_t* group = findGroup(floater);
+    if (!group)
+    {
+        return;
+    }
+
+    std::vector<std::pair<LLFloater*, LLRect> > changes;
+    bool blocked = false;
+    for (const LLHandle<LLFloater>& handle : *group)
+    {
+        LLFloater* member = handle.get();
+        if (!member || member == floater || !member->getVisible() || member->isMinimized())
+        {
+            continue;
+        }
+        const LLRect& rect = member->getRect();
+        LLRect target = rect;
+        // On the same vertical line: overlapping or touching the old rect from above or below
+        const bool vertical_contact = rect.mBottom <= old_rect.mTop + 1 && rect.mTop >= old_rect.mBottom - 1;
+        const bool horizontal_contact = rect.mLeft <= old_rect.mRight + 1 && rect.mRight >= old_rect.mLeft - 1;
+        auto follow = [](S32& edge, S32 old_edge, S32 new_edge)
+        {
+            if (old_edge != new_edge && llabs(edge - old_edge) <= 1)
+            {
+                edge = new_edge;
+            }
+        };
+        if (vertical_contact)
+        {
+            follow(target.mLeft, old_rect.mLeft, new_rect.mLeft);
+            follow(target.mRight, old_rect.mLeft, new_rect.mLeft);
+            follow(target.mLeft, old_rect.mRight, new_rect.mRight);
+            follow(target.mRight, old_rect.mRight, new_rect.mRight);
+        }
+        if (horizontal_contact)
+        {
+            follow(target.mBottom, old_rect.mBottom, new_rect.mBottom);
+            follow(target.mTop, old_rect.mBottom, new_rect.mBottom);
+            follow(target.mBottom, old_rect.mTop, new_rect.mTop);
+            follow(target.mTop, old_rect.mTop, new_rect.mTop);
+        }
+        if (target == rect)
+        {
+            continue;
+        }
+        if (!member->isResizable()
+            || target.getWidth() < member->getMinWidth()
+            || target.getHeight() < member->getMinHeight())
+        {
+            blocked = true;
+            break;
+        }
+        changes.push_back(std::make_pair(member, target));
+    }
+
+    sAdjusting = true;
+    if (blocked)
+    {
+        // A neighbour cannot follow: the shared edge stays where it was
+        floater->setShape(old_rect, true);
+    }
+    else
+    {
+        for (auto& change : changes)
+        {
+            change.first->setShape(change.second, true);
+        }
+    }
+    sAdjusting = false;
 }
 
 // Which side of rect touches other, within distance. gap is how much rect must move along that axis to touch exactly.
