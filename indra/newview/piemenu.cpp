@@ -426,6 +426,11 @@ void PieMenu::draw()
                 {
                     label += " >";
                 }
+                // a check mark before the label while the slice's on_check is true
+                if (!label.empty() && currentSlice->isChecked())
+                {
+                    label = LLMenuGL::BOOLEAN_TRUE_PREFIX + " " + label;
+                }
                 // </Kokua>
             }
             // if it's a submenu just get the label
