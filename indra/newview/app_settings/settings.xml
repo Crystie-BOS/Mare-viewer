@@ -13,10 +13,10 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
-    <key>KokuaSitOnGroundClassic</key>
+    <key>KokuaHideUIButtonFade</key>
     <map>
       <key>Comment</key>
-      <string>Sit on the ground as before 26.5: the avatar sits on whatever is under it, also a prim floor. When off, uses the 26.5 behaviour: Sit first walks to the terrain below (which fails on a prim floor) and does nothing when the terrain is more than 30 m away</string>
+      <string>When the UI is hidden with the Hide controls toolbar button, flash the button and fade it out; while the UI is hidden, show it again where it was when the mouse goes there</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

@@ -99,6 +99,7 @@ protected:
     bool                        mLabelWidthDirty;
     bool                        mIsFavorite;
     bool                        mHasFavorites;
+    S32                         mMarkLevel; // Kokua: label drawn in InventoryMarkedColor (2) or InventoryMarkedParentColor (1)
     S32                         mLabelPaddingRight;
     LLFolderViewFolder*         mParentFolder;
     LLPointer<LLFolderViewModelItem> mViewModelItem;
@@ -155,6 +156,8 @@ protected:
     static LLUIColor            sSuffixColor;
     static LLUIColor            sSearchStatusColor;
     static LLUIColor            sFavoriteColor;
+    static LLUIColor            sMarkedColor;
+    static LLUIColor            sMarkedParentColor;
 
 
     // this is an internal method used for adding items to folders. A
@@ -220,6 +223,12 @@ public:
     virtual bool isMovable();
 
     bool isFavorite() const { return mIsFavorite; }
+
+    // Kokua: Compare Folders differences. 2 draws the label in InventoryMarkedColor (the item
+    // differs), 1 in InventoryMarkedParentColor (a difference is somewhere inside), 0 normally
+    enum { MARK_NONE = 0, MARK_CONTAINS = 1, MARK_DIFFERS = 2 };
+    void setMarkLevel(S32 level) { mMarkLevel = level; }
+    S32 getMarkLevel() const { return mMarkLevel; }
 
     // destroys this item recursively
     virtual void destroyView();

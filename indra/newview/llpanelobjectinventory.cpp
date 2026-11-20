@@ -34,6 +34,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llpanelobjectinventory.h"
+#include "kokuafloatercomparefolders.h"
 
 #include "llmenugl.h"
 #include "llnotificationsutil.h"
@@ -549,6 +550,19 @@ bool LLTaskInvFVBridge::dragOrDrop(MASK mask, bool drop,
 // virtual
 void LLTaskInvFVBridge::performAction(LLInventoryModel* model, std::string action)
 {
+    // <Kokua> Compare the object contents with an inventory folder
+    if (action == "compare_folders")
+    {
+        KokuaFloaterCompareFolders* floater = LLFloaterReg::showTypedInstance<KokuaFloaterCompareFolders>(
+            "kokua_compare_folders", LLSD().with("object_id", mPanel->getTaskUUID()));
+        // The context cone points to this folder's row in the Content tab
+        if (floater)
+        {
+            floater->setConeOwnerTaskFolder(mPanel, mUUID);
+        }
+        return;
+    }
+    // </Kokua>
     if (action == "task_open")
     {
         openItem();
@@ -815,6 +829,11 @@ void LLTaskCategoryBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
 {
     std::vector<std::string> items;
     std::vector<std::string> disabled_items;
+    items.push_back("Compare Folders");    // <Kokua/> compare the object contents with an inventory folder
+    if (flags & ITEM_IN_MULTI_SELECTION)
+    {
+        disabled_items.push_back("Compare Folders");
+    }
     hide_context_entries(menu, items, disabled_items);
 }
 
