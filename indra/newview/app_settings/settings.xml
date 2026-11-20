@@ -24,6 +24,17 @@
       <key>Value</key>
       <integer>1</integer>
     </map>
+    <key>KokuaInventoryNoCopyHighlight</key>
+    <map>
+      <key>Comment</key>
+      <string>Draw "no copy" in the inventory item suffixes in InventoryNoCopyColor, so that no copy items stand out</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaOutfitsMultiSelect</key>
     <map>
       <key>Comment</key>

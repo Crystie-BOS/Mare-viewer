@@ -2173,6 +2173,29 @@ LLFontGL::StyleFlags LLItemBridge::getLabelStyle() const
 }
 
 // virtual
+// <Kokua> Draw "no copy" in its own color, so that it stands out when deleting a selection
+std::string LLItemBridge::getLabelSuffixHighlight() const
+{
+    // KokuaInventoryNoCopyHighlight is checked when drawing (LLFolderViewItem::draw)
+    static LLCachedControl<bool> terse(gSavedSettings, "KokuaTerseInventoryLabelSuffix");
+    if (terse)
+    {
+        return std::string();
+    }
+    LLInventoryItem* item = getItem();
+    if (!item || item->getIsLinkType() || LLAssetType::lookupIsLinkType(item->getType())
+        || LLAssetType::AT_CALLINGCARD == item->getType()
+        || item->getPermissions().getOwner() != gAgent.getID()
+        || item->getPermissions().allowCopyBy(gAgent.getID()))
+    {
+        return std::string();
+    }
+    std::string no_copy = LLTrans::getString("no_copy_lbl");
+    LLStringUtil::trim(no_copy);
+    return no_copy;
+}
+// </Kokua>
+
 std::string LLItemBridge::getLabelSuffix() const
 {
     // KKA-1058 Terse display
