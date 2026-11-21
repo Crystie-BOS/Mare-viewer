@@ -389,6 +389,8 @@
                 function="Agent.toggleFlying" />
             <pie_slice.on_enable
                 function="Agent.enableFlyLand" />
+            <pie_slice.on_check
+                function="Agent.getFlying" />
         </pie_slice>
         <pie_slice
             label="Stop Anims"

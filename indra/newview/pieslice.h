@@ -46,6 +46,10 @@ public:
         Optional<EnableCallbackParam > on_enable;
         // register an on_visible callback which does the same as on_enable
         Optional<EnableCallbackParam > on_visible;
+        // <Kokua> register an on_check callback: a check mark is drawn before the label
+        // while it returns true, as menu_item_check does in the context menus
+        Optional<EnableCallbackParam > on_check;
+        // </Kokua>
 
         // autohide feature to hide a disabled pie slice (NOTE: <bool> is not <BOOL>)
         Optional<bool> start_autohide;
@@ -78,6 +82,10 @@ public:
     // call these before checking on enabled/visible status
     void updateEnabled();
     void updateVisible();
+
+    // <Kokua> true when an on_check callback is given and returns true
+    bool isChecked();
+    // </Kokua>
 
     // initialisation, taking care of optional parameters and setting up the callback
     void initFromParams(const Params& p);
@@ -125,6 +133,7 @@ protected:
 private:
     enable_signal_t mEnableSignal;
     enable_signal_t mVisibleSignal;
+    enable_signal_t mCheckSignal;   // <Kokua/>
 };
 
 #endif // PIESLICE_H
