@@ -34,6 +34,7 @@
 PieSlice::Params::Params() :
     on_click("on_click"),
     on_visible("on_visible"),
+    on_check("on_check"),   // <Kokua/>
     on_enable("on_enable"),
     start_autohide("start_autohide", false),
     autohide("autohide", false),
@@ -101,6 +102,12 @@ void PieSlice::initFromParams(const Params& p)
     {
         mVisibleSignal.connect(initEnableCallback(p.on_visible));
     }
+    // <Kokua> add a callback if on_check is provided
+    if (p.on_check.isProvided())
+    {
+        mCheckSignal.connect(initEnableCallback(p.on_check));
+    }
+    // </Kokua>
     // add a callback if on_enable is provided
     if (p.on_enable.isProvided())
     {
@@ -151,6 +158,13 @@ void PieSlice::updateVisible()
         setVisible(visible);
     }
 }
+
+// <Kokua> asked while drawing, like the visible and enabled status
+bool PieSlice::isChecked()
+{
+    return mCheckSignal.num_slots() > 0 && mCheckSignal(this, LLSD());
+}
+// </Kokua>
 
 // accessor
 LLSD PieSlice::getValue() const

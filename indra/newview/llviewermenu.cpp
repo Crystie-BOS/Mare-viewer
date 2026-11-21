@@ -12481,6 +12481,7 @@ static void register_agent_ui_callbacks()
     LLUICtrl::CommitCallbackRegistry::Registrar& global_commit = LLUICtrl::CommitCallbackRegistry::defaultRegistrar();
     global_commit.add("Agent.toggleFlying", boost::bind(&LLAgent::toggleFlying));
     global_enable.add("Agent.enableFlyLand", boost::bind(&enable_fly_land));
+    global_enable.add("Agent.getFlying", boost::bind(&LLAgent::getFlying, &gAgent)); // <Kokua/> the Fly check mark in the menus
     global_commit.add("Agent.PressMicrophone", boost::bind(&LLAgent::pressMicrophone, _2));
     global_commit.add("Agent.ReleaseMicrophone", boost::bind(&LLAgent::releaseMicrophone, _2));
     global_commit.add("Agent.ToggleMicrophone", boost::bind(&LLAgent::toggleMicrophone, _2));
