@@ -40,7 +40,8 @@
       </menu_item_call>
       <menu_item_call
        label="Places..."
-       name="Places">
+       name="Places"
+       shortcut="alt|shift|P">
         <menu_item_call.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="places" />
@@ -712,7 +713,8 @@
         </menu_item_check>
         <menu_item_check
          name="Conversation Log..."
-         label="Conversation Log...">
+         label="Conversation Log..."
+         shortcut="control|shift|C">
             <menu_item_check.on_check
              function="Floater.Visible"
              parameter="conversation" />
