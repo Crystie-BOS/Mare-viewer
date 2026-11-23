@@ -79,7 +79,7 @@ private:
     static LLRect groupLine(LLFloater* other, ESide side, std::vector<LLHandle<LLFloater> >& members);
     static void findCandidate(LLFloater* floater);
     static void findSecond(LLFloater* floater, S32 distance);
-    static bool overlapsGroupFloaters(const LLFloater* floater, const LLRect& rect, LLFloater* other);
+    static bool overlapsGroupFloaters(const LLFloater* floater, const LLRect& rect, const LLFloater* other);
     static void drawSide(const LLFloater* floater, const LLRect& other, ESide side, S32 thickness, const LLColor4& color);
 
     static std::vector<group_t> sGroups;

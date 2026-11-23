@@ -32,6 +32,12 @@
 // Two floaters touch only when their shared edge is at least this long
 static const S32 MIN_OVERLAP = 16;
 
+// Unlike LLRect::overlaps(), floaters that only touch do not cover each other
+static bool coversArea(const LLRect& a, const LLRect& b)
+{
+    return llmin(a.mRight, b.mRight) > llmax(a.mLeft, b.mLeft) && llmin(a.mTop, b.mTop) > llmax(a.mBottom, b.mBottom);
+}
+
 std::vector<KokuaFloaterGroups::group_t> KokuaFloaterGroups::sGroups;
 LLHandle<LLFloater> KokuaFloaterGroups::sDragged;
 LLHandle<LLFloater> KokuaFloaterGroups::sCandidate;
@@ -401,9 +407,7 @@ bool KokuaFloaterGroups::clipJoinRect(const LLFloater* floater, LLFloater* other
             continue;
         }
         const LLRect& rect = member->getRect();
-        const bool overlap = llmin(rect.mRight, target.mRight) > llmax(rect.mLeft, target.mLeft)
-                          && llmin(rect.mTop, target.mTop) > llmax(rect.mBottom, target.mBottom);
-        if (!overlap)
+        if (!coversArea(rect, target))
         {
             continue;
         }
@@ -524,6 +528,7 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
     sSecond = LLHandle<LLFloater>();
     sSecondSide = SIDE_NONE;
     S32 best_distance = join_distance + 1;
+    std::vector<LLHandle<LLFloater> > best_line_members;
     const LLRect& rect = floater->getRect();
     for (LLView* view : *gFloaterView->getChildList())
     {
@@ -546,27 +551,33 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
             sCandidate = other->getHandle();
             sCandidateSide = side;
             sCandidateRect = target;
-            // Only the floaters of the line the clipped place still touches
-            sCandidateLine.clear();
-            for (const LLHandle<LLFloater>& handle : line_members)
-            {
-                const LLRect& member = handle.get()->getRect();
-                const bool horizontal = (side == SIDE_TOP || side == SIDE_BOTTOM);
-                const S32 shared = horizontal ? llmin(member.mRight, target.mRight) - llmax(member.mLeft, target.mLeft)
-                                              : llmin(member.mTop, target.mTop) - llmax(member.mBottom, target.mBottom);
-                if (shared > 0)
-                {
-                    sCandidateLine.push_back(handle);
-                }
-            }
+            best_line_members.swap(line_members);
             best_distance = llabs(gap);
         }
     }
-    sSecond = LLHandle<LLFloater>();
-    sSecondSide = SIDE_NONE;
-    if (sCandidate.get())
+    if (!sCandidate.get())
     {
-        findSecond(floater, join_distance);
+        return;
+    }
+    // findSecond() may move an edge of the place along the line, so the line is filtered after it:
+    // only the floaters of the line the final place still touches
+    findSecond(floater, join_distance);
+    const bool horizontal = (sCandidateSide == SIDE_TOP || sCandidateSide == SIDE_BOTTOM);
+    const LLRect& target = sCandidateRect;
+    for (const LLHandle<LLFloater>& handle : best_line_members)
+    {
+        const LLFloater* member_floater = handle.get();
+        if (!member_floater)
+        {
+            continue;
+        }
+        const LLRect& member = member_floater->getRect();
+        const S32 shared = horizontal ? llmin(member.mRight, target.mRight) - llmax(member.mLeft, target.mLeft)
+                                      : llmin(member.mTop, target.mTop) - llmax(member.mBottom, target.mBottom);
+        if (shared > 0)
+        {
+            sCandidateLine.push_back(handle);
+        }
     }
 }
 
@@ -606,6 +617,7 @@ void KokuaFloaterGroups::findSecond(LLFloater* floater, S32 distance)
         case SIDE_BOTTOM: target.mBottom = rect.mTop;   break;
         default: break;
         }
+        // Only the crossing axis changes, so only that size can fall below the minimum; checking both keeps it simple
         if (target != sCandidateRect)
         {
             if (!floater->isResizable()
@@ -632,20 +644,17 @@ void KokuaFloaterGroups::findSecond(LLFloater* floater, S32 distance)
 
 // Whether rect would cover a floater of the group of other (or other itself, without a group)
 //static
-bool KokuaFloaterGroups::overlapsGroupFloaters(const LLFloater* floater, const LLRect& rect, LLFloater* other)
+bool KokuaFloaterGroups::overlapsGroupFloaters(const LLFloater* floater, const LLRect& rect, const LLFloater* other)
 {
     group_t* group = findGroup(other);
-    group_t single(1, other->getHandle());
-    for (const LLHandle<LLFloater>& handle : group ? *group : single)
+    if (!group)
+    {
+        return other != floater && other->getVisible() && coversArea(other->getRestoredRect(), rect);
+    }
+    for (const LLHandle<LLFloater>& handle : *group)
     {
         LLFloater* member = handle.get();
-        if (!member || member == floater || !member->getVisible())
-        {
-            continue;
-        }
-        const LLRect place = member->getRestoredRect();
-        if (llmin(place.mRight, rect.mRight) > llmax(place.mLeft, rect.mLeft)
-            && llmin(place.mTop, rect.mTop) > llmax(place.mBottom, rect.mBottom))
+        if (member && member != floater && member->getVisible() && coversArea(member->getRestoredRect(), rect))
         {
             return true;
         }
