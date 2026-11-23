@@ -64,6 +64,7 @@
 #include "llgestureautocompletehelper.h"
 
 #include <queue>
+#include <boost/regex.hpp> // <Kokua/> regex search in the search / replace floater
 #include "llcombobox.h"
 
 //
@@ -493,6 +494,386 @@ void LLTextEditor::replaceTextAll(const std::string& search_text, const std::str
         replaced = replaceText(search_text,replace_text, case_insensitive, false);
     }
 }
+
+// <Kokua> regular expression search for the search / replace floater
+namespace
+{
+    // boost::wregex works on std::wstring, which holds UTF-16 on Windows: keep where each character of the editor text starts in it
+    struct KokuaRegexText
+    {
+        std::wstring        mWide;
+        std::vector<size_t> mOffsets;   // mOffsets[i]: index in mWide of character i; the last one is mWide.size()
+
+        explicit KokuaRegexText(const LLWString& text)
+        {
+            mWide.reserve(text.size());
+            mOffsets.reserve(text.size() + 1);
+            for (llwchar wc : text)
+            {
+                mOffsets.push_back(mWide.size());
+                appendWide(mWide, wc);
+            }
+            mOffsets.push_back(mWide.size());
+        }
+
+        static void appendWide(std::wstring& wide, llwchar wc)
+        {
+            if (sizeof(wchar_t) == 2 && wc > 0xFFFF)
+            {
+                wc -= 0x10000;
+                wide.push_back((wchar_t)(0xD800 + (wc >> 10)));
+                wide.push_back((wchar_t)(0xDC00 + (wc & 0x3FF)));
+            }
+            else
+            {
+                wide.push_back((wchar_t)wc);
+            }
+        }
+
+        static std::wstring toWide(const std::string& utf8)
+        {
+            std::wstring wide;
+            for (llwchar wc : utf8str_to_wstring(utf8))
+            {
+                appendWide(wide, wc);
+            }
+            return wide;
+        }
+
+        static LLWString fromWide(const std::wstring& wide)
+        {
+            LLWString text;
+            for (size_t i = 0; i < wide.size(); ++i)
+            {
+                llwchar wc = (llwchar)wide[i];
+                if (sizeof(wchar_t) == 2 && wc >= 0xD800 && wc < 0xDC00 && i + 1 < wide.size())
+                {
+                    wc = 0x10000 + ((wc - 0xD800) << 10) + ((llwchar)wide[++i] - 0xDC00);
+                }
+                text.push_back(wc);
+            }
+            return text;
+        }
+
+        S32 length() const { return (S32)mOffsets.size() - 1; }
+
+        // Character index of a position in mWide
+        S32 charIndex(std::wstring::const_iterator it) const
+        {
+            size_t pos = it - mWide.cbegin();
+            return (S32)(std::lower_bound(mOffsets.begin(), mOffsets.end(), pos) - mOffsets.begin());
+        }
+
+        std::wstring::const_iterator at(S32 index) const
+        {
+            return mWide.cbegin() + mOffsets[llclamp(index, 0, length())];
+        }
+    };
+
+    // '.' does not cross lines, like in other editors
+    const boost::match_flag_type KOKUA_REGEX_FLAGS = boost::match_default | boost::match_not_dot_newline;
+
+    LLTextEditor::ERegexResult kokua_compile_regex(const std::string& pattern, bool case_insensitive, boost::wregex& regex, std::string* error)
+    {
+        try
+        {
+            regex.assign(KokuaRegexText::toWide(pattern), case_insensitive ? boost::wregex::perl | boost::wregex::icase : boost::wregex::perl);
+            return LLTextEditor::REGEX_OK;
+        }
+        catch (const boost::regex_error& e)
+        {
+            if (error)
+            {
+                *error = e.what();
+            }
+            return LLTextEditor::REGEX_INVALID;
+        }
+    }
+
+    // Is there a match running exactly from start to end?
+    bool kokua_match_at(const KokuaRegexText& text, const boost::wregex& regex, S32 start, S32 end, boost::wsmatch& match)
+    {
+        boost::match_flag_type flags = KOKUA_REGEX_FLAGS | boost::match_continuous;
+        if (start > 0)
+        {
+            flags |= boost::match_prev_avail;
+        }
+        return boost::regex_search(text.at(start), text.mWide.cend(), match, regex, flags)
+            && text.charIndex(match[0].second) == end;
+    }
+
+    // Down: the first match starting at or after from. Up: the last match starting before from. Throws when boost gives up
+    bool kokua_find_regex(const KokuaRegexText& text, const boost::wregex& regex, S32 from, bool search_up, bool wrap, S32& start, S32& length)
+    {
+        if (!search_up)
+        {
+            boost::wsmatch match;
+            boost::match_flag_type flags = KOKUA_REGEX_FLAGS;
+            if (from > 0)
+            {
+                flags |= boost::match_prev_avail;
+            }
+            bool found = (from <= text.length()) && boost::regex_search(text.at(from), text.mWide.cend(), match, regex, flags);
+            if (!found && wrap)
+            {
+                found = boost::regex_search(text.mWide.cbegin(), text.mWide.cend(), match, regex, KOKUA_REGEX_FLAGS);
+            }
+            if (found)
+            {
+                start = text.charIndex(match[0].first);
+                length = text.charIndex(match[0].second) - start;
+            }
+            return found;
+        }
+
+        bool found_before = false, found_any = false;
+        S32 before_start = 0, before_length = 0, last_start = 0, last_length = 0;
+        boost::wsregex_iterator it(text.mWide.cbegin(), text.mWide.cend(), regex, KOKUA_REGEX_FLAGS), end;
+        for (; it != end; ++it)
+        {
+            S32 match_start = text.charIndex((*it)[0].first);
+            S32 match_length = text.charIndex((*it)[0].second) - match_start;
+            if (match_start < from)
+            {
+                found_before = true;
+                before_start = match_start;
+                before_length = match_length;
+            }
+            else if (!wrap)
+            {
+                break;
+            }
+            found_any = true;
+            last_start = match_start;
+            last_length = match_length;
+        }
+        if (found_before)
+        {
+            start = before_start;
+            length = before_length;
+            return true;
+        }
+        if (wrap && found_any)
+        {
+            start = last_start;
+            length = last_length;
+            return true;
+        }
+        return false;
+    }
+}
+
+// static
+LLTextEditor::ERegexResult LLTextEditor::checkRegex(const std::string& pattern, bool case_insensitive, std::string* error)
+{
+    boost::wregex regex;
+    return kokua_compile_regex(pattern, case_insensitive, regex, error);
+}
+
+LLTextEditor::ERegexResult LLTextEditor::selectNextRegex(const std::string& pattern, bool case_insensitive, bool wrap, bool search_up, std::string* error)
+{
+    if (pattern.empty())
+    {
+        return REGEX_NOT_FOUND;
+    }
+
+    boost::wregex regex;
+    ERegexResult result = kokua_compile_regex(pattern, case_insensitive, regex, error);
+    if (result != REGEX_OK)
+    {
+        return result;
+    }
+
+    KokuaRegexText text(getWText());
+    S32 sel_min = mIsSelecting ? llmin(mSelectionStart, mSelectionEnd) : mCursorPos;
+    S32 sel_max = mIsSelecting ? llmax(mSelectionStart, mSelectionEnd) : mCursorPos;
+
+    S32 start = 0, length = 0;
+    bool found = false;
+    try
+    {
+        S32 from = mCursorPos;
+        if (search_up)
+        {
+            from = sel_min;
+        }
+        else
+        {
+            boost::wsmatch match;
+            if (sel_max > sel_min && kokua_match_at(text, regex, sel_min, sel_max, match))
+            {
+                // The selection is the match found last time: go on after it
+                from = sel_max;
+            }
+            else if (!hasSelection() && mCursorPos == mRegexEmptyMatchPos)
+            {
+                // The last search found an empty match here
+                from = mCursorPos + 1;
+            }
+        }
+        found = kokua_find_regex(text, regex, from, search_up, wrap, start, length);
+    }
+    catch (const std::runtime_error& e)
+    {
+        if (error)
+        {
+            *error = e.what();
+        }
+        return REGEX_TOO_COMPLEX;
+    }
+
+    mRegexEmptyMatchPos = -1;
+    if (!found)
+    {
+        mIsSelecting = false;
+        mSelectionEnd = 0;
+        mSelectionStart = 0;
+        return REGEX_NOT_FOUND;
+    }
+
+    setCursorPos(start);
+    if (mReadOnly)
+    {
+        updateScrollFromCursor();
+    }
+    if (length > 0)
+    {
+        mIsSelecting = true;
+        mSelectedOnFocusReceived = false;
+        mSelectionEnd = start;
+        mSelectionStart = start + length;
+    }
+    else
+    {
+        deselect();
+        mRegexEmptyMatchPos = start;
+    }
+    return REGEX_OK;
+}
+
+LLTextEditor::ERegexResult LLTextEditor::replaceTextRegex(const std::string& pattern, const std::string& replace_text, bool case_insensitive,
+                                                          bool wrap, bool search_up, std::string* error)
+{
+    if (pattern.empty())
+    {
+        return REGEX_NOT_FOUND;
+    }
+
+    boost::wregex regex;
+    ERegexResult result = kokua_compile_regex(pattern, case_insensitive, regex, error);
+    if (result != REGEX_OK)
+    {
+        return result;
+    }
+
+    bool replaced = false;
+    try
+    {
+        KokuaRegexText text(getWText());
+        S32 start = -1, end = -1;
+        if (hasSelection())
+        {
+            start = llmin(mSelectionStart, mSelectionEnd);
+            end = llmax(mSelectionStart, mSelectionEnd);
+        }
+        else if (mCursorPos == mRegexEmptyMatchPos)
+        {
+            start = end = mCursorPos;
+        }
+
+        boost::wsmatch match;
+        if (start >= 0 && kokua_match_at(text, regex, start, end, match))
+        {
+            // $1, $2... in the replacement are the groups of the match
+            LLWString new_text = KokuaRegexText::fromWide(match.format(KokuaRegexText::toWide(replace_text), boost::format_perl));
+            insertText(new_text);
+            replaced = true;
+            if (start == end && new_text.empty())
+            {
+                mRegexEmptyMatchPos = mCursorPos;
+            }
+        }
+    }
+    catch (const std::runtime_error& e)
+    {
+        if (error)
+        {
+            *error = e.what();
+        }
+        return REGEX_TOO_COMPLEX;
+    }
+
+    result = selectNextRegex(pattern, case_insensitive, wrap, search_up, error);
+    return (replaced && result == REGEX_NOT_FOUND) ? REGEX_OK : result;
+}
+
+LLTextEditor::ERegexResult LLTextEditor::replaceTextAllRegex(const std::string& pattern, const std::string& replace_text, bool case_insensitive, std::string* error)
+{
+    if (pattern.empty())
+    {
+        return REGEX_NOT_FOUND;
+    }
+
+    boost::wregex regex;
+    ERegexResult result = kokua_compile_regex(pattern, case_insensitive, regex, error);
+    if (result != REGEX_OK)
+    {
+        return result;
+    }
+
+    // Find every match first, so a search that boost gives up on changes nothing
+    struct Replacement
+    {
+        S32       mStart;
+        S32       mLength;
+        LLWString mText;
+    };
+    std::vector<Replacement> replacements;
+    try
+    {
+        KokuaRegexText text(getWText());
+        const std::wstring format = KokuaRegexText::toWide(replace_text);
+        boost::wsregex_iterator it(text.mWide.cbegin(), text.mWide.cend(), regex, KOKUA_REGEX_FLAGS), end;
+        for (; it != end; ++it)
+        {
+            S32 start = text.charIndex((*it)[0].first);
+            replacements.push_back({ start, text.charIndex((*it)[0].second) - start, KokuaRegexText::fromWide(it->format(format, boost::format_perl)) });
+        }
+    }
+    catch (const std::runtime_error& e)
+    {
+        if (error)
+        {
+            *error = e.what();
+        }
+        return REGEX_TOO_COMPLEX;
+    }
+
+    if (replacements.empty())
+    {
+        return REGEX_NOT_FOUND;
+    }
+
+    // From the last one back, so the positions of the others stay right
+    for (auto it = replacements.rbegin(); it != replacements.rend(); ++it)
+    {
+        setCursorPos(it->mStart);
+        if (it->mLength > 0)
+        {
+            mIsSelecting = true;
+            mSelectionEnd = it->mStart;
+            mSelectionStart = it->mStart + it->mLength;
+        }
+        else
+        {
+            deselect();
+        }
+        insertText(it->mText);
+    }
+    mRegexEmptyMatchPos = -1;
+    return REGEX_OK;
+}
+// </Kokua>
 
 S32 LLTextEditor::prevWordPos(S32 cursorPos) const
 {

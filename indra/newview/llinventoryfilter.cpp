@@ -71,6 +71,45 @@ LLInventoryFilter::FilterOps::FilterOps(const Params& p)
 {
 }
 
+// <Kokua> regular expression search
+namespace
+{
+    // boost::wregex works on std::wstring, which holds UTF-16 on Windows
+    std::wstring kokua_to_wide(const std::string& utf8)
+    {
+        std::wstring wide;
+        for (llwchar wc : utf8str_to_wstring(utf8))
+        {
+            if (sizeof(wchar_t) == 2 && wc > 0xFFFF)
+            {
+                wc -= 0x10000;
+                wide.push_back((wchar_t)(0xD800 + (wc >> 10)));
+                wide.push_back((wchar_t)(0xDC00 + (wc & 0x3FF)));
+            }
+            else
+            {
+                wide.push_back((wchar_t)wc);
+            }
+        }
+        return wide;
+    }
+
+    // Characters between two positions of a kokua_to_wide() string, for highlighting the match in the item label
+    std::string::size_type kokua_char_count(std::wstring::const_iterator from, std::wstring::const_iterator to)
+    {
+        std::string::size_type count = 0;
+        for (; from != to; ++from)
+        {
+            if (sizeof(wchar_t) != 2 || *from < 0xDC00 || *from > 0xDFFF)
+            {
+                ++count;
+            }
+        }
+        return count;
+    }
+}
+// </Kokua>
+
 ///----------------------------------------------------------------------------
 /// Class LLInventoryFilter
 ///----------------------------------------------------------------------------
@@ -128,6 +167,7 @@ LLInventoryFilter::EFilterSubstringTarget LLInventoryFilter::getFilterSubStringT
 bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
 {
     const LLFolderViewModelItemInventory* listener = dynamic_cast<const LLFolderViewModelItemInventory*>(item);
+    mRegexCheckedItem = nullptr;    // <Kokua/> regular expression search
     // Clipboard cut items are *always* filtered so we need this value upfront
     // <FS:Ansariel> FIRE-6714: Don't move objects to trash during cut&paste
     // Don't hide cut items in inventory
@@ -147,7 +187,7 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
     //std::string::size_type string_offset = mFilterSubString.size() ? listener->getSearchableName().find(mFilterSubString) : std::string::npos; <FS:TM> CHUI Merge LL new line
     //  Begin Multi-substring inventory search
     std::string::size_type string_offset = std::string::npos;
-    if (mFilterSubStrings.size())
+    if (mFilterSubStrings.size() || (mUseRegex && !mFilterSubString.empty()))   // <Kokua/> regular expression search
     {
         //const std::string& searchLabel=getSearchableTarget(item);     // ## Zi: Extended Inventory Search
         std::string searchLabel;
@@ -174,27 +214,48 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
                 break;
         }
 
-        U32 index = 0;
-        for (std::vector<std::string>::iterator it=mFilterSubStrings.begin();
-            it<mFilterSubStrings.end(); it++, index++)
+        // <Kokua> regular expression search
+        if (mUseRegex)
         {
-            std::string::size_type sub_string_offset = searchLabel.find(*it);
-
-            mSubStringMatchOffsets[index] = sub_string_offset;
-
-            if (sub_string_offset == std::string::npos)
+            std::string::size_type regex_offset = std::string::npos;
+            std::string::size_type regex_length = 0;
+            if (regexSearch(searchLabel, &regex_offset, &regex_length))
             {
-                string_offset = std::string::npos;
-                for (std::vector<std::string::size_type>::iterator it=mSubStringMatchOffsets.begin();
-                    it<mSubStringMatchOffsets.end(); it++)
-                {
-                    *it = std::string::npos;
-                }
-                break;
+                string_offset = regex_offset;
             }
-            else if (string_offset == std::string::npos)
+            // Searching names, getStringMatch() highlights this match without searching again
+            if (mFilterSubStringTarget == SUBST_TARGET_NAME)
             {
-                string_offset = sub_string_offset;
+                mRegexCheckedItem = item;
+                mRegexCheckedOffset = string_offset;
+                mRegexCheckedLength = regex_length;
+            }
+        }
+        else
+        // </Kokua>
+        {
+            U32 index = 0;
+            for (std::vector<std::string>::iterator it=mFilterSubStrings.begin();
+                it<mFilterSubStrings.end(); it++, index++)
+            {
+                std::string::size_type sub_string_offset = searchLabel.find(*it);
+
+                mSubStringMatchOffsets[index] = sub_string_offset;
+
+                if (sub_string_offset == std::string::npos)
+                {
+                    string_offset = std::string::npos;
+                    for (std::vector<std::string::size_type>::iterator it=mSubStringMatchOffsets.begin();
+                        it<mSubStringMatchOffsets.end(); it++)
+                    {
+                        *it = std::string::npos;
+                    }
+                    break;
+                }
+                else if (string_offset == std::string::npos)
+                {
+                    string_offset = sub_string_offset;
+                }
             }
         }
     }
@@ -383,6 +444,15 @@ bool LLInventoryFilter::checkAgainstFilterSubString(const std::string& desc) con
 {
     if (mFilterSubString.empty())
         return true;
+
+    // <Kokua> regular expression search
+    if (mUseRegex)
+    {
+        std::string upper_desc = desc;
+        LLStringUtil::toUpper(upper_desc);
+        return regexSearch(upper_desc);
+    }
+    // </Kokua>
 
     size_t pos = desc.find(mFilterSubString);
     return pos != std::string::npos;
@@ -795,6 +865,14 @@ std::string::size_type LLInventoryFilter::getStringMatchOffset(LLFolderViewModel
 {
     if (mSearchType == SEARCHTYPE_NAME)
     {
+        // <Kokua> regular expression search
+        if (mUseRegex)
+        {
+            std::string::size_type offset, length;
+            getStringMatch(item, offset, length);
+            return offset;
+        }
+        // </Kokua>
         return mFilterSubString.size() ? item->getSearchableName().find(mFilterSubString) : std::string::npos;
     }
 
@@ -1116,8 +1194,43 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
     LLStringUtil::trimHead(filter_sub_string_new);
     LLStringUtil::toUpper(filter_sub_string_new);
 
+    // <Kokua> regular expression search: compile the pattern as typed (upper case would turn \d into \D),
+    // matching ignores case. While it is invalid, the last results stay
+    bool regex_changed = false;
+    if (mUseRegex)
+    {
+        std::string pattern = string;
+        LLStringUtil::trimHead(pattern);
+        boost::wregex regex;
+        try
+        {
+            if (!pattern.empty())
+            {
+                regex.assign(kokua_to_wide(pattern), boost::wregex::perl | boost::wregex::icase);
+            }
+        }
+        catch (const boost::regex_error& e)
+        {
+            mRegexState = REGEX_INVALID;
+            mRegexError = e.what();
+            return;
+        }
+        mRegexState = REGEX_OK;
+        mRegexError.clear();
+        regex_changed = (pattern != mRegexPattern);
+        mRegexPattern = pattern;
+        mRegex = regex;
+    }
+    if (mRegexModeChanged)
+    {
+        mRegexModeChanged = false;
+        regex_changed = !filter_sub_string_new.empty() || !mFilterSubString.empty();
+    }
+    // </Kokua>
+
     //  Begin Multi-substring inventory search
     //  Cut filter string into several substrings, separated by +
+    if (!mUseRegex) // <Kokua/> in a regular expression, + repeats
     {
         mFilterSubStrings.clear();
         mSubStringMatchOffsets.clear();
@@ -1139,12 +1252,16 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
         }
         while (to != std::string::npos);
     }
+    else
+    {
+        mFilterSubStrings.clear();
+        mSubStringMatchOffsets.clear();
+    }
 
-
-    if (mFilterSubString != filter_sub_string_new)
+    if (mFilterSubString != filter_sub_string_new || regex_changed)    // <Kokua/> regular expression search
     {
         mFilterTokens.clear();
-        if (filter_sub_string_new.find_first_of("+") != std::string::npos)
+        if (!mUseRegex && filter_sub_string_new.find_first_of("+") != std::string::npos)   // <Kokua/>
         {
             typedef boost::tokenizer<boost::char_separator<char> > tokenizer;
             boost::char_separator<char> sep("+");
@@ -1159,7 +1276,7 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
         std::string old_token = mExactToken;
         mExactToken.clear();
         bool exact_token_changed = false;
-        if (mFilterTokens.empty() && filter_sub_string_new.size() > 2)
+        if (!mUseRegex && mFilterTokens.empty() && filter_sub_string_new.size() > 2)   // <Kokua/>
         {
             boost::regex mPattern = boost::regex("\"\\s*([^<]*)?\\s*\"",
                 boost::regex::perl | boost::regex::icase);
@@ -1183,7 +1300,7 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
             && !filter_sub_string_new.substr(0, mFilterSubString.size()).compare(mFilterSubString);
 
         mFilterSubString = filter_sub_string_new;
-        if (exact_token_changed)
+        if (exact_token_changed || regex_changed)  // <Kokua/> a longer regular expression can match more
         {
             setModified(FILTER_RESTART);
         }
@@ -1228,6 +1345,89 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
     }
     //  End Multi-substring inventory search
 }
+
+// <Kokua> regular expression search
+void LLInventoryFilter::setUseRegex(bool use_regex)
+{
+    if (mUseRegex != use_regex)
+    {
+        mUseRegex = use_regex;
+        mRegexModeChanged = true;
+        mRegexPattern.clear();
+        mRegex = boost::wregex();
+        mRegexState = REGEX_OK;
+        mRegexError.clear();
+    }
+}
+
+// The match to highlight in the item name, with its own length: a regular expression match can be shorter or longer
+// than the search text. check() keeps the match of the item it just checked, so most items are searched only once
+void LLInventoryFilter::getStringMatch(LLFolderViewModelItem* item, std::string::size_type& offset, std::string::size_type& length) const
+{
+    offset = std::string::npos;
+    length = 0;
+    if (mSearchType != SEARCHTYPE_NAME || mFilterSubString.empty())
+    {
+        return;
+    }
+    if (!mUseRegex)
+    {
+        offset = item->getSearchableName().find(mFilterSubString);
+        length = mFilterSubString.size();
+        return;
+    }
+    if (item == mRegexCheckedItem)
+    {
+        offset = mRegexCheckedOffset;
+        length = mRegexCheckedLength;
+    }
+    else if (!regexSearch(item->getSearchableName(), &offset, &length))
+    {
+        offset = std::string::npos;
+        length = 0;
+    }
+    if (length == 0)
+    {
+        offset = std::string::npos;
+    }
+}
+
+// Searches an upper case label; a match boost gives up on counts as no match and marks the pattern as too complex
+bool LLInventoryFilter::regexSearch(const std::string& label, std::string::size_type* offset, std::string::size_type* length) const
+{
+    if (mRegex.empty())
+    {
+        return false;
+    }
+    const std::wstring wide = kokua_to_wide(label);
+    boost::wsmatch match;
+    try
+    {
+        if (!boost::regex_search(wide.cbegin(), wide.cend(), match, mRegex, boost::match_default | boost::match_not_dot_newline))
+        {
+            return false;
+        }
+    }
+    catch (const std::runtime_error& e)
+    {
+        if (mRegexState != REGEX_TOO_COMPLEX)
+        {
+            LL_WARNS("Inventory") << "Regular expression search gave up on \"" << mRegexPattern << "\": " << e.what() << LL_ENDL;
+            mRegexState = REGEX_TOO_COMPLEX;
+        }
+        return false;
+    }
+    if (offset)
+    {
+        *offset = kokua_char_count(wide.cbegin(), match[0].first);
+    }
+    if (length)
+    {
+        *length = kokua_char_count(match[0].first, match[0].second);
+    }
+    return true;
+}
+// </Kokua>
 
 void LLInventoryFilter::setSearchVisibilityTypes(U32 types)
 {

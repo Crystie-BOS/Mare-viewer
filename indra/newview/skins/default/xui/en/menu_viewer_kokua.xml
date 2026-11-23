@@ -40,7 +40,8 @@
       </menu_item_call>
       <menu_item_call
        label="Places..."
-       name="Places">
+       name="Places"
+       shortcut="alt|shift|P">
         <menu_item_call.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="places" />
@@ -712,7 +713,8 @@
         </menu_item_check>
         <menu_item_check
          name="Conversation Log..."
-         label="Conversation Log...">
+         label="Conversation Log..."
+         shortcut="control|shift|C">
             <menu_item_check.on_check
              function="Floater.Visible"
              parameter="conversation" />
@@ -1305,7 +1307,7 @@
           <menu_item_check
              label="Midday (Legacy)"
              name="legacy noon"
-             shortcut="control|shift|T">
+             shortcut="alt|shift|L">
             <menu_item_check.on_click
              function="World.EnvSettings"
              parameter="legacy noon" />
@@ -2622,8 +2624,7 @@
         </menu_item_call>
         <menu_item_call
          label="Guidebook"
-         name="How To"
-         shortcut="F1">
+         name="How To">
             <menu_item_call.on_click
              function="Help.ToggleHowTo"
              parameter="" />
@@ -5638,8 +5639,7 @@
             </menu_item_call>
             <menu_item_call
              label="Debug Avatar Textures"
-             name="Debug Avatar Textures"
-             shortcut="control|alt|shift|A">
+             name="Debug Avatar Textures">
                 <menu_item_call.on_click
                  function="Advanced.DebugAvatarTextures" />
             </menu_item_call>
@@ -5854,8 +5854,7 @@
             </menu_item_call>
             <menu_item_call
              label="Set to Linden Content"
-             name="Set to Linden Content"
-             shortcut="control|alt|shift|C">
+             name="Set to Linden Content">
                 <menu_item_call.on_click
                  function="Admin.HandleForceParcelToContent" />
                 <menu_item_call.on_enable
