@@ -191,6 +191,13 @@ void LLFolderViewModelItemInventory::requestSort()
     mLastAddedChildCreationDate = -1;
 }
 
+// <Kokua> regular expression search: the length of this item's match instead of the length of the search text
+std::string::size_type LLFolderViewModelItemInventory::getFilterStringSize()
+{
+    return mRegexMatch ? mStringFilterSize : LLFolderViewModelItemCommon::getFilterStringSize();
+}
+// </Kokua>
+
 void LLFolderViewModelItemInventory::setPassedFilter(bool passed, S32 filter_generation, std::string::size_type string_offset, std::string::size_type string_size)
 {
     bool generation_skip = mMarkedDirtyGeneration >= 0
@@ -314,7 +321,21 @@ bool LLFolderViewModelItemInventory::filter(LLFolderViewFilter& filter)
                 view_model = static_cast<LLFolderViewModelItemInventory*>(view_model->mParent);
             }
         }
-        setPassedFilter(passed_filter, filter_generation, filter.getStringMatchOffset(this), filter.getFilterStringSize());
+        // <Kokua> regular expression search: a match has its own length
+        //setPassedFilter(passed_filter, filter_generation, filter.getStringMatchOffset(this), filter.getFilterStringSize());
+        LLInventoryFilter* inventory_filter = dynamic_cast<LLInventoryFilter*>(&filter);
+        mRegexMatch = inventory_filter && inventory_filter->getUseRegex();
+        if (mRegexMatch)
+        {
+            std::string::size_type match_offset, match_length;
+            inventory_filter->getStringMatch(this, match_offset, match_length);
+            setPassedFilter(passed_filter, filter_generation, match_offset, match_length);
+        }
+        else
+        {
+            setPassedFilter(passed_filter, filter_generation, filter.getStringMatchOffset(this), filter.getFilterStringSize());
+        }
+        // </Kokua>
         continue_filtering = !filter.isTimedOut();
     }
     return continue_filtering;

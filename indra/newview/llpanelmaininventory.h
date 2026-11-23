@@ -167,6 +167,7 @@ protected:
 
     const std::string getFilterSubString();
     void setFilterSubString(const std::string& string);
+    void updateRegexState();    // <Kokua/> regular expression search
 
     void updateWornItemsPanel();
 
@@ -212,6 +213,8 @@ private:
     LLSaveFolderState*          mSavedFolderState;
     std::string                 mFilterText;
     std::string                 mFilterSubString;
+    S32                         mShownRegexState = LLInventoryFilter::REGEX_OK;    // <Kokua/> regular expression search
+    std::string                 mShownRegexError;                                 // <Kokua/>
     S32                         mItemCount = 0;
     std::string                 mLastFilterText;
     std::string                 mItemCountString;

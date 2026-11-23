@@ -62,6 +62,10 @@ protected:
     void          onSearchKeystroke();
     void          onReplaceClick();
     void          onReplaceAllClick();
+    // <Kokua> regular expression search
+    bool          useRegex() const;
+    void          showRegexResult(S32 result, const std::string& error);
+    // </Kokua>
 
     /*
      * Member variables
@@ -71,6 +75,7 @@ private:
     LLLineEditor*      m_pReplaceEditor;
     LLCheckBoxCtrl*    m_pCaseInsensitiveCheck;
     LLCheckBoxCtrl*    m_pSearchUpCheck;
+    LLCheckBoxCtrl*    m_pRegexCheck; // <Kokua/>
     LLHandle<LLUICtrl> m_EditorHandle;
 };
 
