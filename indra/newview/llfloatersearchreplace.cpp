@@ -22,7 +22,7 @@
 #include "lllineeditor.h"
 #include "llmultifloater.h"
 #include "lltexteditor.h"
-#include "lluicolortable.h" // <Kokua/> colors of an invalid or too complex regular expression
+#include "kokuaregexstate.h" // <Kokua/> colors of an invalid or too complex regular expression
 #include "llviewermenu.h"
 
 // ============================================================================
@@ -222,23 +222,11 @@ bool LLFloaterSearchReplace::useRegex() const
 // Red search text for an invalid pattern, orange for a search boost gave up on, with the reason in the tooltip
 void LLFloaterSearchReplace::showRegexResult(S32 result, const std::string& error)
 {
-    if (result == LLTextEditor::REGEX_INVALID)
-    {
-        m_pSearchEditor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexErrorColor"));
-        LLStringUtil::format_map_t args;
-        args["[ERROR]"] = error;
-        m_pSearchEditor->setToolTip(getString("regex_invalid", args));
-    }
-    else if (result == LLTextEditor::REGEX_TOO_COMPLEX)
-    {
-        m_pSearchEditor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexTooComplexColor"));
-        m_pSearchEditor->setToolTip(getString("regex_too_complex"));
-    }
-    else
-    {
-        m_pSearchEditor->setFgColor(LLUIColorTable::instance().getColor("TextFgColor"));
-        m_pSearchEditor->setToolTip(LLStringUtil::null);
-    }
+    const KokuaRegex::EState state = (result == LLTextEditor::REGEX_INVALID) ? KokuaRegex::STATE_INVALID
+                                   : (result == LLTextEditor::REGEX_TOO_COMPLEX) ? KokuaRegex::STATE_TOO_COMPLEX
+                                   : KokuaRegex::STATE_OK;
+    m_pSearchEditor->setFgColor(KokuaRegex::stateColor(state, "TextFgColor"));
+    m_pSearchEditor->setToolTip(KokuaRegex::stateToolTip(state, error, getString("regex_too_complex")));
 }
 // </Kokua>
 

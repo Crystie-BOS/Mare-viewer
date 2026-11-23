@@ -37,6 +37,7 @@
 #include "llscrolllistctrl.h"
 
 #include <boost/regex.hpp>  // <Kokua/> the search term
+#include "kokuaregexstate.h"    // <Kokua/>
 
 class LLLineEditor;
 
@@ -87,10 +88,9 @@ private:
     void doCheckUncheckAll(bool check);
 
     // <Kokua> invalid and too complex regular expressions, as in the script / notecard search
-    enum ERegexState { REGEX_OK, REGEX_INVALID, REGEX_TOO_COMPLEX };
     static void onSearchKeystroke(LLLineEditor* caller, void* user_data);
     bool compileSearch(boost::regex& regex, std::string& error) const;
-    void showRegexState(ERegexState state, const std::string& error = LLStringUtil::null);
+    void showRegexState(KokuaRegex::EState state, const std::string& error = LLStringUtil::null);
     void addMessage(const std::string& message);
     void setRunning(bool running);
     // </Kokua>

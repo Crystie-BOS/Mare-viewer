@@ -34,7 +34,6 @@
 //#include "llregex.h"          // <Kokua/> the regular expression is compiled here
 #include "lllineeditor.h"       // <Kokua/>
 #include "llscrollbar.h"        // <Kokua/>
-#include "lluicolortable.h"     // <Kokua/>
 #include "llviewerwindow.h"
 #include "llviewerobject.h"
 #include "llviewerobjectlist.h"
@@ -95,7 +94,7 @@ void KokuaFloaterBulkRename::onSearchKeystroke(LLLineEditor* caller, void* user_
     KokuaFloaterBulkRename* self = static_cast<KokuaFloaterBulkRename*>(user_data);
     boost::regex regex;
     std::string error;
-    self->showRegexState(self->compileSearch(regex, error) ? REGEX_OK : REGEX_INVALID, error);
+    self->showRegexState(self->compileSearch(regex, error) ? KokuaRegex::STATE_OK : KokuaRegex::STATE_INVALID, error);
 }
 
 bool KokuaFloaterBulkRename::compileSearch(boost::regex& regex, std::string& error) const
@@ -113,25 +112,10 @@ bool KokuaFloaterBulkRename::compileSearch(boost::regex& regex, std::string& err
 }
 
 // Red search term for an invalid pattern, orange for one boost gave up on, with the reason in the tooltip
-void KokuaFloaterBulkRename::showRegexState(ERegexState state, const std::string& error)
+void KokuaFloaterBulkRename::showRegexState(KokuaRegex::EState state, const std::string& error)
 {
-    if (state == REGEX_INVALID)
-    {
-        mSearchEditor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexErrorColor"));
-        LLStringUtil::format_map_t args;
-        args["[ERROR]"] = error;
-        mSearchEditor->setToolTip(getString("regex_invalid", args));
-    }
-    else if (state == REGEX_TOO_COMPLEX)
-    {
-        mSearchEditor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexTooComplexColor"));
-        mSearchEditor->setToolTip(getString("regex_too_complex"));
-    }
-    else
-    {
-        mSearchEditor->setFgColor(LLUIColorTable::instance().getColor("TextFgColor"));
-        mSearchEditor->setToolTip(LLStringUtil::null);
-    }
+    mSearchEditor->setFgColor(KokuaRegex::stateColor(state, "TextFgColor"));
+    mSearchEditor->setToolTip(KokuaRegex::stateToolTip(state, error, getString("regex_too_complex")));
 }
 // </Kokua>
 
@@ -189,13 +173,11 @@ bool KokuaFloaterBulkRename::doApply()
     std::string error;
     if (!compileSearch(mRegex, error))
     {
-        showRegexState(REGEX_INVALID, error);
-        LLStringUtil::format_map_t args;
-        args["[ERROR]"] = error;
-        addMessage(getString("regex_invalid", args));
+        showRegexState(KokuaRegex::STATE_INVALID, error);
+        addMessage(KokuaRegex::stateToolTip(KokuaRegex::STATE_INVALID, error, LLStringUtil::null));
         return false;
     }
-    showRegexState(REGEX_OK);
+    showRegexState(KokuaRegex::STATE_OK);
     mTooComplexCount = 0;
     // </Kokua>
 
@@ -437,7 +419,7 @@ void KokuaFloaterBulkRename::handleInventory(LLViewerObject* viewer_obj, LLInven
                     }
                     if (too_complex)
                     {
-                        showRegexState(REGEX_TOO_COMPLEX);
+                        showRegexState(KokuaRegex::STATE_TOO_COMPLEX);
                         status_text = getString("too_complex_text");
                         ++mTooComplexCount;
                     }

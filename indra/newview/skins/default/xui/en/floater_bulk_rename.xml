@@ -33,10 +33,6 @@
     </floater.string>
     <!-- <Kokua> regular expression checks, as in the script / notecard search -->
     <floater.string
-     name="regex_invalid">
-        Invalid regular expression: [ERROR]
-    </floater.string>
-    <floater.string
      name="regex_too_complex">
         This search term is too complex for some names, which were skipped; try a simpler pattern
     </floater.string>

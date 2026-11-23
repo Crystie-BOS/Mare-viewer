@@ -1174,11 +1174,11 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
         }
         catch (const boost::regex_error& e)
         {
-            mRegexState = REGEX_INVALID;
+            mRegexState = KokuaRegex::STATE_INVALID;
             mRegexError = e.what();
             return;
         }
-        mRegexState = REGEX_OK;
+        mRegexState = KokuaRegex::STATE_OK;
         mRegexError.clear();
         regex_changed = (pattern != mRegexPattern);
         mRegexPattern = pattern;
@@ -1318,7 +1318,7 @@ void LLInventoryFilter::setUseRegex(bool use_regex)
         mRegexModeChanged = true;
         mRegexPattern.clear();
         mRegex = boost::wregex();
-        mRegexState = REGEX_OK;
+        mRegexState = KokuaRegex::STATE_OK;
         mRegexError.clear();
     }
 }
@@ -1373,10 +1373,10 @@ bool LLInventoryFilter::regexSearch(const std::string& label, std::string::size_
     }
     catch (const std::runtime_error& e)
     {
-        if (mRegexState != REGEX_TOO_COMPLEX)
+        if (mRegexState != KokuaRegex::STATE_TOO_COMPLEX)
         {
             LL_WARNS("Inventory") << "Regular expression search gave up on \"" << mRegexPattern << "\": " << e.what() << LL_ENDL;
-            mRegexState = REGEX_TOO_COMPLEX;
+            mRegexState = KokuaRegex::STATE_TOO_COMPLEX;
         }
         return false;
     }

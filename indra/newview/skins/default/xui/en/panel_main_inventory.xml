@@ -26,7 +26,6 @@
   <panel.string name="default_mode_btn">Multi_Folder_Mode</panel.string>
   <panel.string name="single_folder_mode_btn">Single_Folder_Mode</panel.string>
   <!-- <Kokua> regular expression search -->
-  <panel.string name="regex_invalid">Invalid regular expression: [ERROR]</panel.string>
   <panel.string name="regex_too_complex">This search is too complex, some items were skipped; try a simpler pattern</panel.string>
   <!-- </Kokua> -->
   <text
