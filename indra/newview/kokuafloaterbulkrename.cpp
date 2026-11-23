@@ -32,7 +32,7 @@
 #include "llchat.h"
 #include "llinventorydefines.h"
 #include "lllineeditor.h"     // <Kokua/>
-#include "lltextbox.h"        // <Kokua/>
+#include "llscrollbar.h"      // <Kokua/>
 #include "lluicolortable.h"     // <Kokua/>
 #include "llviewerwindow.h"
 #include "llviewerobject.h"
@@ -82,13 +82,6 @@ bool KokuaFloaterBulkRename::postBuild()
     // <Kokua> the search term shows while typing whether it is a valid regular expression
     mSearchEditor = getChild<LLLineEditor>("search_term");
     mSearchEditor->setKeystrokeCallback(&KokuaFloaterBulkRename::onSearchKeystroke, this);
-
-    // The messages are the list's comment text, which keeps only its first 4096 bytes (widgets/text.xml):
-    // an object with many items lost the end, the finish line and the skipped summary included
-    if (LLTextBox* messages = getChild<LLScrollListCtrl>("queue output")->findChild<LLTextBox>("comment_text"))
-    {
-        messages->setMaxTextLength(65536);
-    }
     // </Kokua>
 
     return true;
@@ -141,6 +134,25 @@ void KokuaFloaterBulkRename::showRegexState(ERegexState state, const std::string
 }
 // </Kokua>
 
+// <Kokua> the messages are rows, as in the script queue: they were the list's comment text, which keeps
+// only its first 4096 bytes (widgets/text.xml), so an object with many items lost the end of the messages,
+// and its scroll bar did not take drags or quick clicks. The list follows the new rows while at its end.
+void KokuaFloaterBulkRename::addMessage(const std::string& message)
+{
+    if (message.empty())
+    {
+        return;     // the items the search term does not match added empty lines
+    }
+    LLScrollListCtrl* list = getChild<LLScrollListCtrl>("queue output");
+    const bool at_end = list->getScrollbar()->isAtEnd();
+    list->addSimpleElement(message, ADD_BOTTOM);
+    if (at_end)
+    {
+        list->setScrollPos(list->getScrollPos() + 1);
+    }
+}
+// </Kokua>
+
 bool KokuaFloaterBulkRename::doApply()
 {
     // Inspects a stream of selected object contents and adds modifiable ones to the given array.
@@ -170,7 +182,7 @@ bool KokuaFloaterBulkRename::doApply()
         showRegexState(REGEX_INVALID, error);
         LLStringUtil::format_map_t args;
         args["[ERROR]"] = error;
-        list->addCommentText(getString("regex_invalid", args));
+        addMessage(getString("regex_invalid", args));
         return false;
     }
     showRegexState(REGEX_OK);
@@ -181,7 +193,8 @@ bool KokuaFloaterBulkRename::doApply()
     LLSelectMgr::getInstance()->getSelection()->applyToNodes(&gatherer);
     if(mObjectIDs.empty())
     {
-        list->addCommentText(getString("nothing_to_modify_text"));
+        //list->addCommentText(getString("nothing_to_modify_text"));
+        addMessage(getString("nothing_to_modify_text"));    // <Kokua/>
     }
     else
     {
@@ -268,7 +281,8 @@ bool KokuaFloaterBulkRename::start()
     mReplaceWith = getChild<LLUICtrl>("replace_term")->getValue().asString();
     //LL_INFOS() << "Replace term is " << mReplaceWith << LL_ENDL;
     // note: number of top-level objects to modify is mObjectIDs.size().
-    getChild<LLScrollListCtrl>("queue output")->setCommentText(getString("start_text"));
+    //getChild<LLScrollListCtrl>("queue output")->setCommentText(getString("start_text"));
+    addMessage(getString("start_text"));    // <Kokua/>
     return nextObject();
 }
 
@@ -291,7 +305,8 @@ bool KokuaFloaterBulkRename::nextObject()
 
     if(isDone() && !mDone)
     {
-        getChild<LLScrollListCtrl>("queue output")->addCommentText(getString("done_text"));
+        //getChild<LLScrollListCtrl>("queue output")->addCommentText(getString("done_text"));
+        addMessage(getString("done_text")); // <Kokua/>
         mDone = true;
     }
     return successful_start;
@@ -419,7 +434,8 @@ void KokuaFloaterBulkRename::handleInventory(LLViewerObject* viewer_obj, LLInven
                 }
                 status_text.setArg("[NAME]", invname.c_str());
 
-                list->addCommentText(status_text.getString());
+                //list->addCommentText(status_text.getString());
+                addMessage(status_text.getString());    // <Kokua/>
             }
         }
     }
@@ -427,19 +443,11 @@ void KokuaFloaterBulkRename::handleInventory(LLViewerObject* viewer_obj, LLInven
     // so they are summed up where the list ends
     const bool last_object = mObjectIDs.empty();
     nextObject();
-    if (last_object)
+    if (last_object && mTooComplexCount > 0)
     {
-        if (mTooComplexCount > 0)
-        {
-            LLStringUtil::format_map_t args;
-            args["[COUNT]"] = llformat("%d", mTooComplexCount);
-            list->addCommentText(getString(mTooComplexCount == 1 ? "too_complex_one" : "too_complex_many", args));
-        }
-        // The messages are the list's comment text, not rows, and it does not follow what is added: show its end
-        if (LLTextBox* messages = list->findChild<LLTextBox>("comment_text"))
-        {
-            messages->endOfDoc();
-        }
+        LLStringUtil::format_map_t args;
+        args["[COUNT]"] = llformat("%d", mTooComplexCount);
+        addMessage(getString(mTooComplexCount == 1 ? "too_complex_one" : "too_complex_many", args));
     }
     // </Kokua>
 }

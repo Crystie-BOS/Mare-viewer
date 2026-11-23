@@ -91,6 +91,7 @@ private:
     static void onSearchKeystroke(LLLineEditor* caller, void* user_data);
     bool compileSearch(boost::regex& regex, std::string& error) const;
     void showRegexState(ERegexState state, const std::string& error = LLStringUtil::null);
+    void addMessage(const std::string& message);
     // </Kokua>
 
 private:

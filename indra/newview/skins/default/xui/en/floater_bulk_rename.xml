@@ -2,8 +2,12 @@
 <floater
  legacy_header_height="18"
  can_tear_off="false"
- height="425"
+ height="379"
  layout="topleft"
+ can_resize="true"
+ save_rect="true"
+ min_height="325"
+ min_width="450"
  name="floaterbulkrename"
  title="RENAME CONTENT"
  width="450">
@@ -316,14 +320,14 @@
     <scroll_list
      enabled="true"
      follows="all"
-     height="142"
+     height="96"
      layout="topleft"
      left="10"
      name="queue output"
      top_pad="1"
      width="425" />
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="OK"
      layout="topleft"
@@ -335,7 +339,7 @@
        function="BulkRename.Ok"/>
     </button>
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="Apply"
      layout="topleft"
@@ -346,7 +350,7 @@
        function="BulkRename.Apply"/>
     </button>
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="Cancel"
      layout="topleft"
