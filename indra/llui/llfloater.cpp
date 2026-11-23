@@ -1177,12 +1177,21 @@ void LLFloater::setSnappedTo(const LLView* snap_view)
     }
 }
 
+// <Kokua> floater groups
+void LLFloater::setShapeInGroup(const LLRect& new_rect)
+{
+    mSkipScreenFit = true;
+    setShape(new_rect, true);
+    mSkipScreenFit = false;
+}
+// </Kokua>
+
 void LLFloater::handleReshape(const LLRect& new_rect, bool by_user)
 {
     const LLRect old_rect = getRect();
     LLView::handleReshape(new_rect, by_user);
 
-    if (by_user && !getHost())
+    if (by_user && !getHost() && !mSkipScreenFit)  // <Kokua/> floater groups
     {
         LLFloaterView * floaterVp = dynamic_cast<LLFloaterView*>(getParent());
         if (floaterVp)
@@ -2971,10 +2980,17 @@ void LLFloaterView::refresh()
         LLFloater* floaterp = dynamic_cast<LLFloater*>(*child_it);
         if (floaterp && floaterp->getVisible() )
         {
+            // <Kokua> floater groups are kept on screen as a whole, below
+            if (!floaterp->isMinimized() && KokuaFloaterGroups::isGrouped(floaterp))
+            {
+                continue;
+            }
+            // </Kokua>
             // minimized floaters are kept fully onscreen
             adjustToFitScreen(floaterp, !floaterp->isMinimized());
         }
     }
+    KokuaFloaterGroups::fitOnScreen(getLocalRect());  // <Kokua/>
 }
 
 void LLFloaterView::adjustToFitScreen(LLFloater* floater, bool allow_partial_outside, bool snap_in_toolbars/* = false*/)

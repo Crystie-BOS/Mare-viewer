@@ -48,6 +48,8 @@ public:
 
     // True when the floater moves together with other floaters, so it must not snap to them
     static bool isGrouped(const LLFloater* floater);
+    // Each group kept on screen as a whole, like LLFloaterView::refresh() does with single floaters
+    static void fitOnScreen(const LLRect& screen);
 
     // Called when a floater is hidden or closed
     static void removeFloater(const LLFloater* floater);
@@ -73,6 +75,7 @@ private:
     static void startGroupDrag(LLFloater* floater);
     static void joinCandidate(LLFloater* floater);
     static bool joinRect(const LLFloater* floater, const LLRect& other, ESide side, S32 distance, LLRect& target);
+    static bool clipJoinRect(const LLFloater* floater, LLFloater* other, ESide side, const LLRect& line, LLRect& target);
     static LLRect groupLine(LLFloater* other, ESide side, std::vector<LLHandle<LLFloater> >& members);
     static void findCandidate(LLFloater* floater);
     static void drawSide(const LLFloater* floater, const LLRect& other, ESide side, S32 thickness, const LLColor4& color);

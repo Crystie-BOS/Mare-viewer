@@ -272,7 +272,7 @@ void KokuaFloaterGroups::resized(LLFloater* floater, const LLRect& old_rect)
     {
         for (auto& change : changes)
         {
-            change.first->setShape(change.second, true);
+            change.first->setShapeInGroup(change.second);    // a neighbour partly off screen stays there
         }
     }
     sAdjusting = false;
@@ -393,6 +393,82 @@ bool KokuaFloaterGroups::joinRect(const LLFloater* floater, const LLRect& other,
     return true;
 }
 
+// The place found by joinRect() along other's whole line may run into floaters of other's group that stand on
+// the same side of that line (A and C above D after B, between them, left): the floater then takes only the free
+// part from the corner it joins by, up to the next floater. No join if that corner is taken or the free part is
+// below its minimum size (or not its own size, if it cannot be resized).
+//static
+bool KokuaFloaterGroups::clipJoinRect(const LLFloater* floater, LLFloater* other, ESide side, const LLRect& line, LLRect& target)
+{
+    group_t* group = findGroup(other);
+    if (!group)
+    {
+        return true;
+    }
+    const bool horizontal = (side == SIDE_TOP || side == SIDE_BOTTOM);
+    // The corner it joins by: joinRect() puts the floater there
+    const bool from_start = horizontal ? (target.mLeft == line.mLeft) : (target.mTop == line.mTop);
+    for (const LLHandle<LLFloater>& handle : *group)
+    {
+        LLFloater* member = handle.get();
+        if (!member || member == floater || !member->getVisible() || member->isMinimized())
+        {
+            continue;
+        }
+        const LLRect& rect = member->getRect();
+        const bool overlap = llmin(rect.mRight, target.mRight) > llmax(rect.mLeft, target.mLeft)
+                          && llmin(rect.mTop, target.mTop) > llmax(rect.mBottom, target.mBottom);
+        if (!overlap)
+        {
+            continue;
+        }
+        if (horizontal)
+        {
+            if (from_start)
+            {
+                if (rect.mLeft <= target.mLeft)
+                {
+                    return false;
+                }
+                target.mRight = rect.mLeft;
+            }
+            else
+            {
+                if (rect.mRight >= target.mRight)
+                {
+                    return false;
+                }
+                target.mLeft = rect.mRight;
+            }
+        }
+        else
+        {
+            if (from_start)
+            {
+                if (rect.mTop >= target.mTop)
+                {
+                    return false;
+                }
+                target.mBottom = rect.mTop;
+            }
+            else
+            {
+                if (rect.mBottom <= target.mBottom)
+                {
+                    return false;
+                }
+                target.mTop = rect.mBottom;
+            }
+        }
+    }
+    const LLRect& own = floater->getRect();
+    if (horizontal)
+    {
+        return floater->isResizable() ? target.getWidth() >= floater->getMinWidth() : target.getWidth() == own.getWidth();
+    }
+    return floater->isResizable() ? target.getHeight() >= floater->getMinHeight() : target.getHeight() == own.getHeight();
+}
+
 // The line the dragged floater joins on the given side of other: as in Haiku, not just other's edge but the
 // edges of the floaters of its group that continue it, in line and touching. Two floaters side by side give
 // a line as wide as both to a floater joining them from below. members gets the floaters of that line.
@@ -478,7 +554,7 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
         std::vector<LLHandle<LLFloater> > line_members;
         const LLRect line = groupLine(other, side, line_members);
         LLRect target;
-        if (joinRect(floater, line, side, join_distance, target))
+        if (joinRect(floater, line, side, join_distance, target) && clipJoinRect(floater, other, side, line, target))
         {
             sCandidate = other->getHandle();
             sCandidateSide = side;
@@ -529,7 +605,80 @@ void KokuaFloaterGroups::dragged(LLFloater* floater, S32 delta_x, S32 delta_y, M
         {
             LLRect rect = other->getRect();
             rect.translate(delta_x, delta_y);
-            other->setShape(rect, true);
+            // As in Haiku, the group moves as a whole even when some of its floaters go off screen: only the
+            // dragged floater is kept on screen, by LLDragHandle, so its title bar can always bring them back
+            other->setShapeInGroup(rect);
+        }
+    }
+}
+
+// As in Haiku, a group moves as a whole even when some of its floaters go off screen (another floater's title
+// bar can bring them back). LLFloaterView::refresh() leaves grouped floaters to this: a group only has to keep
+// FLOATER_MIN_VISIBLE_PIXELS on screen, the same as a single floater.
+//static
+void KokuaFloaterGroups::fitOnScreen(const LLRect& screen)
+{
+    if (!enabled())
+    {
+        return;
+    }
+    for (const group_t& group : sGroups)
+    {
+        LLRect bounds;
+        bool any = false;
+        for (const LLHandle<LLFloater>& handle : group)
+        {
+            LLFloater* member = handle.get();
+            if (member && member->getVisible() && !member->isMinimized())
+            {
+                if (any)
+                {
+                    bounds.unionWith(member->getRect());
+                }
+                else
+                {
+                    bounds = member->getRect();
+                    any = true;
+                }
+            }
+        }
+        if (!any)
+        {
+            continue;
+        }
+        S32 shift_x = 0;
+        S32 shift_y = 0;
+        if (bounds.mLeft > screen.mRight - FLOATER_MIN_VISIBLE_PIXELS)
+        {
+            shift_x = screen.mRight - FLOATER_MIN_VISIBLE_PIXELS - bounds.mLeft;
+        }
+        else if (bounds.mRight < screen.mLeft + FLOATER_MIN_VISIBLE_PIXELS)
+        {
+            shift_x = screen.mLeft + FLOATER_MIN_VISIBLE_PIXELS - bounds.mRight;
+        }
+        if (bounds.mBottom > screen.mTop - FLOATER_MIN_VISIBLE_PIXELS)
+        {
+            // Unlike a single floater, a member may go above the top of the screen, as in Haiku: the dragged
+            // floater's title bar is kept on screen by LLDragHandle
+            shift_y = screen.mTop - FLOATER_MIN_VISIBLE_PIXELS - bounds.mBottom;
+        }
+        else if (bounds.mTop < screen.mBottom + FLOATER_MIN_VISIBLE_PIXELS)
+        {
+            shift_y = screen.mBottom + FLOATER_MIN_VISIBLE_PIXELS - bounds.mTop;
+        }
+        if (shift_x == 0 && shift_y == 0)
+        {
+            continue;
+        }
+        for (const LLHandle<LLFloater>& handle : group)
+        {
+            LLFloater* member = handle.get();
+            if (member && member->getVisible() && !member->isMinimized())
+            {
+                LLRect rect = member->getRect();
+                rect.translate(shift_x, shift_y);
+                member->setShapeInGroup(rect);
+            }
         }
     }
 }
