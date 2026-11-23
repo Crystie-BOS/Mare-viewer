@@ -33,17 +33,29 @@
     </floater.string>
     <!-- <Kokua> regular expression checks, as in the script / notecard search -->
     <floater.string
-     name="regex_invalid">Invalid regular expression: [ERROR]</floater.string>
-    <floater.string
-     name="regex_too_complex">This search term is too complex for some names, which were skipped; try a simpler pattern</floater.string>
-    <floater.string
-     name="too_complex_text">
-        Skipped [NAME]: the search term is too complex for it
+     name="regex_invalid">
+        Invalid regular expression: [ERROR]
     </floater.string>
     <floater.string
-     name="too_complex_one">1 item was skipped: the search term is too complex for it</floater.string>
+     name="regex_too_complex">
+        This search term is too complex for some names, which were skipped; try a simpler pattern
+    </floater.string>
     <floater.string
-     name="too_complex_many">[COUNT] items were skipped: the search term is too complex for them</floater.string>
+     name="search_empty">
+        Enter a search term: an empty one would match every name
+    </floater.string>
+    <floater.string
+     name="too_complex_text">
+        Skipped [NAME] (search term too complex)
+    </floater.string>
+    <floater.string
+     name="too_complex_one">
+        1 item was skipped: the search term is too complex for it
+    </floater.string>
+    <floater.string
+     name="too_complex_many">
+        [COUNT] items were skipped: the search term is too complex for them
+    </floater.string>
     <!-- </Kokua> -->
 
     <check_box

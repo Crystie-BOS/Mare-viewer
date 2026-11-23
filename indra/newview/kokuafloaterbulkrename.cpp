@@ -31,8 +31,9 @@
 #include "llagent.h"
 #include "llchat.h"
 #include "llinventorydefines.h"
-#include "lllineeditor.h"     // <Kokua/>
-#include "llscrollbar.h"      // <Kokua/>
+//#include "llregex.h"          // <Kokua/> the regular expression is compiled here
+#include "lllineeditor.h"       // <Kokua/>
+#include "llscrollbar.h"        // <Kokua/>
 #include "lluicolortable.h"     // <Kokua/>
 #include "llviewerwindow.h"
 #include "llviewerobject.h"
@@ -139,10 +140,6 @@ void KokuaFloaterBulkRename::showRegexState(ERegexState state, const std::string
 // and its scroll bar did not take drags or quick clicks. The list follows the new rows while at its end.
 void KokuaFloaterBulkRename::addMessage(const std::string& message)
 {
-    if (message.empty())
-    {
-        return;     // the items the search term does not match added empty lines
-    }
     LLScrollListCtrl* list = getChild<LLScrollListCtrl>("queue output");
     const bool at_end = list->getScrollbar()->isAtEnd();
     list->addSimpleElement(message, ADD_BOTTOM);
@@ -150,6 +147,13 @@ void KokuaFloaterBulkRename::addMessage(const std::string& message)
     {
         list->setScrollPos(list->getScrollPos() + 1);
     }
+}
+
+// Apply and OK wait for the end of a run: a new one would change the search term under the objects still coming
+void KokuaFloaterBulkRename::setRunning(bool running)
+{
+    getChildView("ok")->setEnabled(!running);
+    getChildView("apply")->setEnabled(!running);
 }
 // </Kokua>
 
@@ -175,7 +179,13 @@ bool KokuaFloaterBulkRename::doApply()
     list->deleteAllItems();
     list->setEnabled(true);
 
-    // <Kokua> nothing is renamed with an invalid search term: say why, and keep the floater open
+    // <Kokua> nothing is renamed with an empty or invalid search term: say why, and keep the floater open.
+    // An empty one is a valid regular expression, but it matches everywhere and would rename every item.
+    if (mSearchEditor->getText().empty())
+    {
+        addMessage(getString("search_empty"));
+        return false;
+    }
     std::string error;
     if (!compileSearch(mRegex, error))
     {
@@ -199,6 +209,7 @@ bool KokuaFloaterBulkRename::doApply()
     else
     {
         mDone = false;
+        setRunning(true);   // <Kokua/> until the end of the run, in nextObject()
         if (!start())
         {
             LL_WARNS() << "Unexpected bulk permission change failure." << LL_ENDL;
@@ -276,7 +287,7 @@ void KokuaFloaterBulkRename::onCloseBtn()
 
 bool KokuaFloaterBulkRename::start()
 {
-    mSearchRegExp = getChild<LLUICtrl>("search_term")->getValue().asString();
+    //mSearchRegExp = getChild<LLUICtrl>("search_term")->getValue().asString();  // <Kokua/> compiled in doApply()
     //LL_INFOS() << "Search term is " << mSearchRegExp << LL_ENDL;
     mReplaceWith = getChild<LLUICtrl>("replace_term")->getValue().asString();
     //LL_INFOS() << "Replace term is " << mReplaceWith << LL_ENDL;
@@ -303,12 +314,24 @@ bool KokuaFloaterBulkRename::nextObject()
         }
     } while((mObjectIDs.size() > 0) && !successful_start);
 
-    if(isDone() && !mDone)
+    // <Kokua> at the real end, when no object is pending: isDone() was already true while the inventory
+    // of the last object was still on its way, so its items came after "Finished"
+    //if(isDone() && !mDone)
+    if (!successful_start && !mDone)
     {
+        // The skipped items are easy to miss among the others
+        if (mTooComplexCount > 0)
+        {
+            LLStringUtil::format_map_t args;
+            args["[COUNT]"] = llformat("%d", mTooComplexCount);
+            addMessage(getString(mTooComplexCount == 1 ? "too_complex_one" : "too_complex_many", args));
+        }
         //getChild<LLScrollListCtrl>("queue output")->addCommentText(getString("done_text"));
-        addMessage(getString("done_text")); // <Kokua/>
+        addMessage(getString("done_text"));
+        setRunning(false);
         mDone = true;
     }
+    // </Kokua>
     return successful_start;
 }
 
@@ -359,7 +382,7 @@ void KokuaFloaterBulkRename::doCheckUncheckAll(bool check)
 
 void KokuaFloaterBulkRename::handleInventory(LLViewerObject* viewer_obj, LLInventoryObject::object_list_t* inv)
 {
-    LLScrollListCtrl* list = getChild<LLScrollListCtrl>("queue output");
+    //LLScrollListCtrl* list = getChild<LLScrollListCtrl>("queue output");    // <Kokua/> messages go through addMessage()
 
     LLInventoryObject::object_list_t::const_iterator it = inv->begin();
     LLInventoryObject::object_list_t::const_iterator end = inv->end();
@@ -426,7 +449,10 @@ void KokuaFloaterBulkRename::handleInventory(LLViewerObject* viewer_obj, LLInven
                         status_text = getString("renaming_text");
                         status_text.setArg("[NEWNAME]", new_name);
                     }
-                    updateInventory(object,new_item,TASK_INVENTORY_ITEM_KEY,false);
+                    if (!too_complex)   // <Kokua/> a skipped item is left alone
+                    {
+                        updateInventory(object,new_item,TASK_INVENTORY_ITEM_KEY,false);
+                    }
                 }
                 else
                 {
@@ -435,21 +461,16 @@ void KokuaFloaterBulkRename::handleInventory(LLViewerObject* viewer_obj, LLInven
                 status_text.setArg("[NAME]", invname.c_str());
 
                 //list->addCommentText(status_text.getString());
-                addMessage(status_text.getString());    // <Kokua/>
+                // <Kokua> the items the search term does not match have no message: they added empty lines
+                if (!status_text.getString().empty())
+                {
+                    addMessage(status_text.getString());
+                }
+                // </Kokua>
             }
         }
     }
-    // <Kokua> after the items of the last object: the skipped ones are easy to miss among the others,
-    // so they are summed up where the list ends
-    const bool last_object = mObjectIDs.empty();
     nextObject();
-    if (last_object && mTooComplexCount > 0)
-    {
-        LLStringUtil::format_map_t args;
-        args["[COUNT]"] = llformat("%d", mTooComplexCount);
-        addMessage(getString(mTooComplexCount == 1 ? "too_complex_one" : "too_complex_many", args));
-    }
-    // </Kokua>
 }
 
 // Avoid inventory callbacks etc by just fire and forgetting the message with the name update

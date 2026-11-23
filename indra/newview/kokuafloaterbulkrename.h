@@ -92,6 +92,7 @@ private:
     bool compileSearch(boost::regex& regex, std::string& error) const;
     void showRegexState(ERegexState state, const std::string& error = LLStringUtil::null);
     void addMessage(const std::string& message);
+    void setRunning(bool running);
     // </Kokua>
 
 private:
@@ -118,7 +119,7 @@ private:
     LLUUID mID;
 
     const char* mStartString;
-    std::string mSearchRegExp;
+    //std::string mSearchRegExp;   // <Kokua/> the search term is compiled into mRegex
     std::string mReplaceWith;
 
     // <Kokua> the search term compiled once per run. Inventory names are plain ASCII
