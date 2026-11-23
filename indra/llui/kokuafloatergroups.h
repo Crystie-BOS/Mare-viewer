@@ -78,6 +78,8 @@ private:
     static bool clipJoinRect(const LLFloater* floater, LLFloater* other, ESide side, const LLRect& line, LLRect& target);
     static LLRect groupLine(LLFloater* other, ESide side, std::vector<LLHandle<LLFloater> >& members);
     static void findCandidate(LLFloater* floater);
+    static void findSecond(LLFloater* floater, S32 distance);
+    static bool overlapsGroupFloaters(const LLFloater* floater, const LLRect& rect, LLFloater* other);
     static void drawSide(const LLFloater* floater, const LLRect& other, ESide side, S32 thickness, const LLColor4& color);
 
     static std::vector<group_t> sGroups;
@@ -86,6 +88,8 @@ private:
     static ESide sCandidateSide;
     static LLRect sCandidateRect;
     static std::vector<LLHandle<LLFloater> > sCandidateLine;   // the floaters whose edges form the line to join
+    static LLHandle<LLFloater> sSecond;     // in a corner, the floater joined on the crossing side
+    static ESide sSecondSide;
     static bool sGroupDrag;
     static bool sAdjusting;     // while resized() reshapes the group, so that it is not called again
 };

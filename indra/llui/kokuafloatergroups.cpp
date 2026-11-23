@@ -38,6 +38,8 @@ LLHandle<LLFloater> KokuaFloaterGroups::sCandidate;
 KokuaFloaterGroups::ESide KokuaFloaterGroups::sCandidateSide = KokuaFloaterGroups::SIDE_NONE;
 LLRect KokuaFloaterGroups::sCandidateRect;
 std::vector<LLHandle<LLFloater> > KokuaFloaterGroups::sCandidateLine;
+LLHandle<LLFloater> KokuaFloaterGroups::sSecond;
+KokuaFloaterGroups::ESide KokuaFloaterGroups::sSecondSide = KokuaFloaterGroups::SIDE_NONE;
 bool KokuaFloaterGroups::sGroupDrag = false;
 bool KokuaFloaterGroups::sAdjusting = false;
 
@@ -297,6 +299,8 @@ void KokuaFloaterGroups::beginDrag(LLFloater* floater, MASK mask)
     sCandidate = LLHandle<LLFloater>();
     sCandidateSide = SIDE_NONE;
     sCandidateLine.clear();
+    sSecond = LLHandle<LLFloater>();
+    sSecondSide = SIDE_NONE;
     sGroupDrag = false;
     // A floater of the group may have been resized away from the others since the last drag
     pruneGroups();
@@ -517,6 +521,8 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
     sCandidate = LLHandle<LLFloater>();
     sCandidateSide = SIDE_NONE;
     sCandidateLine.clear();
+    sSecond = LLHandle<LLFloater>();
+    sSecondSide = SIDE_NONE;
     S32 best_distance = join_distance + 1;
     const LLRect& rect = floater->getRect();
     for (LLView* view : *gFloaterView->getChildList())
@@ -540,10 +546,111 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
             sCandidate = other->getHandle();
             sCandidateSide = side;
             sCandidateRect = target;
-            sCandidateLine = line_members;
+            // Only the floaters of the line the clipped place still touches
+            sCandidateLine.clear();
+            for (const LLHandle<LLFloater>& handle : line_members)
+            {
+                const LLRect& member = handle.get()->getRect();
+                const bool horizontal = (side == SIDE_TOP || side == SIDE_BOTTOM);
+                const S32 shared = horizontal ? llmin(member.mRight, target.mRight) - llmax(member.mLeft, target.mLeft)
+                                              : llmin(member.mTop, target.mTop) - llmax(member.mBottom, target.mBottom);
+                if (shared > 0)
+                {
+                    sCandidateLine.push_back(handle);
+                }
+            }
             best_distance = llabs(gap);
         }
     }
+    sSecond = LLHandle<LLFloater>();
+    sSecondSide = SIDE_NONE;
+    if (sCandidate.get())
+    {
+        findSecond(floater, join_distance);
+    }
+}
+
+// As in Haiku, a floater dropped into a corner joins two floaters at once: once the place along the candidate is
+// found, the nearest floater touching that place on a crossing side (left or right of a floater joining from
+// above or below, and the other way round) gives that edge too, if the floater can be resized to reach it
+// without going below its minimum size or over another floater of the groups involved.
+//static
+void KokuaFloaterGroups::findSecond(LLFloater* floater, S32 distance)
+{
+    LLFloater* candidate = sCandidate.get();
+    const bool horizontal = (sCandidateSide == SIDE_TOP || sCandidateSide == SIDE_BOTTOM);
+    S32 best_distance = distance + 1;
+    LLRect best_rect;
+    for (LLView* view : *gFloaterView->getChildList())
+    {
+        LLFloater* other = dynamic_cast<LLFloater*>(view);
+        if (!other || other == floater || other == candidate || !canJoin(other))
+        {
+            continue;
+        }
+        S32 gap = 0;
+        const ESide side = touchingSide(other->getRect(), sCandidateRect, distance, &gap);
+        const bool crossing = horizontal ? (side == SIDE_LEFT || side == SIDE_RIGHT) : (side == SIDE_TOP || side == SIDE_BOTTOM);
+        if (!crossing || llabs(gap) >= best_distance)
+        {
+            continue;
+        }
+        // Move only that edge to touch the other floater exactly
+        LLRect target = sCandidateRect;
+        const LLRect& rect = other->getRect();
+        switch (side)
+        {
+        case SIDE_LEFT:   target.mLeft = rect.mRight;   break;
+        case SIDE_RIGHT:  target.mRight = rect.mLeft;   break;
+        case SIDE_TOP:    target.mTop = rect.mBottom;   break;
+        case SIDE_BOTTOM: target.mBottom = rect.mTop;   break;
+        default: break;
+        }
+        if (target != sCandidateRect)
+        {
+            if (!floater->isResizable()
+                || target.getWidth() < floater->getMinWidth()
+                || target.getHeight() < floater->getMinHeight())
+            {
+                continue;
+            }
+        }
+        if (overlapsGroupFloaters(floater, target, candidate) || overlapsGroupFloaters(floater, target, other))
+        {
+            continue;
+        }
+        sSecond = other->getHandle();
+        sSecondSide = side;
+        best_rect = target;
+        best_distance = llabs(gap);
+    }
+    if (sSecond.get())
+    {
+        sCandidateRect = best_rect;
+    }
+}
+
+// Whether rect would cover a floater of the group of other (or other itself, without a group)
+//static
+bool KokuaFloaterGroups::overlapsGroupFloaters(const LLFloater* floater, const LLRect& rect, LLFloater* other)
+{
+    group_t* group = findGroup(other);
+    group_t single(1, other->getHandle());
+    for (const LLHandle<LLFloater>& handle : group ? *group : single)
+    {
+        LLFloater* member = handle.get();
+        if (!member || member == floater || !member->getVisible())
+        {
+            continue;
+        }
+        const LLRect place = member->getRestoredRect();
+        if (llmin(place.mRight, rect.mRight) > llmax(place.mLeft, rect.mLeft)
+            && llmin(place.mTop, rect.mTop) > llmax(place.mBottom, rect.mBottom))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 //static
@@ -684,11 +791,37 @@ void KokuaFloaterGroups::joinCandidate(LLFloater* floater)
                 group = &sGroups.back();
             }
             group->push_back(floater->getHandle());
+
+            // The second floater of a corner, and its group, join too
+            LLFloater* second = sSecond.get();
+            if (second && canJoin(second))
+            {
+                group_t* second_group = findGroup(second);
+                if (!second_group)
+                {
+                    group->push_back(second->getHandle());
+                }
+                else if (second_group != group)
+                {
+                    // Two groups become one
+                    size_t index = group - sGroups.data();
+                    const size_t second_index = second_group - sGroups.data();
+                    const group_t moved = *second_group;
+                    sGroups.erase(sGroups.begin() + second_index);
+                    if (second_index < index)
+                    {
+                        --index;
+                    }
+                    sGroups[index].insert(sGroups[index].end(), moved.begin(), moved.end());
+                }
+            }
         }
     }
     sCandidate = LLHandle<LLFloater>();
     sCandidateSide = SIDE_NONE;
     sCandidateLine.clear();
+    sSecond = LLHandle<LLFloater>();
+    sSecondSide = SIDE_NONE;
     sGroupDrag = false;
 }
 
@@ -747,13 +880,22 @@ void KokuaFloaterGroups::drawHighlight(const LLFloater* floater)
     }
     // As in Haiku, the whole borders are highlighted: the dragged floater's joining side, and the line it
     // will take, made of the edges of the candidate and of the floaters of its group in line with it
+    // Each floater it joins shows only the part of its edge the dragged floater will touch
+    static const ESide facing[] = { SIDE_NONE, SIDE_RIGHT, SIDE_LEFT, SIDE_BOTTOM, SIDE_TOP };
     if (floater == dragged)
     {
         drawSide(floater, floater->getRect(), sCandidateSide, 4, group_color.get());
+        if (sSecond.get())
+        {
+            drawSide(floater, floater->getRect(), sSecondSide, 4, group_color.get());
+        }
     }
     else if (std::find(sCandidateLine.begin(), sCandidateLine.end(), floater->getHandle()) != sCandidateLine.end())
     {
-        static const ESide facing[] = { SIDE_NONE, SIDE_RIGHT, SIDE_LEFT, SIDE_BOTTOM, SIDE_TOP };
-        drawSide(floater, floater->getRect(), facing[sCandidateSide], 4, group_color.get());
+        drawSide(floater, sCandidateRect, facing[sCandidateSide], 4, group_color.get());
+    }
+    if (floater == sSecond.get())
+    {
+        drawSide(floater, sCandidateRect, facing[sSecondSide], 4, group_color.get());
     }
 }
