@@ -225,6 +225,10 @@ void LLPanelMarketplaceInbox::onFilterEdit(const std::string& search_string)
             mSavedFolderState->setApply(false);
             mInventoryPanel->getRootFolder()->applyFunctorRecursively(*mSavedFolderState);
         }
+        // <Kokua> regular expression search, like the main inventory
+        static LLCachedControl<bool> use_regex(gSavedSettings, "KokuaInventoryRegex", false);
+        mInventoryPanel->getFilter().setUseRegex(use_regex);
+        // </Kokua>
         mInventoryPanel->setFilterSubString(search_string);
     }
 }

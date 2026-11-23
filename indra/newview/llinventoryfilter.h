@@ -34,6 +34,7 @@
 //  Begin Multi-substring inventory search
 #include <vector>
 //  End Multi-substring inventory search
+#include <boost/regex.hpp>  // <Kokua> regular expression search
 
 class LLFolderViewItem;
 class LLFolderViewFolder;
@@ -285,6 +286,14 @@ public:
     const std::string&  getFilterSubStringOrig() const { return mFilterSubStringOrig; }
     bool                hasFilterString() const;
 
+    // <Kokua> regular expression search, used by the main inventory and the received items panel
+    enum ERegexState { REGEX_OK, REGEX_INVALID, REGEX_TOO_COMPLEX };
+    void                setUseRegex(bool use_regex);    // call setFilterSubString() after it
+    bool                getUseRegex() const { return mUseRegex; }
+    ERegexState         getRegexState() const { return mRegexState; }
+    const std::string&  getRegexError() const { return mRegexError; }
+    // </Kokua>
+
     void                setSingleFolderMode(bool is_single_folder) { mSingleFolderMode = is_single_folder; }
 
     //  Begin Multi-substring inventory search
@@ -332,6 +341,7 @@ public:
 
     std::string::size_type getStringMatchOffset(LLFolderViewModelItem* item) const;
     std::string::size_type getFilterStringSize() const;
+    void getStringMatch(LLFolderViewModelItem* item, std::string::size_type& offset, std::string::size_type& length) const; // <Kokua/> regular expression search
     // ## Zi: Extended Inventory Search
     void setFilterSubStringTarget(const std::string& targetName);
     EFilterSubstringTarget getFilterSubStringTarget() const;
@@ -420,6 +430,19 @@ private:
     //  End Multi-substring inventory search
 
     std::string             mFilterSubStringOrig;
+
+    // <Kokua> regular expression search
+    bool                regexSearch(const std::string& label, std::string::size_type* offset = nullptr, std::string::size_type* length = nullptr) const;
+    bool                    mUseRegex = false;
+    bool                    mRegexModeChanged = false;
+    std::string             mRegexPattern;
+    boost::wregex           mRegex;
+    mutable ERegexState     mRegexState = REGEX_OK;
+    std::string             mRegexError;
+    const LLFolderViewModelItem*    mRegexCheckedItem = nullptr;   // the last item check() searched by name
+    std::string::size_type          mRegexCheckedOffset = std::string::npos;
+    std::string::size_type          mRegexCheckedLength = 0;
+    // </Kokua>
     std::string             mUsername;
     const std::string       mName;
 
