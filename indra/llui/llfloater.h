@@ -387,6 +387,8 @@ public:
     // <Kokua> floater groups: a user reshape (position stored, dependents moved) without fitting this floater
     // on screen on its own, which would pull a member of a group away from the others
     void            setShapeInGroup(const LLRect& new_rect);
+    // <Kokua> floater groups: where the floater is when not minimized; minimized, where setMinimized(false) puts it
+    LLRect          getRestoredRect() const;
 
 protected:
     void            applyControlsAndPosition(LLFloater* other);

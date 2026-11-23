@@ -105,7 +105,8 @@ void KokuaFloaterGroups::pruneGroups()
 //static
 bool KokuaFloaterGroups::touching(const LLFloater* a, const LLFloater* b)
 {
-    return touchingSide(a->getRect(), b->getRect(), 1) != SIDE_NONE;
+    // A minimized floater still holds its place: B minimized between A and C keeps them in one group
+    return touchingSide(a->getRestoredRect(), b->getRestoredRect(), 1) != SIDE_NONE;
 }
 
 // As Haiku's _SplitGroupIfNecessary: a group is made of the floaters that touch each other, directly or
@@ -117,21 +118,15 @@ void KokuaFloaterGroups::splitGroups()
     std::vector<group_t> result;
     for (group_t& group : sGroups)
     {
+        // Minimized floaters count with the place they are restored to (see touching())
         group_t pending;
-        group_t minimized;
         for (const LLHandle<LLFloater>& handle : group)
         {
-            LLFloater* floater = handle.get();
-            if (floater && floater->isMinimized())
-            {
-                minimized.push_back(handle);
-            }
-            else if (floater)
+            if (handle.get())
             {
                 pending.push_back(handle);
             }
         }
-        size_t first_part = result.size();
         while (!pending.empty())
         {
             // Collect everything connected to the first floater left
@@ -154,20 +149,6 @@ void KokuaFloaterGroups::splitGroups()
                 }
             }
             result.push_back(part);
-        }
-        if (!minimized.empty())
-        {
-            if (result.size() > first_part)
-            {
-                // Kept with the largest part until a group minimize exists
-                auto largest = std::max_element(result.begin() + first_part, result.end(),
-                                                [](const group_t& a, const group_t& b) { return a.size() < b.size(); });
-                largest->insert(largest->end(), minimized.begin(), minimized.end());
-            }
-            else
-            {
-                result.push_back(minimized);
-            }
         }
     }
     sGroups.swap(result);
@@ -601,7 +582,8 @@ void KokuaFloaterGroups::dragged(LLFloater* floater, S32 delta_x, S32 delta_y, M
     for (const LLHandle<LLFloater>& handle : *group)
     {
         LLFloater* other = handle.get();
-        if (other && other != floater && other->getVisible() && !other->isMinimized())
+        // Minimized floaters move too: restored, they come back in place in the group
+        if (other && other != floater && other->getVisible())
         {
             LLRect rect = other->getRect();
             rect.translate(delta_x, delta_y);
@@ -629,7 +611,7 @@ void KokuaFloaterGroups::fitOnScreen(const LLRect& screen)
         for (const LLHandle<LLFloater>& handle : group)
         {
             LLFloater* member = handle.get();
-            if (member && member->getVisible() && !member->isMinimized())
+            if (member && member->getVisible())   // minimized ones too, to keep their place
             {
                 if (any)
                 {
@@ -673,7 +655,7 @@ void KokuaFloaterGroups::fitOnScreen(const LLRect& screen)
         for (const LLHandle<LLFloater>& handle : group)
         {
             LLFloater* member = handle.get();
-            if (member && member->getVisible() && !member->isMinimized())
+            if (member && member->getVisible())   // minimized ones too, to keep their place
             {
                 LLRect rect = member->getRect();
                 rect.translate(shift_x, shift_y);

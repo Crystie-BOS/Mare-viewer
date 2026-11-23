@@ -1184,6 +1184,19 @@ void LLFloater::setShapeInGroup(const LLRect& new_rect)
     setShape(new_rect, true);
     mSkipScreenFit = false;
 }
+
+LLRect LLFloater::getRestoredRect() const
+{
+    if (!isMinimized())
+    {
+        return getRect();
+    }
+    // As setMinimized(false): the minimized bar keeps the top right corner of the floater
+    const LLRect& rect = getRect();
+    LLRect restored;
+    restored.setLeftTopAndSize(rect.mRight - mExpandedRect.getWidth(), rect.mTop, mExpandedRect.getWidth(), mExpandedRect.getHeight());
+    return restored;
+}
 // </Kokua>
 
 void LLFloater::handleReshape(const LLRect& new_rect, bool by_user)
@@ -2980,8 +2993,8 @@ void LLFloaterView::refresh()
         LLFloater* floaterp = dynamic_cast<LLFloater*>(*child_it);
         if (floaterp && floaterp->getVisible() )
         {
-            // <Kokua> floater groups are kept on screen as a whole, below
-            if (!floaterp->isMinimized() && KokuaFloaterGroups::isGrouped(floaterp))
+            // <Kokua> floater groups are kept on screen as a whole, below, minimized floaters included
+            if (KokuaFloaterGroups::isGrouped(floaterp))
             {
                 continue;
             }
