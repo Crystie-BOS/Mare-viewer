@@ -104,6 +104,9 @@
 #include "llspinctrl.h"
 #include "llstartup.h"
 #include "lltextbox.h"
+#include "fskeywords.h" // <Kokua/> keywords as regular expressions
+#include "lltexteditor.h" // <Kokua/>
+#include "lluicolortable.h" // <Kokua/>
 #include "llui.h"
 #include "llviewerobjectlist.h"
 #include "llvoavatar.h"
@@ -2842,8 +2845,62 @@ LLPanelPreference::LLPanelPreference()
 }
 
 //virtual
+// <Kokua> keywords as regular expressions: the label of the keywords turns red for an invalid one,
+// orange for one that was too complex to check, with the reason in the tooltip
+static void kokua_refresh_keyword_regex(LLPanel* panel)
+{
+    LLTextEditor* keywords = panel->findChild<LLTextEditor>("FSKeywords");
+    LLTextBox* label = panel->findChild<LLTextBox>("textFSKeywords");
+    if (!keywords || !label)
+    {
+        return;
+    }
+
+    std::string error;
+    FSKeywords::ECheckResult result = FSKeywords::CHECK_OK;
+    if (gSavedPerAccountSettings.getBOOL("KokuaKeywordRegex"))
+    {
+        result = FSKeywords::checkRegexKeywords(keywords->getText(), error);
+    }
+
+    std::string tool_tip;
+    if (result == FSKeywords::CHECK_INVALID)
+    {
+        label->setColor(LLUIColorTable::instance().getColor("KokuaRegexErrorColor"));
+        LLStringUtil::format_map_t args;
+        args["[ERROR]"] = error;
+        tool_tip = panel->getString("keyword_regex_invalid", args);
+    }
+    else if (result == FSKeywords::CHECK_TOO_COMPLEX)
+    {
+        label->setColor(LLUIColorTable::instance().getColor("KokuaRegexTooComplexColor"));
+        LLStringUtil::format_map_t args;
+        args["[ERROR]"] = error;
+        tool_tip = panel->getString("keyword_regex_too_complex", args);
+    }
+    else
+    {
+        label->setColor(LLUIColorTable::instance().getColor("LabelTextColor"));
+    }
+    label->setToolTip(tool_tip);
+    keywords->setToolTip(tool_tip);
+}
+// </Kokua>
+
 bool LLPanelPreference::postBuild()
 {
+    // <Kokua> keywords as regular expressions
+    if (LLTextEditor* keywords = findChild<LLTextEditor>("FSKeywords"))
+    {
+        keywords->setKeystrokeCallback(boost::bind(&kokua_refresh_keyword_regex, this));
+        if (LLUICtrl* regex = findChild<LLUICtrl>("KokuaKeywordRegex"))
+        {
+            regex->setCommitCallback(boost::bind(&kokua_refresh_keyword_regex, this));
+        }
+        kokua_refresh_keyword_regex(this);
+    }
+    // </Kokua>
+
     ////////////////////// PanelGeneral ///////////////////
     if (hasChild("display_names_check", true))
     {

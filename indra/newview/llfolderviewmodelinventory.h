@@ -71,6 +71,7 @@ public:
     virtual bool canSortContent() const { return getUUID().notNull(); }
     virtual void setPassedFilter(bool filtered, S32 filter_generation, std::string::size_type string_offset = std::string::npos, std::string::size_type string_size = 0);
     virtual bool filter( LLFolderViewFilter& filter);
+    virtual std::string::size_type getFilterStringSize();   // <Kokua/> regular expression search
     virtual bool filterChildItem( LLFolderViewModelItem* item, LLFolderViewFilter& filter);
 
     virtual bool startDrag(EDragAndDropType* type, LLUUID* id) const = 0;
@@ -78,6 +79,7 @@ public:
 protected:
     bool mPrevPassedAllFilters;
     time_t mLastAddedChildCreationDate; // -1 if nothing was added
+    bool mRegexMatch = false;   // <Kokua/> the filter string match comes from a regular expression search
 };
 
 class LLInventorySort

@@ -40,6 +40,8 @@
 #include "llinventorygallery.h"
 #include "llinventorymodelbackgroundfetch.h"
 #include "llfiltereditor.h"
+#include "lllineeditor.h"   // <Kokua/> regular expression search
+#include "lluicolortable.h" // <Kokua/>
 #include "llfloatersidepanelcontainer.h"
 #include "llfloaterreg.h"
 #include "llmenubutton.h"
@@ -1006,8 +1008,56 @@ const std::string LLPanelMainInventory::getFilterSubString()
 
 void LLPanelMainInventory::setFilterSubString(const std::string& string)
 {
+    // <Kokua> regular expression search
+    static LLCachedControl<bool> use_regex(gSavedSettings, "KokuaInventoryRegex", false);
+    mActivePanel->getFilter().setUseRegex(use_regex);
+    // </Kokua>
     mActivePanel->setFilterSubString(string);
+    updateRegexState(); // <Kokua/>
 }
+
+// <Kokua> regular expression search: red search text for an invalid pattern, orange when boost gave up on some items,
+// with the reason in the tooltip
+void LLPanelMainInventory::updateRegexState()
+{
+    if (!mFilterEditor || !mActivePanel)
+    {
+        return;
+    }
+    const LLInventoryFilter& filter = mActivePanel->getFilter();
+    const S32 state = filter.getUseRegex() ? filter.getRegexState() : LLInventoryFilter::REGEX_OK;
+    const std::string error = (state == LLInventoryFilter::REGEX_INVALID) ? filter.getRegexError() : LLStringUtil::null;
+    if (state == mShownRegexState && error == mShownRegexError)
+    {
+        return;
+    }
+    mShownRegexState = state;
+    mShownRegexError = error;
+
+    LLLineEditor* line_editor = mFilterEditor->findChild<LLLineEditor>("filter edit box");
+    if (!line_editor)
+    {
+        return;
+    }
+    if (state == LLInventoryFilter::REGEX_INVALID)
+    {
+        line_editor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexErrorColor"));
+        LLStringUtil::format_map_t args;
+        args["[ERROR]"] = error;
+        line_editor->setToolTip(getString("regex_invalid", args));
+    }
+    else if (state == LLInventoryFilter::REGEX_TOO_COMPLEX)
+    {
+        line_editor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexTooComplexColor"));
+        line_editor->setToolTip(getString("regex_too_complex"));
+    }
+    else
+    {
+        line_editor->setFgColor(LLUIColorTable::instance().getColor("TextFgColor"));
+        line_editor->setToolTip(mFilterEditor->getToolTip());
+    }
+}
+// </Kokua>
 
 bool LLPanelMainInventory::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
                                          EDragAndDropType cargo_type,
@@ -1121,6 +1171,7 @@ void LLPanelMainInventory::draw()
     if (mActivePanel && mFilterEditor)
     {
         mFilterEditor->setText(mFilterSubString);
+        updateRegexState(); // <Kokua/> boost can give up on a pattern while filtering
     }
     if (mActivePanel && mResortActivePanel)
     {
@@ -2237,6 +2288,21 @@ void LLPanelMainInventory::onCustomAction(const LLSD& userdata)
         getCurrentFilter().toggleSearchVisibilityLibrary();
     }
 
+    // <Kokua> regular expression search
+    if (command_name == "toggle_search_regex")
+    {
+        gSavedSettings.setBOOL("KokuaInventoryRegex", !gSavedSettings.getBOOL("KokuaInventoryRegex"));
+        if (mActivePanel)
+        {
+            setFilterSubString(mFilterSubString);
+        }
+        if (mInboxPanel)
+        {
+            mInboxPanel->onFilterEdit(mFilterSubString);
+        }
+    }
+    // </Kokua>
+
     if (command_name == "include_links")
     {
         getCurrentFilter().toggleSearchVisibilityLinks();
@@ -2498,6 +2564,11 @@ bool LLPanelMainInventory::isActionChecked(const LLSD& userdata)
     if (command_name == "toggle_search_library")
     {
         return (getCurrentFilter().getSearchVisibilityTypes() & LLInventoryFilter::VISIBILITY_LIBRARY) != 0;
+    }
+
+    if (command_name == "toggle_search_regex")  // <Kokua/> regular expression search
+    {
+        return gSavedSettings.getBOOL("KokuaInventoryRegex");
     }
 
     if (command_name == "include_links")
