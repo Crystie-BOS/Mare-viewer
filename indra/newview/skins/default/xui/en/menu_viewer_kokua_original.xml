@@ -4520,8 +4520,7 @@
 
             <menu_item_check
              label="Show Updates to Objects"
-             name="Show Updates"
-             shortcut="control|alt|shift|U">
+             name="Show Updates">
                 <menu_item_check.on_check
                  function="Advanced.CheckShowObjectUpdates"
                  parameter="ObjectUpdates" />
@@ -6378,8 +6377,7 @@
          tear_off="true">
             <menu_item_call
              label="Take Copy"
-             name="Admin Take Copy"
-             shortcut="control|alt|shift|O">
+             name="Admin Take Copy">
                 <menu_item_call.on_click
                  function="Admin.ForceTakeCopy" />
                 <menu_item_call.on_enable
@@ -6412,8 +6410,7 @@
             </menu_item_call>
             <menu_item_call
              label="Lock"
-             name="Lock"
-             shortcut="control|alt|shift|L">
+             name="Lock">
                 <menu_item_call.on_click
                  function="Admin.HandleObjectLock" />
                 <menu_item_call.on_enable
@@ -6421,8 +6418,7 @@
             </menu_item_call>
             <menu_item_call
              label="Get Assets IDs"
-             name="Get Assets IDs"
-             shortcut="control|alt|shift|I">
+             name="Get Assets IDs">
                 <menu_item_call.on_click
                  function="Admin.HandleObjectAssetIDs" />
                 <menu_item_call.on_enable
