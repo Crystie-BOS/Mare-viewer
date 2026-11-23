@@ -506,7 +506,7 @@ namespace
     {
         try
         {
-            regex.assign(KokuaRegexText::toWide(pattern), case_insensitive ? boost::wregex::perl | boost::wregex::icase : boost::wregex::perl);
+            regex.assign(KokuaRegex::toWide(pattern), case_insensitive ? boost::wregex::perl | boost::wregex::icase : boost::wregex::perl);
             return LLTextEditor::REGEX_OK;
         }
         catch (const boost::regex_error& e)
@@ -714,7 +714,7 @@ LLTextEditor::ERegexResult LLTextEditor::replaceTextRegex(const std::string& pat
         if (start >= 0 && kokua_match_at(text, regex, start, end, match))
         {
             // $1, $2... in the replacement are the groups of the match
-            LLWString new_text = KokuaRegexText::fromWide(match.format(KokuaRegexText::toWide(replace_text), boost::format_perl));
+            LLWString new_text = KokuaRegex::fromWide(match.format(KokuaRegex::toWide(replace_text), boost::format_perl));
             insertText(new_text);
             replaced = true;
             if (start == end && new_text.empty())
@@ -761,12 +761,12 @@ LLTextEditor::ERegexResult LLTextEditor::replaceTextAllRegex(const std::string& 
     try
     {
         KokuaRegexText text(getWText());
-        const std::wstring format = KokuaRegexText::toWide(replace_text);
+        const std::wstring format = KokuaRegex::toWide(replace_text);
         boost::wsregex_iterator it(text.mWide.cbegin(), text.mWide.cend(), regex, KOKUA_REGEX_FLAGS), end;
         for (; it != end; ++it)
         {
             S32 start = text.charIndex((*it)[0].first);
-            replacements.push_back({ start, text.charIndex((*it)[0].second) - start, KokuaRegexText::fromWide(it->format(format, boost::format_perl)) });
+            replacements.push_back({ start, text.charIndex((*it)[0].second) - start, KokuaRegex::fromWide(it->format(format, boost::format_perl)) });
         }
     }
     catch (const std::runtime_error& e)

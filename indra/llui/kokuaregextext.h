@@ -28,26 +28,10 @@
 #include <vector>
 
 // boost::wregex works on std::wstring, which holds UTF-16 on Windows (UTF-32 elsewhere), while the viewer
-// keeps text as UTF-8 or LLWString. A KokuaRegexText keeps where each character of the text starts in the
-// std::wstring, so matches can be turned back into character positions.
-struct KokuaRegexText
+// keeps text as UTF-8 or LLWString. These convert between them.
+namespace KokuaRegex
 {
-    std::wstring        mWide;
-    std::vector<size_t> mOffsets;   // mOffsets[i]: index in mWide of character i; the last one is mWide.size()
-
-    explicit KokuaRegexText(const LLWString& text)
-    {
-        mWide.reserve(text.size());
-        mOffsets.reserve(text.size() + 1);
-        for (llwchar wc : text)
-        {
-            mOffsets.push_back(mWide.size());
-            appendWide(mWide, wc);
-        }
-        mOffsets.push_back(mWide.size());
-    }
-
-    static void appendWide(std::wstring& wide, llwchar wc)
+    inline void appendWide(std::wstring& wide, llwchar wc)
     {
         if (sizeof(wchar_t) == 2 && wc > 0xFFFF)
         {
@@ -61,7 +45,7 @@ struct KokuaRegexText
         }
     }
 
-    static std::wstring toWide(const std::string& utf8)
+    inline std::wstring toWide(const std::string& utf8)
     {
         std::wstring wide;
         for (llwchar wc : utf8str_to_wstring(utf8))
@@ -71,7 +55,7 @@ struct KokuaRegexText
         return wide;
     }
 
-    static LLWString fromWide(const std::wstring& wide)
+    inline LLWString fromWide(const std::wstring& wide)
     {
         LLWString text;
         for (size_t i = 0; i < wide.size(); ++i)
@@ -86,8 +70,8 @@ struct KokuaRegexText
         return text;
     }
 
-    // Characters between two positions of a toWide() string, without building a KokuaRegexText
-    static size_t charCount(std::wstring::const_iterator from, std::wstring::const_iterator to)
+    // Characters between two positions of a toWide() string
+    inline size_t charCount(std::wstring::const_iterator from, std::wstring::const_iterator to)
     {
         size_t count = 0;
         for (; from != to; ++from)
@@ -98,6 +82,26 @@ struct KokuaRegexText
             }
         }
         return count;
+    }
+}
+
+// A text converted for boost::wregex that keeps where each of its characters starts in the std::wstring,
+// so matches can be turned back into character positions.
+struct KokuaRegexText
+{
+    std::wstring        mWide;
+    std::vector<size_t> mOffsets;   // mOffsets[i]: index in mWide of character i; the last one is mWide.size()
+
+    explicit KokuaRegexText(const LLWString& text)
+    {
+        mWide.reserve(text.size());
+        mOffsets.reserve(text.size() + 1);
+        for (llwchar wc : text)
+        {
+            mOffsets.push_back(mWide.size());
+            KokuaRegex::appendWide(mWide, wc);
+        }
+        mOffsets.push_back(mWide.size());
     }
 
     S32 length() const { return (S32)mOffsets.size() - 1; }

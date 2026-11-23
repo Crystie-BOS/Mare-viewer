@@ -73,7 +73,6 @@ LLInventoryFilter::FilterOps::FilterOps(const Params& p)
 {
 }
 
-
 ///----------------------------------------------------------------------------
 /// Class LLInventoryFilter
 ///----------------------------------------------------------------------------
@@ -1170,7 +1169,7 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
         {
             if (!pattern.empty())
             {
-                regex.assign(KokuaRegexText::toWide(pattern), boost::wregex::perl | boost::wregex::icase);
+                regex.assign(KokuaRegex::toWide(pattern), boost::wregex::perl | boost::wregex::icase);
             }
         }
         catch (const boost::regex_error& e)
@@ -1363,7 +1362,7 @@ bool LLInventoryFilter::regexSearch(const std::string& label, std::string::size_
     {
         return false;
     }
-    const std::wstring wide = KokuaRegexText::toWide(label);
+    const std::wstring wide = KokuaRegex::toWide(label);
     boost::wsmatch match;
     try
     {
@@ -1383,11 +1382,11 @@ bool LLInventoryFilter::regexSearch(const std::string& label, std::string::size_
     }
     if (offset)
     {
-        *offset = KokuaRegexText::charCount(wide.cbegin(), match[0].first);
+        *offset = KokuaRegex::charCount(wide.cbegin(), match[0].first);
     }
     if (length)
     {
-        *length = KokuaRegexText::charCount(match[0].first, match[0].second);
+        *length = KokuaRegex::charCount(match[0].first, match[0].second);
     }
     return true;
 }
