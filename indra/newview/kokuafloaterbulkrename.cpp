@@ -31,7 +31,9 @@
 #include "llagent.h"
 #include "llchat.h"
 #include "llinventorydefines.h"
-#include "llregex.h"
+#include "lllineeditor.h"     // <Kokua/>
+#include "lltextbox.h"        // <Kokua/>
+#include "lluicolortable.h"     // <Kokua/>
 #include "llviewerwindow.h"
 #include "llviewerobject.h"
 #include "llviewerobjectlist.h"
@@ -77,10 +79,69 @@ bool KokuaFloaterBulkRename::postBuild()
     mBulkChangeIncludeTextures = gSavedSettings.getBOOL("BulkChangeIncludeTextures");
     mBulkChangeIncludeSettings = gSavedSettings.getBOOL("BulkChangeIncludeSettings");
 
+    // <Kokua> the search term shows while typing whether it is a valid regular expression
+    mSearchEditor = getChild<LLLineEditor>("search_term");
+    mSearchEditor->setKeystrokeCallback(&KokuaFloaterBulkRename::onSearchKeystroke, this);
+
+    // The messages are the list's comment text, which keeps only its first 4096 bytes (widgets/text.xml):
+    // an object with many items lost the end, the finish line and the skipped summary included
+    if (LLTextBox* messages = getChild<LLScrollListCtrl>("queue output")->findChild<LLTextBox>("comment_text"))
+    {
+        messages->setMaxTextLength(65536);
+    }
+    // </Kokua>
+
     return true;
 }
 
-void KokuaFloaterBulkRename::doApply()
+// <Kokua> invalid and too complex regular expressions, as in the script / notecard search
+//static
+void KokuaFloaterBulkRename::onSearchKeystroke(LLLineEditor* caller, void* user_data)
+{
+    KokuaFloaterBulkRename* self = static_cast<KokuaFloaterBulkRename*>(user_data);
+    boost::regex regex;
+    std::string error;
+    self->showRegexState(self->compileSearch(regex, error) ? REGEX_OK : REGEX_INVALID, error);
+}
+
+bool KokuaFloaterBulkRename::compileSearch(boost::regex& regex, std::string& error) const
+{
+    try
+    {
+        regex.assign(mSearchEditor->getText(), boost::regex::perl);
+        return true;
+    }
+    catch (const boost::regex_error& e)
+    {
+        error = e.what();
+        return false;
+    }
+}
+
+// Red search term for an invalid pattern, orange for one boost gave up on, with the reason in the tooltip
+void KokuaFloaterBulkRename::showRegexState(ERegexState state, const std::string& error)
+{
+    if (state == REGEX_INVALID)
+    {
+        mSearchEditor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexErrorColor"));
+        LLStringUtil::format_map_t args;
+        args["[ERROR]"] = error;
+        mSearchEditor->setToolTip(getString("regex_invalid", args));
+    }
+    else if (state == REGEX_TOO_COMPLEX)
+    {
+        mSearchEditor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexTooComplexColor"));
+        mSearchEditor->setToolTip(getString("regex_too_complex"));
+    }
+    else
+    {
+        mSearchEditor->setFgColor(LLUIColorTable::instance().getColor("TextFgColor"));
+        mSearchEditor->setToolTip(LLStringUtil::null);
+    }
+}
+// </Kokua>
+
+bool KokuaFloaterBulkRename::doApply()
 {
     // Inspects a stream of selected object contents and adds modifiable ones to the given array.
     class ModifiableGatherer : public LLSelectedNodeFunctor
@@ -101,6 +162,21 @@ void KokuaFloaterBulkRename::doApply()
     LLScrollListCtrl* list = getChild<LLScrollListCtrl>("queue output");
     list->deleteAllItems();
     list->setEnabled(true);
+
+    // <Kokua> nothing is renamed with an invalid search term: say why, and keep the floater open
+    std::string error;
+    if (!compileSearch(mRegex, error))
+    {
+        showRegexState(REGEX_INVALID, error);
+        LLStringUtil::format_map_t args;
+        args["[ERROR]"] = error;
+        list->addCommentText(getString("regex_invalid", args));
+        return false;
+    }
+    showRegexState(REGEX_OK);
+    mTooComplexCount = 0;
+    // </Kokua>
+
     ModifiableGatherer gatherer(mObjectIDs);
     LLSelectMgr::getInstance()->getSelection()->applyToNodes(&gatherer);
     if(mObjectIDs.empty())
@@ -115,6 +191,7 @@ void KokuaFloaterBulkRename::doApply()
             LL_WARNS() << "Unexpected bulk permission change failure." << LL_ENDL;
         }
     }
+    return true;
 }
 
 
@@ -158,8 +235,10 @@ void KokuaFloaterBulkRename::inventoryChanged(LLViewerObject* viewer_object,
 
 void KokuaFloaterBulkRename::onOkBtn()
 {
-    doApply();
-    closeFloater();
+    if (doApply())  // <Kokua/> stays open to fix an invalid search term
+    {
+        closeFloater();
+    }
 }
 
 void KokuaFloaterBulkRename::onApplyBtn()
@@ -299,10 +378,34 @@ void KokuaFloaterBulkRename::handleInventory(LLViewerObject* viewer_obj, LLInven
                 if (gAgent.allowOperation(PERM_MODIFY, perm, GP_OBJECT_MANIPULATE))
                 {
                     // Do we get a match on the regex?
-                    if (ll_regex_search(item->getName(), (boost::regex)mSearchRegExp))
+                    // <Kokua> compiled once in doApply(). An item boost gives up on keeps its name
+                    // (ll_regex_replace() returned "regexfail" for it, which became its name)
+                    //if (ll_regex_search(item->getName(), (boost::regex)mSearchRegExp))
+                    bool matched = false;
+                    bool too_complex = false;
+                    std::string new_name;
+                    try
                     {
-                        std::string new_name;
-                        new_name = ll_regex_replace(item->getName(), (boost::regex)mSearchRegExp, mReplaceWith);
+                        matched = boost::regex_search(item->getName(), mRegex);
+                        if (matched)
+                        {
+                            new_name = boost::regex_replace(item->getName(), mRegex, mReplaceWith);
+                        }
+                    }
+                    catch (const std::runtime_error& e)
+                    {
+                        LL_WARNS() << "Bulk rename gave up on '" << item->getName() << "': " << e.what() << LL_ENDL;
+                        too_complex = true;
+                    }
+                    if (too_complex)
+                    {
+                        showRegexState(REGEX_TOO_COMPLEX);
+                        status_text = getString("too_complex_text");
+                        ++mTooComplexCount;
+                    }
+                    else if (matched)
+                    // </Kokua>
+                    {
                         //LL_INFOS() << "Got a hit on " << item->getName() << " with " << mSearchRegExp << " renamed to " << new_name << LL_ENDL;
                         new_item->rename(new_name);
                         status_text = getString("renaming_text");
@@ -320,7 +423,25 @@ void KokuaFloaterBulkRename::handleInventory(LLViewerObject* viewer_obj, LLInven
             }
         }
     }
+    // <Kokua> after the items of the last object: the skipped ones are easy to miss among the others,
+    // so they are summed up where the list ends
+    const bool last_object = mObjectIDs.empty();
     nextObject();
+    if (last_object)
+    {
+        if (mTooComplexCount > 0)
+        {
+            LLStringUtil::format_map_t args;
+            args["[COUNT]"] = llformat("%d", mTooComplexCount);
+            list->addCommentText(getString(mTooComplexCount == 1 ? "too_complex_one" : "too_complex_many", args));
+        }
+        // The messages are the list's comment text, not rows, and it does not follow what is added: show its end
+        if (LLTextBox* messages = list->findChild<LLTextBox>("comment_text"))
+        {
+            messages->endOfDoc();
+        }
+    }
+    // </Kokua>
 }
 
 // Avoid inventory callbacks etc by just fire and forgetting the message with the name update

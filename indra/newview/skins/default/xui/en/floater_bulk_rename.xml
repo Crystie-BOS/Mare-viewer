@@ -2,7 +2,7 @@
 <floater
  legacy_header_height="18"
  can_tear_off="false"
- height="325"
+ height="425"
  layout="topleft"
  name="floaterbulkrename"
  title="RENAME CONTENT"
@@ -27,6 +27,20 @@
      name="done_text">
         Finished renaming requests
     </floater.string>
+    <!-- <Kokua> regular expression checks, as in the script / notecard search -->
+    <floater.string
+     name="regex_invalid">Invalid regular expression: [ERROR]</floater.string>
+    <floater.string
+     name="regex_too_complex">This search term is too complex for some names, which were skipped; try a simpler pattern</floater.string>
+    <floater.string
+     name="too_complex_text">
+        Skipped [NAME]: the search term is too complex for it
+    </floater.string>
+    <floater.string
+     name="too_complex_one">1 item was skipped: the search term is too complex for it</floater.string>
+    <floater.string
+     name="too_complex_many">[COUNT] items were skipped: the search term is too complex for them</floater.string>
+    <!-- </Kokua> -->
 
     <check_box
      control_name="BulkChangeIncludeAnimations"
@@ -302,7 +316,7 @@
     <scroll_list
      enabled="true"
      follows="all"
-     height="42"
+     height="142"
      layout="topleft"
      left="10"
      name="queue output"
