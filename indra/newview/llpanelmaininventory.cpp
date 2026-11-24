@@ -331,6 +331,10 @@ bool LLPanelMainInventory::postBuild()
         mCriteriaMovedViews.push_back(std::make_pair(view, getRect().getHeight() - view->getRect().mTop));
     }
     getChild<LLButton>("search_criteria_btn")->setCommitCallback([this](LLUICtrl*, const LLSD&) { toggleSearchCriteria(); });
+    mSearchEditorRight = mFilterEditor ? mFilterEditor->getRect().mRight : 0;
+    mSearchCriteriaEnabledConn = gSavedSettings.getControl("KokuaInventorySearchFilters")->getSignal()->connect(
+        [this](LLControlVariable*, const LLSD&, const LLSD&) { updateSearchCriteriaEnabled(); });
+    updateSearchCriteriaEnabled();
     // </Kokua>
     mCombinationGalleryLayoutPanel = getChild<LLLayoutPanel>("comb_gallery_layout");
     mCombinationListLayoutPanel = getChild<LLLayoutPanel>("comb_inventory_layout");
@@ -1228,6 +1232,25 @@ void LLPanelMainInventory::layoutSearchCriteria()
             rect.mTop = top;    // the inventory views: they keep their bottom
         }
         moved.first->setShape(rect);
+    }
+}
+
+// KokuaInventorySearchFilters: on, the + button beside the search field; off, the search of LL (the button goes, the
+// search field takes its place, an open strip closes and its criteria go)
+void LLPanelMainInventory::updateSearchCriteriaEnabled()
+{
+    const bool enabled = gSavedSettings.getBOOL("KokuaInventorySearchFilters");
+    LLButton* button = getChild<LLButton>("search_criteria_btn");
+    button->setVisible(enabled);
+    if (mFilterEditor)
+    {
+        LLRect rect = mFilterEditor->getRect();
+        rect.mRight = enabled ? mSearchEditorRight : button->getRect().mRight;
+        mFilterEditor->setShape(rect);
+    }
+    if (!enabled && mSearchCriteriaPanel->getVisible())
+    {
+        toggleSearchCriteria();
     }
 }
 

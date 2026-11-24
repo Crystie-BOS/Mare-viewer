@@ -189,6 +189,17 @@
       <key>Value</key>
       <integer>1</integer>
     </map>
+    <key>KokuaInventorySearchFilters</key>
+    <map>
+      <key>Comment</key>
+      <string>The inventory has Finder-like search criteria from the + button beside the search field: rows of name, description, creator, UUID, kind, creation date, permissions or state. Off, the inventory search is LL's</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaMenuCheckMarks</key>
     <map>
       <key>Comment</key>
