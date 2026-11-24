@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Kokua: one Finder-like search criterion of the inventory: attribute, operator, value -->
+<panel
+ follows="left|top|right"
+ height="25"
+ layout="topleft"
+ name="search_criterion"
+ width="381">
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="2"
+   name="attribute"
+   tool_tip="What to search"
+   top="1"
+   width="96">
+    <combo_box.item
+     label="Name"
+     name="name"
+     value="name" />
+    <combo_box.item
+     label="Description"
+     name="description"
+     value="description" />
+    <combo_box.item
+     label="Creator"
+     name="creator"
+     value="creator" />
+    <combo_box.item
+     label="UUID"
+     name="uuid"
+     value="uuid" />
+  </combo_box>
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left_pad="2"
+   name="operator"
+   tool_tip="How to compare"
+   top_delta="0"
+   width="100">
+    <combo_box.item
+     label="contains"
+     name="contains"
+     value="contains" />
+    <combo_box.item
+     label="begins with"
+     name="begins_with"
+     value="begins_with" />
+    <combo_box.item
+     label="is"
+     name="is"
+     value="is" />
+    <combo_box.item
+     label="matches regex"
+     name="regex"
+     value="regex" />
+  </combo_box>
+  <line_editor
+   follows="left|top|right"
+   height="23"
+   layout="topleft"
+   left_pad="2"
+   name="value"
+   right="-54"
+   top_delta="0" />
+  <button
+   follows="top|right"
+   height="23"
+   label="−"
+   layout="topleft"
+   name="remove"
+   right="-28"
+   tool_tip="Remove this criterion"
+   top_delta="0"
+   width="24" />
+  <button
+   follows="top|right"
+   height="23"
+   label="+"
+   layout="topleft"
+   name="add"
+   right="-2"
+   tool_tip="Add a criterion"
+   top_delta="0"
+   width="24" />
+</panel>

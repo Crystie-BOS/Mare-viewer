@@ -230,6 +230,7 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
     passed = passed && checkAgainstFilterLinks(listener);
     passed = passed && checkAgainstCreator(listener);
     passed = passed && checkAgainstSearchVisibility(listener);
+    passed = passed && checkAgainstSearchCriteria(listener);   // <Kokua/> Finder-like search criteria
 
     passed = passed && checkAgainstFilterFavorites(listener->getUUID());
     passed = passed && checkAgainstFilterThumbnails(listener->getUUID());
@@ -858,6 +859,7 @@ bool LLInventoryFilter::isNotDefault() const
     not_default |= (mFilterOps.mFilterTypes != mDefaultFilterOps.mFilterTypes);
     not_default |= (mFilterOps.mFilterLinks != mDefaultFilterOps.mFilterLinks);
     not_default |= (mFilterSubString.size());
+    not_default |= !mSearchCriteria.empty();  // <Kokua/> Finder-like search criteria
     not_default |= (mFilterOps.mPermissions != mDefaultFilterOps.mPermissions);
     not_default |= (mFilterOps.mMinDate != mDefaultFilterOps.mMinDate);
     not_default |= (mFilterOps.mMaxDate != mDefaultFilterOps.mMaxDate);
@@ -874,6 +876,7 @@ bool LLInventoryFilter::isActive() const
         || mFilterOps.mFilterTypes != FILTERTYPE_OBJECT
         || mFilterOps.mFilterLinks != FILTERLINK_INCLUDE_LINKS
         || mFilterSubString.size()
+        || !mSearchCriteria.empty()   // <Kokua/> Finder-like search criteria
         || mFilterOps.mPermissions != PERM_NONE
         || mFilterOps.mMinDate != time_min()
         || mFilterOps.mMaxDate != time_max()
@@ -1321,6 +1324,89 @@ void LLInventoryFilter::setUseRegex(bool use_regex)
         mRegexState = KokuaRegex::STATE_OK;
         mRegexError.clear();
     }
+}
+
+// Finder-like search criteria: a new set restarts the filter. Rows without a value are left out by the caller.
+void LLInventoryFilter::setSearchCriteria(const std::vector<SearchCriterion>& criteria)
+{
+    if (criteria == mSearchCriteria)
+    {
+        return;
+    }
+    mSearchCriteria = criteria;
+    mCompiledCriteria.clear();
+    for (const SearchCriterion& criterion : criteria)
+    {
+        CompiledCriterion compiled;
+        compiled.mCriterion = criterion;
+        compiled.mUpperValue = criterion.mValue;
+        LLStringUtil::toUpper(compiled.mUpperValue);
+        if (criterion.mOperator == SearchCriterion::OP_REGEX)
+        {
+            try
+            {
+                compiled.mRegex.assign(KokuaRegex::toWide(criterion.mValue), boost::wregex::perl | boost::wregex::icase);
+            }
+            catch (const boost::regex_error&)
+            {
+                // Left empty: matches nothing
+            }
+        }
+        mCompiledCriteria.push_back(compiled);
+    }
+    setModified(FILTER_RESTART);
+}
+
+// All the criteria have to be met. The searchable strings are in upper case, so the comparisons ignore case.
+bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemInventory* listener) const
+{
+    if (mCompiledCriteria.empty() || !listener)
+    {
+        return true;
+    }
+    for (const CompiledCriterion& compiled : mCompiledCriteria)
+    {
+        std::string label;
+        switch (compiled.mCriterion.mAttribute)
+        {
+        case SearchCriterion::ATTR_DESCRIPTION: label = listener->getSearchableDescription();   break;
+        case SearchCriterion::ATTR_CREATOR:     label = listener->getSearchableCreator();       break;
+        case SearchCriterion::ATTR_UUID:        label = listener->getSearchableUUID();          break;
+        default:                                label = listener->getSearchableName();          break;
+        }
+        bool met = false;
+        switch (compiled.mCriterion.mOperator)
+        {
+        case SearchCriterion::OP_BEGINS_WITH:
+            met = label.compare(0, compiled.mUpperValue.size(), compiled.mUpperValue) == 0;
+            break;
+        case SearchCriterion::OP_IS:
+            met = label == compiled.mUpperValue;
+            break;
+        case SearchCriterion::OP_REGEX:
+            if (!compiled.mRegex.empty())
+            {
+                try
+                {
+                    met = boost::regex_search(KokuaRegex::toWide(label), compiled.mRegex,
+                                              boost::match_default | boost::match_not_dot_newline);
+                }
+                catch (const std::runtime_error&)
+                {
+                    met = false;    // too complex for this label
+                }
+            }
+            break;
+        default:
+            met = label.find(compiled.mUpperValue) != std::string::npos;
+            break;
+        }
+        if (!met)
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 // The match to highlight in the item name, with its own length: a regular expression match can be shorter or longer
@@ -2065,7 +2151,10 @@ U64 LLInventoryFilter::getFilterFavorites() const
 
 bool LLInventoryFilter::hasFilterString() const
 {
-    return mFilterSubString.size() > 0;
+    // <Kokua> search criteria show their results the way the search text does: across folders, opened
+    //return mFilterSubString.size() > 0;
+    return mFilterSubString.size() > 0 || !mSearchCriteria.empty();
+    // </Kokua>
 }
 
 std::string::size_type LLInventoryFilter::getFilterStringSize() const

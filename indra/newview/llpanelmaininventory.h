@@ -169,6 +169,14 @@ protected:
     void setFilterSubString(const std::string& string);
     void updateRegexState();    // <Kokua/> regular expression search
 
+    // <Kokua> Finder-like search criteria, in a strip under the search field
+    void toggleSearchCriteria();
+    void addCriterionRow(LLPanel* after);
+    void removeCriterionRow(LLPanel* row);
+    void layoutSearchCriteria();
+    void applySearchCriteria();
+    // </Kokua>
+
     void updateWornItemsPanel();
 
     // menu callbacks
@@ -234,6 +242,11 @@ private:
     U32 mSFOpenFolderDropFrame;    // <Kokua/> last frame a drag would drop into the open folder
 
     LLPanel* mDefaultViewPanel;
+    // <Kokua> Finder-like search criteria
+    LLPanel*                mSearchCriteriaPanel = nullptr;
+    std::vector<LLPanel*>   mCriterionRows;
+    std::vector<std::pair<LLView*, S32> > mCriteriaMovedViews;   // views under the strip, with their distance from the top
+    // </Kokua>
     LLPanel* mCombinationViewPanel;
 
     bool mSingleFolderMode;
