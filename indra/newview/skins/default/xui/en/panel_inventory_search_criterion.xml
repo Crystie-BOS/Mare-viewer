@@ -39,6 +39,14 @@
      label="Created"
      name="created"
      value="created" />
+    <combo_box.item
+     label="Permissions"
+     name="permissions"
+     value="permissions" />
+    <combo_box.item
+     label="State"
+     name="state"
+     value="state" />
   </combo_box>
   <combo_box
    follows="left|top"
@@ -225,6 +233,77 @@
      label="Link"
      name="link"
      value="link" />
+  </combo_box>
+  <!-- Permissions: include / do not include copy, modify or transfer -->
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="100"
+   name="operator_perm"
+   tool_tip="How to compare"
+   top="1"
+   visible="false"
+   width="100">
+    <combo_box.item
+     label="include"
+     name="include"
+     value="include" />
+    <combo_box.item
+     label="do not include"
+     name="is_not"
+     value="is_not" />
+  </combo_box>
+  <combo_box
+   follows="left|top|right"
+   height="23"
+   layout="topleft"
+   left="202"
+   name="perm"
+   right="-54"
+   tool_tip="Permission for you"
+   top="1"
+   visible="false">
+    <combo_box.item
+     label="Copy"
+     name="copy"
+     value="copy" />
+    <combo_box.item
+     label="Modify"
+     name="modify"
+     value="modify" />
+    <combo_box.item
+     label="Transfer"
+     name="transfer"
+     value="transfer" />
+  </combo_box>
+  <!-- State: is / is not worn, a favorite, a broken link, a system folder (is / is not from operator_kind) -->
+  <combo_box
+   follows="left|top|right"
+   height="23"
+   layout="topleft"
+   left="202"
+   name="state"
+   right="-54"
+   tool_tip="State of the item"
+   top="1"
+   visible="false">
+    <combo_box.item
+     label="Worn"
+     name="worn"
+     value="worn" />
+    <combo_box.item
+     label="Favorite"
+     name="favorite"
+     value="favorite" />
+    <combo_box.item
+     label="Broken link"
+     name="broken_link"
+     value="broken_link" />
+    <combo_box.item
+     label="System folder"
+     name="system"
+     value="system" />
   </combo_box>
   <!-- Created: within the last N hours / days / weeks / months, or before / after a day -->
   <combo_box

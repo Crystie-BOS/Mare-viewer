@@ -296,7 +296,7 @@ public:
     // Search criteria as in the Finder (attribute, operator, value), all of them met (and) along with the search text
     struct SearchCriterion
     {
-        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND, ATTR_CREATED };
+        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND, ATTR_CREATED, ATTR_PERMISSIONS, ATTR_STATE };
         enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_REGEX, OP_IS_NOT, OP_WITHIN_LAST, OP_BEFORE, OP_AFTER };
         EAttribute  mAttribute = ATTR_NAME;
         EOperator   mOperator = OP_CONTAINS;
@@ -311,6 +311,8 @@ public:
     };
     void                setSearchCriteria(const std::vector<SearchCriterion>& criteria);
     bool                hasSearchCriteria() const { return !mSearchCriteria.empty(); }
+    bool                searchCriteriaUseState() const;
+    void                refreshSearchCriteria();    // what is worn changed: filter again
     // </Kokua>
 
     void                setSingleFolderMode(bool is_single_folder) { mSingleFolderMode = is_single_folder; }
@@ -472,6 +474,8 @@ private:
     };
     bool                checkAgainstSearchCriteria(const class LLFolderViewModelItemInventory* listener) const;
     static bool         isOfKind(const class LLFolderViewModelItemInventory* listener, const std::string& kind);
+    static bool         hasPermission(const class LLFolderViewModelItemInventory* listener, const std::string& permission);
+    static bool         isInState(const class LLFolderViewModelItemInventory* listener, const std::string& state);
     std::vector<SearchCriterion>    mSearchCriteria;
     std::vector<CompiledCriterion>  mCompiledCriteria;
     // </Kokua>

@@ -247,6 +247,8 @@ private:
     LLPanel*                mSearchCriteriaPanel = nullptr;
     std::vector<LLPanel*>   mCriterionRows;
     std::vector<std::pair<LLView*, S32> > mCriteriaMovedViews;   // views under the strip, with their distance from the top
+    std::string             mCriteriaStateSignature;    // what is worn, to filter again when it changes
+    void                    checkSearchCriteriaState();
     // </Kokua>
     LLPanel* mCombinationViewPanel;
 

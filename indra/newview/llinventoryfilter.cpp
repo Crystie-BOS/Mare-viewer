@@ -1357,6 +1357,26 @@ void LLInventoryFilter::setSearchCriteria(const std::vector<SearchCriterion>& cr
     setModified(FILTER_RESTART);
 }
 
+bool LLInventoryFilter::searchCriteriaUseState() const
+{
+    for (const SearchCriterion& criterion : mSearchCriteria)
+    {
+        if (criterion.mAttribute == SearchCriterion::ATTR_STATE)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void LLInventoryFilter::refreshSearchCriteria()
+{
+    if (!mSearchCriteria.empty())
+    {
+        setModified(FILTER_RESTART);
+    }
+}
+
 // All the criteria have to be met. The searchable strings are in upper case, so the comparisons ignore case.
 bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemInventory* listener) const
 {
@@ -1389,10 +1409,16 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
             }
             continue;
         }
-        if (compiled.mCriterion.mAttribute == SearchCriterion::ATTR_KIND)
+        if (compiled.mCriterion.mAttribute == SearchCriterion::ATTR_KIND
+            || compiled.mCriterion.mAttribute == SearchCriterion::ATTR_PERMISSIONS
+            || compiled.mCriterion.mAttribute == SearchCriterion::ATTR_STATE)
         {
-            const bool of_kind = isOfKind(listener, compiled.mCriterion.mValue);
-            if (of_kind == (compiled.mCriterion.mOperator == SearchCriterion::OP_IS_NOT))
+            // is / is not (permissions: include / do not include)
+            const std::string& value = compiled.mCriterion.mValue;
+            const bool is = compiled.mCriterion.mAttribute == SearchCriterion::ATTR_KIND ? isOfKind(listener, value)
+                          : compiled.mCriterion.mAttribute == SearchCriterion::ATTR_PERMISSIONS ? hasPermission(listener, value)
+                          : isInState(listener, value);
+            if (is == (compiled.mCriterion.mOperator == SearchCriterion::OP_IS_NOT))
             {
                 return false;
             }
@@ -1473,6 +1499,42 @@ bool LLInventoryFilter::isOfKind(const LLFolderViewModelItemInventory* listener,
     if (kind == "clothing")     return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_CLOTHING;
     if (kind == "bodypart")     return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_BODYPART;
     return wearable == LLWearableType::getInstance()->typeNameToType(kind);
+}
+
+// The permissions of the Permissions criterion: copy, modify, transfer, for the agent
+//static
+bool LLInventoryFilter::hasPermission(const LLFolderViewModelItemInventory* listener, const std::string& permission)
+{
+    const PermissionMask mask = listener->getPermissionMask();
+    if (permission == "copy")       return (mask & PERM_COPY) != 0;
+    if (permission == "modify")     return (mask & PERM_MODIFY) != 0;
+    if (permission == "transfer")   return (mask & PERM_TRANSFER) != 0;
+    return false;
+}
+
+// The states of the State criterion: worn (or attached), a favorite, a link to an item that is gone, a protected
+// system folder
+//static
+bool LLInventoryFilter::isInState(const LLFolderViewModelItemInventory* listener, const std::string& state)
+{
+    const LLUUID& id = listener->getUUID();
+    if (state == "worn")        return get_is_item_worn(id);
+    if (state == "favorite")
+    {
+        const LLInventoryObject* object = gInventory.getObject(id);
+        return object && get_is_favorite(object);
+    }
+    if (state == "broken_link")
+    {
+        const LLViewerInventoryItem* item = gInventory.getItem(id);
+        return item && item->getIsBrokenLink();
+    }
+    if (state == "system")
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(id);
+        return cat && LLFolderType::lookupIsProtectedType(cat->getPreferredType(), id);
+    }
+    return false;
 }
 
 // The match to highlight in the item name, with its own length: a regular expression match can be shorter or longer

@@ -30,6 +30,7 @@
 #include "llagent.h"
 #include "llagentbenefits.h"
 #include "llagentcamera.h"
+#include "llappearancemgr.h"   // <Kokua/> Finder-like search criteria: what is worn
 #include "llavataractions.h"
 #include "llcheckboxctrl.h"
 #include "llcombobox.h"
@@ -1106,6 +1107,12 @@ void LLPanelMainInventory::addCriterionRow(LLPanel* after)
     comparison->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
     kind_comparison->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
     kind->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
+    for (const char* name : { "operator_perm", "perm", "state" })
+    {
+        LLComboBox* combo = row->getChild<LLComboBox>(name);
+        combo->selectFirstItem();
+        combo->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
+    }
     LLComboBox* date_comparison = row->getChild<LLComboBox>("operator_date");
     LLComboBox* date_unit = row->getChild<LLComboBox>("date_unit");
     date_comparison->selectFirstItem();
@@ -1123,18 +1130,25 @@ void LLPanelMainInventory::addCriterionRow(LLPanel* after)
     value->setFocus(true);
 }
 
-// Text attributes take an operator and a typed value; Kind takes is / is not and a kind from a list; Created takes
-// within last with an amount and a unit, or before / after with a day
+// Text attributes take an operator and a typed value; Kind and State take is / is not and a value from a list;
+// Permissions take include / do not include and a permission; Created takes within last with an amount and a unit,
+// or before / after with a day
 void LLPanelMainInventory::updateCriterionRow(LLPanel* row)
 {
     const std::string attribute = row->getChild<LLComboBox>("attribute")->getValue().asString();
     const bool kind = attribute == "kind";
     const bool created = attribute == "created";
+    const bool permissions = attribute == "permissions";
+    const bool state = attribute == "state";
+    const bool text = !kind && !created && !permissions && !state;
     const bool within = row->getChild<LLComboBox>("operator_date")->getValue().asString() == "within_last";
-    row->getChild<LLView>("operator")->setVisible(!kind && !created);
-    row->getChild<LLView>("value")->setVisible(!kind && !created);
-    row->getChild<LLView>("operator_kind")->setVisible(kind);
+    row->getChild<LLView>("operator")->setVisible(text);
+    row->getChild<LLView>("value")->setVisible(text);
+    row->getChild<LLView>("operator_kind")->setVisible(kind || state);
     row->getChild<LLView>("kind")->setVisible(kind);
+    row->getChild<LLView>("state")->setVisible(state);
+    row->getChild<LLView>("operator_perm")->setVisible(permissions);
+    row->getChild<LLView>("perm")->setVisible(permissions);
     row->getChild<LLView>("operator_date")->setVisible(created);
     row->getChild<LLView>("date_amount")->setVisible(created && within);
     row->getChild<LLView>("date_unit")->setVisible(created && within);
@@ -1217,6 +1231,37 @@ void LLPanelMainInventory::layoutSearchCriteria()
     }
 }
 
+// The State criterion "worn" depends on more than the items: when what is worn changes, the tabs filter again.
+// Cheap enough to check every frame while such a criterion is set.
+void LLPanelMainInventory::checkSearchCriteriaState()
+{
+    if (!mActivePanel || !mActivePanel->getFilter().searchCriteriaUseState())
+    {
+        return;
+    }
+    std::string signature;
+    if (const LLViewerInventoryCategory* cof = gInventory.getCategory(LLAppearanceMgr::instance().getCOF()))
+    {
+        signature = llformat("%d", cof->getVersion());
+    }
+    if (signature == mCriteriaStateSignature)
+    {
+        return;
+    }
+    mCriteriaStateSignature = signature;
+    for (S32 i = 0; i < mFilterTabs->getTabCount(); ++i)
+    {
+        if (LLInventoryPanel* panel = dynamic_cast<LLInventoryPanel*>(mFilterTabs->getPanelByIndex(i)))
+        {
+            panel->getFilter().refreshSearchCriteria();
+        }
+    }
+    if (mCombinationInventoryPanel)
+    {
+        mCombinationInventoryPanel->getFilter().refreshSearchCriteria();
+    }
+}
+
 // The rows with a value, to every inventory tab of this window. A row with an invalid regular expression shows
 // why and is left out.
 void LLPanelMainInventory::applySearchCriteria()
@@ -1256,12 +1301,15 @@ void LLPanelMainInventory::applySearchCriteria()
             }
             continue;
         }
-        if (attribute == "kind")
+        if (attribute == "kind" || attribute == "state" || attribute == "permissions")
         {
-            criterion.mAttribute = LLInventoryFilter::SearchCriterion::ATTR_KIND;
-            criterion.mOperator = row->getChild<LLComboBox>("operator_kind")->getValue().asString() == "is_not"
+            const bool permissions = attribute == "permissions";
+            criterion.mAttribute = permissions ? LLInventoryFilter::SearchCriterion::ATTR_PERMISSIONS
+                                 : attribute == "state" ? LLInventoryFilter::SearchCriterion::ATTR_STATE
+                                 : LLInventoryFilter::SearchCriterion::ATTR_KIND;
+            criterion.mOperator = row->getChild<LLComboBox>(permissions ? "operator_perm" : "operator_kind")->getValue().asString() == "is_not"
                                 ? LLInventoryFilter::SearchCriterion::OP_IS_NOT : LLInventoryFilter::SearchCriterion::OP_IS;
-            criterion.mValue = row->getChild<LLComboBox>("kind")->getValue().asString();
+            criterion.mValue = row->getChild<LLComboBox>(permissions ? "perm" : attribute)->getValue().asString();
             criteria.push_back(criterion);
             continue;
         }
@@ -1416,6 +1464,8 @@ void LLPanelMainInventory::setFocusOnFilterEditor()
 // virtual
 void LLPanelMainInventory::draw()
 {
+    checkSearchCriteriaState();     // <Kokua/> Finder-like search criteria
+
     static LLCachedControl<bool> s_transfer(gSavedSettings, "InventoryFilterTransfer", false);
     // <Kokua> Light up the drop strip while something is dragged over it
     if (mSFDropZone)
