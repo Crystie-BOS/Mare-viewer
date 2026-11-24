@@ -65,6 +65,7 @@
 
 #include <queue>
 #include <boost/regex.hpp> // <Kokua/> regex search in the search / replace floater
+#include "kokuaregextext.h" // <Kokua/>
 #include "llcombobox.h"
 
 //
@@ -498,78 +499,6 @@ void LLTextEditor::replaceTextAll(const std::string& search_text, const std::str
 // <Kokua> regular expression search for the search / replace floater
 namespace
 {
-    // boost::wregex works on std::wstring, which holds UTF-16 on Windows: keep where each character of the editor text starts in it
-    struct KokuaRegexText
-    {
-        std::wstring        mWide;
-        std::vector<size_t> mOffsets;   // mOffsets[i]: index in mWide of character i; the last one is mWide.size()
-
-        explicit KokuaRegexText(const LLWString& text)
-        {
-            mWide.reserve(text.size());
-            mOffsets.reserve(text.size() + 1);
-            for (llwchar wc : text)
-            {
-                mOffsets.push_back(mWide.size());
-                appendWide(mWide, wc);
-            }
-            mOffsets.push_back(mWide.size());
-        }
-
-        static void appendWide(std::wstring& wide, llwchar wc)
-        {
-            if (sizeof(wchar_t) == 2 && wc > 0xFFFF)
-            {
-                wc -= 0x10000;
-                wide.push_back((wchar_t)(0xD800 + (wc >> 10)));
-                wide.push_back((wchar_t)(0xDC00 + (wc & 0x3FF)));
-            }
-            else
-            {
-                wide.push_back((wchar_t)wc);
-            }
-        }
-
-        static std::wstring toWide(const std::string& utf8)
-        {
-            std::wstring wide;
-            for (llwchar wc : utf8str_to_wstring(utf8))
-            {
-                appendWide(wide, wc);
-            }
-            return wide;
-        }
-
-        static LLWString fromWide(const std::wstring& wide)
-        {
-            LLWString text;
-            for (size_t i = 0; i < wide.size(); ++i)
-            {
-                llwchar wc = (llwchar)wide[i];
-                if (sizeof(wchar_t) == 2 && wc >= 0xD800 && wc < 0xDC00 && i + 1 < wide.size())
-                {
-                    wc = 0x10000 + ((wc - 0xD800) << 10) + ((llwchar)wide[++i] - 0xDC00);
-                }
-                text.push_back(wc);
-            }
-            return text;
-        }
-
-        S32 length() const { return (S32)mOffsets.size() - 1; }
-
-        // Character index of a position in mWide
-        S32 charIndex(std::wstring::const_iterator it) const
-        {
-            size_t pos = it - mWide.cbegin();
-            return (S32)(std::lower_bound(mOffsets.begin(), mOffsets.end(), pos) - mOffsets.begin());
-        }
-
-        std::wstring::const_iterator at(S32 index) const
-        {
-            return mWide.cbegin() + mOffsets[llclamp(index, 0, length())];
-        }
-    };
-
     // '.' does not cross lines, like in other editors
     const boost::match_flag_type KOKUA_REGEX_FLAGS = boost::match_default | boost::match_not_dot_newline;
 
@@ -577,7 +506,7 @@ namespace
     {
         try
         {
-            regex.assign(KokuaRegexText::toWide(pattern), case_insensitive ? boost::wregex::perl | boost::wregex::icase : boost::wregex::perl);
+            regex.assign(KokuaRegex::toWide(pattern), case_insensitive ? boost::wregex::perl | boost::wregex::icase : boost::wregex::perl);
             return LLTextEditor::REGEX_OK;
         }
         catch (const boost::regex_error& e)
@@ -785,7 +714,7 @@ LLTextEditor::ERegexResult LLTextEditor::replaceTextRegex(const std::string& pat
         if (start >= 0 && kokua_match_at(text, regex, start, end, match))
         {
             // $1, $2... in the replacement are the groups of the match
-            LLWString new_text = KokuaRegexText::fromWide(match.format(KokuaRegexText::toWide(replace_text), boost::format_perl));
+            LLWString new_text = KokuaRegex::fromWide(match.format(KokuaRegex::toWide(replace_text), boost::format_perl));
             insertText(new_text);
             replaced = true;
             if (start == end && new_text.empty())
@@ -832,12 +761,12 @@ LLTextEditor::ERegexResult LLTextEditor::replaceTextAllRegex(const std::string& 
     try
     {
         KokuaRegexText text(getWText());
-        const std::wstring format = KokuaRegexText::toWide(replace_text);
+        const std::wstring format = KokuaRegex::toWide(replace_text);
         boost::wsregex_iterator it(text.mWide.cbegin(), text.mWide.cend(), regex, KOKUA_REGEX_FLAGS), end;
         for (; it != end; ++it)
         {
             S32 start = text.charIndex((*it)[0].first);
-            replacements.push_back({ start, text.charIndex((*it)[0].second) - start, KokuaRegexText::fromWide(it->format(format, boost::format_perl)) });
+            replacements.push_back({ start, text.charIndex((*it)[0].second) - start, KokuaRegex::fromWide(it->format(format, boost::format_perl)) });
         }
     }
     catch (const std::runtime_error& e)

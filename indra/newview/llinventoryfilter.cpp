@@ -28,6 +28,8 @@
 
 #include "llinventoryfilter.h"
 
+#include "kokuaregextext.h"   // <Kokua/> regular expression search
+
 // viewer includes
 #include "llagent.h"
 #include "llfolderviewmodel.h"
@@ -70,45 +72,6 @@ LLInventoryFilter::FilterOps::FilterOps(const Params& p)
     mSearchVisibility(p.search_visibility)
 {
 }
-
-// <Kokua> regular expression search
-namespace
-{
-    // boost::wregex works on std::wstring, which holds UTF-16 on Windows
-    std::wstring kokua_to_wide(const std::string& utf8)
-    {
-        std::wstring wide;
-        for (llwchar wc : utf8str_to_wstring(utf8))
-        {
-            if (sizeof(wchar_t) == 2 && wc > 0xFFFF)
-            {
-                wc -= 0x10000;
-                wide.push_back((wchar_t)(0xD800 + (wc >> 10)));
-                wide.push_back((wchar_t)(0xDC00 + (wc & 0x3FF)));
-            }
-            else
-            {
-                wide.push_back((wchar_t)wc);
-            }
-        }
-        return wide;
-    }
-
-    // Characters between two positions of a kokua_to_wide() string, for highlighting the match in the item label
-    std::string::size_type kokua_char_count(std::wstring::const_iterator from, std::wstring::const_iterator to)
-    {
-        std::string::size_type count = 0;
-        for (; from != to; ++from)
-        {
-            if (sizeof(wchar_t) != 2 || *from < 0xDC00 || *from > 0xDFFF)
-            {
-                ++count;
-            }
-        }
-        return count;
-    }
-}
-// </Kokua>
 
 ///----------------------------------------------------------------------------
 /// Class LLInventoryFilter
@@ -1206,7 +1169,7 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
         {
             if (!pattern.empty())
             {
-                regex.assign(kokua_to_wide(pattern), boost::wregex::perl | boost::wregex::icase);
+                regex.assign(KokuaRegex::toWide(pattern), boost::wregex::perl | boost::wregex::icase);
             }
         }
         catch (const boost::regex_error& e)
@@ -1399,7 +1362,7 @@ bool LLInventoryFilter::regexSearch(const std::string& label, std::string::size_
     {
         return false;
     }
-    const std::wstring wide = kokua_to_wide(label);
+    const std::wstring wide = KokuaRegex::toWide(label);
     boost::wsmatch match;
     try
     {
@@ -1419,11 +1382,11 @@ bool LLInventoryFilter::regexSearch(const std::string& label, std::string::size_
     }
     if (offset)
     {
-        *offset = kokua_char_count(wide.cbegin(), match[0].first);
+        *offset = KokuaRegex::charCount(wide.cbegin(), match[0].first);
     }
     if (length)
     {
-        *length = kokua_char_count(match[0].first, match[0].second);
+        *length = KokuaRegex::charCount(match[0].first, match[0].second);
     }
     return true;
 }

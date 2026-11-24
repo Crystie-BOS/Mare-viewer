@@ -141,6 +141,7 @@ set(llui_HEADER_FILES
     llcontainerview.h
     llctrlselectioninterface.h
     lldraghandle.h
+    kokuaregextext.h
     lldockablefloater.h
     lldockcontrol.h
     lleditmenuhandler.h
