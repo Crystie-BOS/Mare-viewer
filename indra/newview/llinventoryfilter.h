@@ -296,8 +296,8 @@ public:
     // Search criteria as in the Finder (attribute, operator, value), all of them met (and) along with the search text
     struct SearchCriterion
     {
-        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID };
-        enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_REGEX };
+        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND };
+        enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_REGEX, OP_IS_NOT };
         EAttribute  mAttribute = ATTR_NAME;
         EOperator   mOperator = OP_CONTAINS;
         std::string mValue;
@@ -468,6 +468,7 @@ private:
         boost::wregex   mRegex;
     };
     bool                checkAgainstSearchCriteria(const class LLFolderViewModelItemInventory* listener) const;
+    static bool         isOfKind(const class LLFolderViewModelItemInventory* listener, const std::string& kind);
     std::vector<SearchCriterion>    mSearchCriteria;
     std::vector<CompiledCriterion>  mCompiledCriteria;
     // </Kokua>

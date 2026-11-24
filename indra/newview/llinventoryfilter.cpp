@@ -1366,6 +1366,15 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
     }
     for (const CompiledCriterion& compiled : mCompiledCriteria)
     {
+        if (compiled.mCriterion.mAttribute == SearchCriterion::ATTR_KIND)
+        {
+            const bool of_kind = isOfKind(listener, compiled.mCriterion.mValue);
+            if (of_kind == (compiled.mCriterion.mOperator == SearchCriterion::OP_IS_NOT))
+            {
+                return false;
+            }
+            continue;
+        }
         std::string label;
         switch (compiled.mCriterion.mAttribute)
         {
@@ -1407,6 +1416,40 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
         }
     }
     return true;
+}
+
+// The kinds of the Kind criterion (the values of panel_inventory_search_criterion.xml): inventory types, a few of
+// them together (objects and attachments, textures and snapshots), clothing and body parts, each wearable type by
+// its name (shirt, shape...), and links of any type
+//static
+bool LLInventoryFilter::isOfKind(const LLFolderViewModelItemInventory* listener, const std::string& kind)
+{
+    const LLInventoryType::EType type = listener->getInventoryType();
+    if (kind == "link")
+    {
+        const LLInventoryObject* object = gInventory.getObject(listener->getUUID());
+        return object && object->getIsLinkType();
+    }
+    if (kind == "folder")       return type == LLInventoryType::IT_CATEGORY;
+    if (kind == "object")       return type == LLInventoryType::IT_OBJECT || type == LLInventoryType::IT_ATTACHMENT;
+    if (kind == "texture")      return type == LLInventoryType::IT_TEXTURE || type == LLInventoryType::IT_SNAPSHOT;
+    if (kind == "notecard")     return type == LLInventoryType::IT_NOTECARD;
+    if (kind == "script")       return type == LLInventoryType::IT_LSL;
+    if (kind == "animation")    return type == LLInventoryType::IT_ANIMATION;
+    if (kind == "sound")        return type == LLInventoryType::IT_SOUND;
+    if (kind == "gesture")      return type == LLInventoryType::IT_GESTURE;
+    if (kind == "landmark")     return type == LLInventoryType::IT_LANDMARK;
+    if (kind == "callingcard")  return type == LLInventoryType::IT_CALLINGCARD;
+    if (kind == "settings")     return type == LLInventoryType::IT_SETTINGS;
+    if (kind == "material")     return type == LLInventoryType::IT_MATERIAL;
+    if (type != LLInventoryType::IT_WEARABLE)
+    {
+        return false;
+    }
+    const LLWearableType::EType wearable = listener->getWearableType();
+    if (kind == "clothing")     return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_CLOTHING;
+    if (kind == "bodypart")     return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_BODYPART;
+    return wearable == LLWearableType::getInstance()->typeNameToType(kind);
 }
 
 // The match to highlight in the item name, with its own length: a regular expression match can be shorter or longer

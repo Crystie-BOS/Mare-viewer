@@ -173,6 +173,7 @@ protected:
     void toggleSearchCriteria();
     void addCriterionRow(LLPanel* after);
     void removeCriterionRow(LLPanel* row);
+    void updateCriterionRow(LLPanel* row);
     void layoutSearchCriteria();
     void applySearchCriteria();
     // </Kokua>

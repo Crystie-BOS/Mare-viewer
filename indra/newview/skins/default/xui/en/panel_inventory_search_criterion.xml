@@ -31,6 +31,10 @@
      label="UUID"
      name="uuid"
      value="uuid" />
+    <combo_box.item
+     label="Kind"
+     name="kind"
+     value="kind" />
   </combo_box>
   <combo_box
    follows="left|top"
@@ -58,14 +62,174 @@
      name="regex"
      value="regex" />
   </combo_box>
+  <!-- Kind: is / is not, and a list of kinds in place of the value -->
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="100"
+   name="operator_kind"
+   tool_tip="How to compare"
+   top="1"
+   visible="false"
+   width="100">
+    <combo_box.item
+     label="is"
+     name="is"
+     value="is" />
+    <combo_box.item
+     label="is not"
+     name="is_not"
+     value="is_not" />
+  </combo_box>
+  <combo_box
+   follows="left|top|right"
+   height="23"
+   layout="topleft"
+   left="202"
+   max_chars="40"
+   name="kind"
+   right="-54"
+   tool_tip="Kind of item"
+   top="1"
+   visible="false">
+    <combo_box.item
+     label="Folder"
+     name="folder"
+     value="folder" />
+    <combo_box.item
+     label="Object"
+     name="object"
+     value="object" />
+    <combo_box.item
+     label="Texture"
+     name="texture"
+     value="texture" />
+    <combo_box.item
+     label="Clothing (any)"
+     name="clothing"
+     value="clothing" />
+    <combo_box.item
+     label="Body part (any)"
+     name="bodypart"
+     value="bodypart" />
+    <combo_box.item
+     label="Shirt"
+     name="shirt"
+     value="shirt" />
+    <combo_box.item
+     label="Pants"
+     name="pants"
+     value="pants" />
+    <combo_box.item
+     label="Skirt"
+     name="skirt"
+     value="skirt" />
+    <combo_box.item
+     label="Jacket"
+     name="jacket"
+     value="jacket" />
+    <combo_box.item
+     label="Shoes"
+     name="shoes"
+     value="shoes" />
+    <combo_box.item
+     label="Socks"
+     name="socks"
+     value="socks" />
+    <combo_box.item
+     label="Gloves"
+     name="gloves"
+     value="gloves" />
+    <combo_box.item
+     label="Undershirt"
+     name="undershirt"
+     value="undershirt" />
+    <combo_box.item
+     label="Underpants"
+     name="underpants"
+     value="underpants" />
+    <combo_box.item
+     label="Alpha"
+     name="alpha"
+     value="alpha" />
+    <combo_box.item
+     label="Tattoo"
+     name="tattoo"
+     value="tattoo" />
+    <combo_box.item
+     label="Universal"
+     name="universal"
+     value="universal" />
+    <combo_box.item
+     label="Physics"
+     name="physics"
+     value="physics" />
+    <combo_box.item
+     label="Shape"
+     name="shape"
+     value="shape" />
+    <combo_box.item
+     label="Skin"
+     name="skin"
+     value="skin" />
+    <combo_box.item
+     label="Hair"
+     name="hair"
+     value="hair" />
+    <combo_box.item
+     label="Eyes"
+     name="eyes"
+     value="eyes" />
+    <combo_box.item
+     label="Notecard"
+     name="notecard"
+     value="notecard" />
+    <combo_box.item
+     label="Script"
+     name="script"
+     value="script" />
+    <combo_box.item
+     label="Animation"
+     name="animation"
+     value="animation" />
+    <combo_box.item
+     label="Sound"
+     name="sound"
+     value="sound" />
+    <combo_box.item
+     label="Gesture"
+     name="gesture"
+     value="gesture" />
+    <combo_box.item
+     label="Landmark"
+     name="landmark"
+     value="landmark" />
+    <combo_box.item
+     label="Calling card"
+     name="callingcard"
+     value="callingcard" />
+    <combo_box.item
+     label="Settings"
+     name="settings"
+     value="settings" />
+    <combo_box.item
+     label="Material"
+     name="material"
+     value="material" />
+    <combo_box.item
+     label="Link"
+     name="link"
+     value="link" />
+  </combo_box>
   <line_editor
    follows="left|top|right"
    height="23"
    layout="topleft"
-   left_pad="2"
+   left="202"
    name="value"
    right="-54"
-   top_delta="0" />
+   top="1" />
   <button
    follows="top|right"
    height="23"

@@ -1096,10 +1096,16 @@ void LLPanelMainInventory::addCriterionRow(LLPanel* after)
 
     LLComboBox* attribute = row->getChild<LLComboBox>("attribute");
     LLComboBox* comparison = row->getChild<LLComboBox>("operator");
+    LLComboBox* kind_comparison = row->getChild<LLComboBox>("operator_kind");
+    LLComboBox* kind = row->getChild<LLComboBox>("kind");
     attribute->selectFirstItem();
     comparison->selectFirstItem();
-    attribute->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
+    kind_comparison->selectFirstItem();
+    kind->selectFirstItem();
+    attribute->setCommitCallback([this, row](LLUICtrl*, const LLSD&) { updateCriterionRow(row); applySearchCriteria(); });
     comparison->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
+    kind_comparison->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
+    kind->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
     LLLineEditor* value = row->getChild<LLLineEditor>("value");
     value->setKeystrokeCallback([this](LLLineEditor*, void*) { applySearchCriteria(); }, nullptr);
     row->getChild<LLButton>("add")->setCommitCallback([this, row](LLUICtrl*, const LLSD&) { addCriterionRow(row); });
@@ -1107,6 +1113,16 @@ void LLPanelMainInventory::addCriterionRow(LLPanel* after)
 
     layoutSearchCriteria();
     value->setFocus(true);
+}
+
+// Text attributes take an operator and a typed value; Kind takes is / is not and a kind from a list
+void LLPanelMainInventory::updateCriterionRow(LLPanel* row)
+{
+    const bool kind = row->getChild<LLComboBox>("attribute")->getValue().asString() == "kind";
+    row->getChild<LLView>("operator")->setVisible(!kind);
+    row->getChild<LLView>("value")->setVisible(!kind);
+    row->getChild<LLView>("operator_kind")->setVisible(kind);
+    row->getChild<LLView>("kind")->setVisible(kind);
 }
 
 void LLPanelMainInventory::removeCriterionRow(LLPanel* row)
@@ -1165,6 +1181,15 @@ void LLPanelMainInventory::applySearchCriteria()
     {
         LLInventoryFilter::SearchCriterion criterion;
         const std::string attribute = row->getChild<LLComboBox>("attribute")->getValue().asString();
+        if (attribute == "kind")
+        {
+            criterion.mAttribute = LLInventoryFilter::SearchCriterion::ATTR_KIND;
+            criterion.mOperator = row->getChild<LLComboBox>("operator_kind")->getValue().asString() == "is_not"
+                                ? LLInventoryFilter::SearchCriterion::OP_IS_NOT : LLInventoryFilter::SearchCriterion::OP_IS;
+            criterion.mValue = row->getChild<LLComboBox>("kind")->getValue().asString();
+            criteria.push_back(criterion);
+            continue;
+        }
         criterion.mAttribute = attribute == "description" ? LLInventoryFilter::SearchCriterion::ATTR_DESCRIPTION
                              : attribute == "creator" ? LLInventoryFilter::SearchCriterion::ATTR_CREATOR
                              : attribute == "uuid" ? LLInventoryFilter::SearchCriterion::ATTR_UUID
