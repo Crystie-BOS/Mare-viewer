@@ -296,14 +296,17 @@ public:
     // Search criteria as in the Finder (attribute, operator, value), all of them met (and) along with the search text
     struct SearchCriterion
     {
-        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND };
-        enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_REGEX, OP_IS_NOT };
+        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND, ATTR_CREATED };
+        enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_REGEX, OP_IS_NOT, OP_WITHIN_LAST, OP_BEFORE, OP_AFTER };
         EAttribute  mAttribute = ATTR_NAME;
         EOperator   mOperator = OP_CONTAINS;
         std::string mValue;
+        S64         mSeconds = 0;   // ATTR_CREATED: how far back OP_WITHIN_LAST goes
+        time_t      mTime = 0;      // ATTR_CREATED: the start of the day of OP_BEFORE, the end of the day of OP_AFTER
         bool operator==(const SearchCriterion& other) const
         {
-            return mAttribute == other.mAttribute && mOperator == other.mOperator && mValue == other.mValue;
+            return mAttribute == other.mAttribute && mOperator == other.mOperator && mValue == other.mValue
+                && mSeconds == other.mSeconds && mTime == other.mTime;
         }
     };
     void                setSearchCriteria(const std::vector<SearchCriterion>& criteria);

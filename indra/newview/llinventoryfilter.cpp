@@ -1366,6 +1366,29 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
     }
     for (const CompiledCriterion& compiled : mCompiledCriteria)
     {
+        if (compiled.mCriterion.mAttribute == SearchCriterion::ATTR_CREATED)
+        {
+            // Folders have no creation date: they show what they hold, as with the search text
+            const time_t created = listener->getCreationDate();
+            bool met = false;
+            switch (compiled.mCriterion.mOperator)
+            {
+            case SearchCriterion::OP_WITHIN_LAST:
+                met = created >= time_corrected() - compiled.mCriterion.mSeconds;
+                break;
+            case SearchCriterion::OP_BEFORE:
+                met = created < compiled.mCriterion.mTime;
+                break;
+            default:
+                met = created >= compiled.mCriterion.mTime;
+                break;
+            }
+            if (!met)
+            {
+                return false;
+            }
+            continue;
+        }
         if (compiled.mCriterion.mAttribute == SearchCriterion::ATTR_KIND)
         {
             const bool of_kind = isOfKind(listener, compiled.mCriterion.mValue);

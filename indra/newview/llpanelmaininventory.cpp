@@ -1106,6 +1106,14 @@ void LLPanelMainInventory::addCriterionRow(LLPanel* after)
     comparison->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
     kind_comparison->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
     kind->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
+    LLComboBox* date_comparison = row->getChild<LLComboBox>("operator_date");
+    LLComboBox* date_unit = row->getChild<LLComboBox>("date_unit");
+    date_comparison->selectFirstItem();
+    date_unit->setValue(LLSD("86400"));     // days
+    date_comparison->setCommitCallback([this, row](LLUICtrl*, const LLSD&) { updateCriterionRow(row); applySearchCriteria(); });
+    date_unit->setCommitCallback([this](LLUICtrl*, const LLSD&) { applySearchCriteria(); });
+    row->getChild<LLLineEditor>("date_amount")->setKeystrokeCallback([this](LLLineEditor*, void*) { applySearchCriteria(); }, nullptr);
+    row->getChild<LLLineEditor>("date_value")->setKeystrokeCallback([this](LLLineEditor*, void*) { applySearchCriteria(); }, nullptr);
     LLLineEditor* value = row->getChild<LLLineEditor>("value");
     value->setKeystrokeCallback([this](LLLineEditor*, void*) { applySearchCriteria(); }, nullptr);
     row->getChild<LLButton>("add")->setCommitCallback([this, row](LLUICtrl*, const LLSD&) { addCriterionRow(row); });
@@ -1115,14 +1123,51 @@ void LLPanelMainInventory::addCriterionRow(LLPanel* after)
     value->setFocus(true);
 }
 
-// Text attributes take an operator and a typed value; Kind takes is / is not and a kind from a list
+// Text attributes take an operator and a typed value; Kind takes is / is not and a kind from a list; Created takes
+// within last with an amount and a unit, or before / after with a day
 void LLPanelMainInventory::updateCriterionRow(LLPanel* row)
 {
-    const bool kind = row->getChild<LLComboBox>("attribute")->getValue().asString() == "kind";
-    row->getChild<LLView>("operator")->setVisible(!kind);
-    row->getChild<LLView>("value")->setVisible(!kind);
+    const std::string attribute = row->getChild<LLComboBox>("attribute")->getValue().asString();
+    const bool kind = attribute == "kind";
+    const bool created = attribute == "created";
+    const bool within = row->getChild<LLComboBox>("operator_date")->getValue().asString() == "within_last";
+    row->getChild<LLView>("operator")->setVisible(!kind && !created);
+    row->getChild<LLView>("value")->setVisible(!kind && !created);
     row->getChild<LLView>("operator_kind")->setVisible(kind);
     row->getChild<LLView>("kind")->setVisible(kind);
+    row->getChild<LLView>("operator_date")->setVisible(created);
+    row->getChild<LLView>("date_amount")->setVisible(created && within);
+    row->getChild<LLView>("date_unit")->setVisible(created && within);
+    row->getChild<LLView>("date_value")->setVisible(created && !within);
+}
+
+namespace
+{
+    // The start of a day typed as YYYY-MM-DD, in local time like the dates the inventory shows; days_after moves it
+    // (1: the start of the next day). False for anything that is not a real day.
+    bool kokua_start_of_day(const std::string& text, S32 days_after, time_t& start)
+    {
+        int year = 0, month = 0, day = 0;
+        char extra = 0;
+        if (sscanf(text.c_str(), "%d-%d-%d%c", &year, &month, &day, &extra) != 3
+            || year < 2003 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31)
+        {
+            return false;
+        }
+        struct tm date = {};
+        date.tm_year = year - 1900;
+        date.tm_mon = month - 1;
+        date.tm_mday = day;
+        date.tm_isdst = -1;
+        struct tm check = date;
+        if (mktime(&check) == (time_t)-1 || check.tm_mday != day)
+        {
+            return false;   // February 30 and the like
+        }
+        date.tm_mday += days_after;
+        start = mktime(&date);
+        return start != (time_t)-1;
+    }
 }
 
 void LLPanelMainInventory::removeCriterionRow(LLPanel* row)
@@ -1181,6 +1226,36 @@ void LLPanelMainInventory::applySearchCriteria()
     {
         LLInventoryFilter::SearchCriterion criterion;
         const std::string attribute = row->getChild<LLComboBox>("attribute")->getValue().asString();
+        if (attribute == "created")
+        {
+            criterion.mAttribute = LLInventoryFilter::SearchCriterion::ATTR_CREATED;
+            const std::string comparison = row->getChild<LLComboBox>("operator_date")->getValue().asString();
+            bool valid = false;
+            if (comparison == "within_last")
+            {
+                criterion.mOperator = LLInventoryFilter::SearchCriterion::OP_WITHIN_LAST;
+                LLLineEditor* amount = row->getChild<LLLineEditor>("date_amount");
+                S32 count = 0;
+                valid = LLStringUtil::convertToS32(amount->getText(), count) && count > 0;
+                criterion.mSeconds = (S64)count * row->getChild<LLComboBox>("date_unit")->getValue().asInteger();
+                criterion.mValue = amount->getText();
+                amount->setFgColor(LLUIColorTable::instance().getColor(valid || amount->getText().empty() ? "TextFgColor" : "KokuaRegexErrorColor"));
+            }
+            else
+            {
+                const bool after = comparison == "after";
+                criterion.mOperator = after ? LLInventoryFilter::SearchCriterion::OP_AFTER : LLInventoryFilter::SearchCriterion::OP_BEFORE;
+                LLLineEditor* day = row->getChild<LLLineEditor>("date_value");
+                criterion.mValue = day->getText();
+                valid = kokua_start_of_day(criterion.mValue, after ? 1 : 0, criterion.mTime);
+                day->setFgColor(LLUIColorTable::instance().getColor(valid || day->getText().empty() ? "TextFgColor" : "KokuaRegexErrorColor"));
+            }
+            if (valid)
+            {
+                criteria.push_back(criterion);
+            }
+            continue;
+        }
         if (attribute == "kind")
         {
             criterion.mAttribute = LLInventoryFilter::SearchCriterion::ATTR_KIND;

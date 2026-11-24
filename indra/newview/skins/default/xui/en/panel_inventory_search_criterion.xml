@@ -35,6 +35,10 @@
      label="Kind"
      name="kind"
      value="kind" />
+    <combo_box.item
+     label="Created"
+     name="created"
+     value="created" />
   </combo_box>
   <combo_box
    follows="left|top"
@@ -222,6 +226,82 @@
      name="link"
      value="link" />
   </combo_box>
+  <!-- Created: within the last N hours / days / weeks / months, or before / after a day -->
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="100"
+   name="operator_date"
+   tool_tip="How to compare"
+   top="1"
+   visible="false"
+   width="100">
+    <combo_box.item
+     label="within last"
+     name="within_last"
+     value="within_last" />
+    <combo_box.item
+     label="before"
+     name="before"
+     value="before" />
+    <combo_box.item
+     label="after"
+     name="after"
+     value="after" />
+  </combo_box>
+  <line_editor
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="202"
+   max_length_bytes="5"
+   name="date_amount"
+   tool_tip="How many"
+   top="1"
+   visible="false"
+   width="44">
+    7
+  </line_editor>
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="248"
+   name="date_unit"
+   tool_tip="Of what"
+   top="1"
+   visible="false"
+   width="80">
+    <combo_box.item
+     label="hours"
+     name="hours"
+     value="3600" />
+    <combo_box.item
+     label="days"
+     name="days"
+     value="86400" />
+    <combo_box.item
+     label="weeks"
+     name="weeks"
+     value="604800" />
+    <combo_box.item
+     label="months"
+     name="months"
+     value="2592000" />
+  </combo_box>
+  <line_editor
+   follows="left|top|right"
+   height="23"
+   label="YYYY-MM-DD"
+   layout="topleft"
+   left="202"
+   max_length_bytes="10"
+   name="date_value"
+   right="-54"
+   tool_tip="A day, as YYYY-MM-DD"
+   top="1"
+   visible="false" />
   <line_editor
    follows="left|top|right"
    height="23"
