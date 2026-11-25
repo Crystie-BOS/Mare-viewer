@@ -108,8 +108,15 @@ LLUUID nested_parent_id(LLUUID cur_uuid, S32 depth);
 S32 compute_stock_count(LLUUID cat_uuid, bool force_count = false);
 
 void change_item_parent(const LLUUID& item_id, const LLUUID& new_parent_id);
-void move_items_to_new_subfolder(const uuid_vec_t& selected_uuids, const std::string& folder_name);
-void move_items_to_folder(const LLUUID& new_cat_uuid, const uuid_vec_t& selected_uuids);
+// <Kokua> the new folder is selected in the inventory window the command came from
+//void move_items_to_new_subfolder(const uuid_vec_t& selected_uuids, const std::string& folder_name);
+//void move_items_to_folder(const LLUUID& new_cat_uuid, const uuid_vec_t& selected_uuids);
+class LLPanel;
+void move_items_to_new_subfolder(const uuid_vec_t& selected_uuids, const std::string& folder_name,
+                                 LLHandle<LLPanel> source_panel = LLHandle<LLPanel>());
+void move_items_to_folder(const LLUUID& new_cat_uuid, const uuid_vec_t& selected_uuids,
+                          LLHandle<LLPanel> source_panel = LLHandle<LLPanel>());
+// </Kokua>
 bool is_only_cats_selected(const uuid_vec_t& selected_uuids);
 bool is_only_items_selected(const uuid_vec_t& selected_uuids);
 std::string get_category_path(LLUUID cat_id);

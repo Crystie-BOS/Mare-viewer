@@ -2199,6 +2199,26 @@ LLInventoryPanel* LLInventoryPanel::getActiveInventoryPanel(bool auto_open)
 }
 
 //static
+// <Kokua> the Recent tab is active and the item passes its filter: no need to switch to My Inventory
+static bool stays_on_recent_tab(LLSidepanelInventory* sidepanel_inventory, const LLUUID& obj_id)
+{
+    if (!sidepanel_inventory->isMainInventoryPanelActive())
+    {
+        return false;
+    }
+    LLPanelMainInventory* main_inventory = sidepanel_inventory->getMainInventoryPanel();
+    if (!main_inventory || !main_inventory->isRecentItemsPanelSelected())
+    {
+        return false;
+    }
+    // The Recent tab filters by date, and LLInventoryFilter::check(const LLInventoryItem*) refuses every
+    // date filter, so ask the tab's own view of the item, as when the tab decides to show it
+    LLInventoryPanel* recent_panel = main_inventory->getActivePanel();
+    LLFolderViewItem* view_item = recent_panel ? recent_panel->getItemByID(obj_id) : nullptr;
+    return view_item && view_item->getViewModelItem() && recent_panel->getFilter().check(view_item->getViewModelItem());
+}
+// </Kokua>
+
 void LLInventoryPanel::openInventoryPanelAndSetSelection(bool auto_open, const LLUUID& obj_id,
     bool use_main_panel, bool take_keyboard_focus, bool reset_filter)
 {
@@ -2208,7 +2228,10 @@ void LLInventoryPanel::openInventoryPanelAndSetSelection(bool auto_open, const L
     LLUUID cat_id = gInventory.findCategoryUUIDForType(LLFolderType::FT_INBOX);
     bool show_inbox = gSavedSettings.getBOOL("FSShowInboxFolder"); // <FS:Ansariel> Optional hiding of Received Items folder aka Inbox
     bool in_inbox = gInventory.isObjectDescendentOf(obj_id, cat_id);
-    if (!in_inbox && use_main_panel)
+    // <Kokua> stay on the Recent tab when the item shows there
+    //if (!in_inbox && use_main_panel)
+    if (!in_inbox && use_main_panel && !stays_on_recent_tab(sidepanel_inventory, obj_id))
+    // </Kokua>
     {
         sidepanel_inventory->selectAllItemsPanel();
     }
