@@ -35,6 +35,7 @@
 #include <vector>
 //  End Multi-substring inventory search
 #include <boost/regex.hpp>  // <Kokua> regular expression search
+#include "kokuaregexstate.h"
 
 class LLFolderViewItem;
 class LLFolderViewFolder;
@@ -287,10 +288,9 @@ public:
     bool                hasFilterString() const;
 
     // <Kokua> regular expression search, used by the main inventory and the received items panel
-    enum ERegexState { REGEX_OK, REGEX_INVALID, REGEX_TOO_COMPLEX };
     void                setUseRegex(bool use_regex);    // call setFilterSubString() after it
     bool                getUseRegex() const { return mUseRegex; }
-    ERegexState         getRegexState() const { return mRegexState; }
+    KokuaRegex::EState  getRegexState() const { return mRegexState; }
     const std::string&  getRegexError() const { return mRegexError; }
     // </Kokua>
 
@@ -437,7 +437,7 @@ private:
     bool                    mRegexModeChanged = false;
     std::string             mRegexPattern;
     boost::wregex           mRegex;
-    mutable ERegexState     mRegexState = REGEX_OK;
+    mutable KokuaRegex::EState mRegexState = KokuaRegex::STATE_OK;
     std::string             mRegexError;
     const LLFolderViewModelItem*    mRegexCheckedItem = nullptr;   // the last item check() searched by name
     std::string::size_type          mRegexCheckedOffset = std::string::npos;

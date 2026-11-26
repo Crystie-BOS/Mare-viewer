@@ -30,6 +30,7 @@
 #include "llsingleton.h"
 #include <boost/regex.hpp> // <Kokua/> keywords as regular expressions
 #include <set>
+#include "kokuaregexstate.h"    // <Kokua/>
 
 class LLChat;
 
@@ -44,14 +45,9 @@ public:
     void static notify(const LLChat& chat); // <FS:PP> FIRE-10178: Keyword Alerts in group IM do not work unless the group is in the foreground
 
     // <Kokua> keywords as regular expressions (KokuaKeywordRegex)
-    enum ECheckResult
-    {
-        CHECK_OK,
-        CHECK_INVALID,      // a keyword is not a valid regular expression
-        CHECK_TOO_COMPLEX   // boost gave up on a keyword while checking a message, and it was turned off
-    };
-    // Checks the keywords as they are being typed; error names the keyword and the problem
-    static ECheckResult checkRegexKeywords(const std::string& keywords, std::string& error);
+    // Checks the keywords as they are being typed; error names the keyword and the problem.
+    // STATE_TOO_COMPLEX: boost gave up on a keyword while checking a message, and it was turned off
+    static KokuaRegex::EState checkRegexKeywords(const std::string& keywords, std::string& error);
     // Splits at the commas that are not escaped (\,) nor inside [] or {}, so a{2,3} stays whole
     static std::vector<std::string> splitRegexKeywords(const std::string& keywords);
     // </Kokua>

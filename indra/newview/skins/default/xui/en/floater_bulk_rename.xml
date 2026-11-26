@@ -2,8 +2,12 @@
 <floater
  legacy_header_height="18"
  can_tear_off="false"
- height="325"
+ height="379"
  layout="topleft"
+ can_resize="true"
+ save_rect="true"
+ min_height="325"
+ min_width="450"
  name="floaterbulkrename"
  title="RENAME CONTENT"
  width="450">
@@ -27,6 +31,28 @@
      name="done_text">
         Finished renaming requests
     </floater.string>
+    <!-- <Kokua> regular expression checks, as in the script / notecard search -->
+    <floater.string
+     name="regex_too_complex">
+        This search term is too complex for some names, which were skipped; try a simpler pattern
+    </floater.string>
+    <floater.string
+     name="search_empty">
+        Enter a search term: an empty one would match every name
+    </floater.string>
+    <floater.string
+     name="too_complex_text">
+        Skipped [NAME] (search term too complex)
+    </floater.string>
+    <floater.string
+     name="too_complex_one">
+        1 item was skipped: the search term is too complex for it
+    </floater.string>
+    <floater.string
+     name="too_complex_many">
+        [COUNT] items were skipped: the search term is too complex for them
+    </floater.string>
+    <!-- </Kokua> -->
 
     <check_box
      control_name="BulkChangeIncludeAnimations"
@@ -302,14 +328,14 @@
     <scroll_list
      enabled="true"
      follows="all"
-     height="42"
+     height="96"
      layout="topleft"
      left="10"
      name="queue output"
      top_pad="1"
      width="425" />
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="OK"
      layout="topleft"
@@ -321,7 +347,7 @@
        function="BulkRename.Ok"/>
     </button>
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="Apply"
      layout="topleft"
@@ -332,7 +358,7 @@
        function="BulkRename.Apply"/>
     </button>
     <button
-     follows="left|top"
+     follows="left|bottom"
      height="23"
      label="Cancel"
      layout="topleft"
