@@ -114,11 +114,11 @@ std::vector<std::string> FSKeywords::splitRegexKeywords(const std::string& keywo
 }
 
 // static
-FSKeywords::ECheckResult FSKeywords::checkRegexKeywords(const std::string& keywords, std::string& error)
+KokuaRegex::EState FSKeywords::checkRegexKeywords(const std::string& keywords, std::string& error)
 {
     bool case_sensitive = gSavedPerAccountSettings.getBOOL("FSKeywordCaseSensitive");
     bool match_whole_words = gSavedPerAccountSettings.getBOOL("FSKeywordMatchWholeWords");
-    ECheckResult result = CHECK_OK;
+    KokuaRegex::EState result = KokuaRegex::STATE_OK;
     for (const std::string& pattern : splitRegexKeywords(keywords))
     {
         try
@@ -128,12 +128,12 @@ FSKeywords::ECheckResult FSKeywords::checkRegexKeywords(const std::string& keywo
         catch (const boost::regex_error& e)
         {
             error = pattern + ": " + e.what();
-            return CHECK_INVALID;
+            return KokuaRegex::STATE_INVALID;
         }
-        if (result == CHECK_OK && instanceExists() && getInstance()->mTooComplex.count(pattern))
+        if (result == KokuaRegex::STATE_OK && instanceExists() && getInstance()->mTooComplex.count(pattern))
         {
             error = pattern;
-            result = CHECK_TOO_COMPLEX;
+            result = KokuaRegex::STATE_TOO_COMPLEX;
         }
     }
     return result;
