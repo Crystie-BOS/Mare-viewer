@@ -803,6 +803,7 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
                     position,
                     false,
                     keyword_alert_performed,
+                    false,
                     timestamp);
 
             if (!gIMMgr->isDNDMessageSend(session_id))
@@ -1541,6 +1542,8 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
                 parent_estate_id,
                 region_id,
                     position,
+                    false,      // is_announcement
+                    false,      // keyword_alert_performed
                     false,      // is_region_msg
                     timestamp);
         }
@@ -1585,8 +1588,9 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
                 parent_estate_id,
                 region_id,
                 position,
-                    false,
+                    false, // is_annnouncement
                     keyword_alert_performed,
+                    false, // is_region_message
                     timestamp);
         }
         break;
