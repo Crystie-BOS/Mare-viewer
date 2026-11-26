@@ -192,7 +192,7 @@
     <key>KokuaMenuCheckMarks</key>
     <map>
       <key>Comment</key>
-      <string>Menus, right-click menus and pie menus show a check mark on the commands that turn something on or off (fly, sit, AO, the windows they open and close). Off, those commands show no check mark, as in LL's viewer</string>
+      <string>Menus and right-click menus show a check mark on the commands that turn something on or off (fly, sit, AO, windows), and the pie menus on Fly. Off, those commands show no check mark, as in LL's viewer</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

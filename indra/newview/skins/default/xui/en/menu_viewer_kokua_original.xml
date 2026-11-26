@@ -1028,16 +1028,13 @@
          function="Kokua.FloaterVisible"
          parameter="notification_well_window" />
       </menu_item_check>
-      <menu_item_check
+      <menu_item_call
          label="Movement Controls..."
          name="Walk / run / fly">
-          <menu_item_check.on_click
+          <menu_item_call.on_click
            function="Floater.ToggleOrBringToFront"
            parameter="moveview" />
-          <menu_item_check.on_check
-           function="Kokua.FloaterVisible"
-           parameter="moveview" />
-      </menu_item_check>
+      </menu_item_call>
       <!-- MK -->
       <!--
       <menu_item_call
