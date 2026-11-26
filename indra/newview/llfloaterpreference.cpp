@@ -2857,31 +2857,17 @@ static void kokua_refresh_keyword_regex(LLPanel* panel)
     }
 
     std::string error;
-    FSKeywords::ECheckResult result = FSKeywords::CHECK_OK;
+    KokuaRegex::EState state = KokuaRegex::STATE_OK;
     if (gSavedPerAccountSettings.getBOOL("KokuaKeywordRegex"))
     {
-        result = FSKeywords::checkRegexKeywords(keywords->getText(), error);
+        state = FSKeywords::checkRegexKeywords(keywords->getText(), error);
     }
 
-    std::string tool_tip;
-    if (result == FSKeywords::CHECK_INVALID)
-    {
-        label->setColor(LLUIColorTable::instance().getColor("KokuaRegexErrorColor"));
-        LLStringUtil::format_map_t args;
-        args["[ERROR]"] = error;
-        tool_tip = panel->getString("keyword_regex_invalid", args);
-    }
-    else if (result == FSKeywords::CHECK_TOO_COMPLEX)
-    {
-        label->setColor(LLUIColorTable::instance().getColor("KokuaRegexTooComplexColor"));
-        LLStringUtil::format_map_t args;
-        args["[ERROR]"] = error;
-        tool_tip = panel->getString("keyword_regex_too_complex", args);
-    }
-    else
-    {
-        label->setColor(LLUIColorTable::instance().getColor("LabelTextColor"));
-    }
+    // The label shows it, the tooltip is on both
+    LLStringUtil::format_map_t args;
+    args["[ERROR]"] = error;
+    const std::string tool_tip = KokuaRegex::stateToolTip(state, error, panel->getString("keyword_regex_too_complex", args));
+    label->setColor(KokuaRegex::stateColor(state, "LabelTextColor"));
     label->setToolTip(tool_tip);
     keywords->setToolTip(tool_tip);
 }

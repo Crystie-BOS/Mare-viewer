@@ -37,7 +37,6 @@
      tool_tip="Search with a regular expression; the replacement can use the groups of the match ($1, $2...)"
      top="81"
      width="150" />
-    <string name="regex_invalid">Invalid regular expression: [ERROR]</string>
     <string name="regex_too_complex">This search is too complex, try a simpler pattern</string>
     <!-- </Kokua> -->
     <button

@@ -174,6 +174,10 @@ private:
     static void confirmLeaveCallCallback(const LLSD& notification, const LLSD& response);
 
     LLView* mChatServiceLoadingPanel = nullptr;
+    // <Kokua> the first load of the history ended: the background refreshes after each IM show no indicator
+    bool mChatHistoryLoadSeen = false;
+    bool mChatHistoryFirstLoadDone = false;
+    // </Kokua>
     S32 mLastMessageIndex;
 
     EInstantMessage mDialog;

@@ -36,6 +36,11 @@
 #include "llfloater.h"
 #include "llscrolllistctrl.h"
 
+#include <boost/regex.hpp>  // <Kokua/> the search term
+#include "kokuaregexstate.h"    // <Kokua/>
+
+class LLLineEditor;
+
 class KokuaFloaterBulkRename : public LLFloater, public LLVOInventoryListener
 {
     friend class LLFloaterReg;
@@ -79,8 +84,16 @@ private:
     bool isDone() const { return (mCurrentObjectID.isNull() || (mObjectIDs.size() == 0)); }
 
     //Read the settings and Apply the permissions
-    void doApply();
+    bool doApply();     // <Kokua/> false when the search term is not a valid regular expression
     void doCheckUncheckAll(bool check);
+
+    // <Kokua> invalid and too complex regular expressions, as in the script / notecard search
+    static void onSearchKeystroke(LLLineEditor* caller, void* user_data);
+    bool compileSearch(boost::regex& regex, std::string& error) const;
+    void showRegexState(KokuaRegex::EState state, const std::string& error = LLStringUtil::null);
+    void addMessage(const std::string& message);
+    void setRunning(bool running);
+    // </Kokua>
 
 private:
     // UI
@@ -106,8 +119,15 @@ private:
     LLUUID mID;
 
     const char* mStartString;
-    std::string mSearchRegExp;
+    //std::string mSearchRegExp;   // <Kokua/> the search term is compiled into mRegex
     std::string mReplaceWith;
+
+    // <Kokua> the search term compiled once per run. Inventory names are plain ASCII
+    // (LLInventoryObject::correctInventoryName()), so the regex works on the bytes
+    LLLineEditor*   mSearchEditor = nullptr;
+    boost::regex    mRegex;
+    S32             mTooComplexCount = 0;   // items skipped in this run, summed up at the end of the list
+    // </Kokua>
 };
 
 #endif

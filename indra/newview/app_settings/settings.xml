@@ -167,6 +167,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaChatHistoryLoadingOnce</key>
+    <map>
+      <key>Comment</key>
+      <string>An IM shows the "Loading..." indicator only while its history first loads, not for the background refresh of the Chat Service history that follows every message. Off, it shows every time, as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaFolderFromItemName</key>
     <map>
       <key>Comment</key>

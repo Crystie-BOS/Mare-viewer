@@ -1025,8 +1025,8 @@ void LLPanelMainInventory::updateRegexState()
         return;
     }
     const LLInventoryFilter& filter = mActivePanel->getFilter();
-    const S32 state = filter.getUseRegex() ? filter.getRegexState() : LLInventoryFilter::REGEX_OK;
-    const std::string error = (state == LLInventoryFilter::REGEX_INVALID) ? filter.getRegexError() : LLStringUtil::null;
+    const KokuaRegex::EState state = filter.getUseRegex() ? filter.getRegexState() : KokuaRegex::STATE_OK;
+    const std::string error = (state == KokuaRegex::STATE_INVALID) ? filter.getRegexError() : LLStringUtil::null;
     if (state == mShownRegexState && error == mShownRegexError)
     {
         return;
@@ -1039,23 +1039,9 @@ void LLPanelMainInventory::updateRegexState()
     {
         return;
     }
-    if (state == LLInventoryFilter::REGEX_INVALID)
-    {
-        line_editor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexErrorColor"));
-        LLStringUtil::format_map_t args;
-        args["[ERROR]"] = error;
-        line_editor->setToolTip(getString("regex_invalid", args));
-    }
-    else if (state == LLInventoryFilter::REGEX_TOO_COMPLEX)
-    {
-        line_editor->setFgColor(LLUIColorTable::instance().getColor("KokuaRegexTooComplexColor"));
-        line_editor->setToolTip(getString("regex_too_complex"));
-    }
-    else
-    {
-        line_editor->setFgColor(LLUIColorTable::instance().getColor("TextFgColor"));
-        line_editor->setToolTip(mFilterEditor->getToolTip());
-    }
+    line_editor->setFgColor(KokuaRegex::stateColor(state, "TextFgColor"));
+    line_editor->setToolTip(state == KokuaRegex::STATE_OK ? mFilterEditor->getToolTip()
+                                                          : KokuaRegex::stateToolTip(state, error, getString("regex_too_complex")));
 }
 // </Kokua>
 

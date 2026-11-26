@@ -10,7 +10,6 @@
  label="Text Chat"
  name="chat">
     <!-- <Kokua> keywords as regular expressions -->
-    <string name="keyword_regex_invalid">Invalid regular expression: [ERROR]</string>
     <string name="keyword_regex_too_complex">This keyword was too complex to check and is turned off until the keywords change: [ERROR]</string>
     <!-- </Kokua> -->
 
