@@ -818,7 +818,7 @@
             <menu_item_check.on_check
              function="Kokua.FloaterVisible"
              parameter="marketplace_listings" />
-        </menu_item_check> 
+        </menu_item_check>
         <menu_item_check
             label="Money Tracker"
             name="money_tracker">
@@ -1474,7 +1474,7 @@
         <menu_item_check.on_check
          function="Kokua.FloaterVisible"
          parameter="animation_explorer" />
-      </menu_item_check>	   
+      </menu_item_check>
 		
     <menu_item_separator/>
     <menu_item_call
@@ -2729,7 +2729,7 @@
             <menu_item_check.on_check
              function="Kokua.CheckPerAccountControl"
              parameter="UseAO" />
-        </menu_item_check>			 
+        </menu_item_check>
 		<menu_item_call
       		   label="Calculate Expressions calc SIN(2+2)"
                name="Calculate Expressions"

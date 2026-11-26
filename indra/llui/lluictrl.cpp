@@ -328,9 +328,9 @@ LLUICtrl::enable_signal_t::slot_type LLUICtrl::initEnableCallback(const EnableCa
                 return enable_signal_t::slot_type(*func);
         }
         // <Kokua> as initCommitCallback does: an unknown check function made a menu item always checked
-        else if (!std::string(cb.function_name).empty())
+        else if (!cb.function_name().empty())
         {
-            LL_WARNS() << "No enable/check callback found for: '" << std::string(cb.function_name) << "' in control: " << getName() << LL_ENDL;
+            LL_WARNS() << "No enable/check callback found for: '" << cb.function_name() << "' in control: " << getName() << LL_ENDL;
         }
         // </Kokua>
     }

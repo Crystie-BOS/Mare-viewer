@@ -11500,7 +11500,6 @@ static void register_agent_ui_callbacks()
     global_commit.add("Agent.toggleFlying", boost::bind(&LLAgent::toggleFlying));
     global_enable.add("Agent.enableFlyLand", boost::bind(&enable_fly_land));
     // <Kokua> the check marks of the commands that turn something on or off, all of them gone with KokuaMenuCheckMarks
-    //global_enable.add("Agent.getFlying", boost::bind(&LLAgent::getFlying, &gAgent));
     global_enable.add("Agent.getFlying", [](LLUICtrl*, const LLSD&) { return kokua_menu_check_marks() && gAgent.getFlying(); });
     global_enable.add("Self.IsSitting", [](LLUICtrl*, const LLSD&)
         { return kokua_menu_check_marks() && isAgentAvatarValid() && gAgentAvatarp->isSitting(); });
