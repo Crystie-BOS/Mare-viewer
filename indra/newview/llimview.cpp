@@ -3355,6 +3355,11 @@ void LLIMMgr::addMessage(
     LLUUID other_participant_id = target_id;
     std::string message_display_name = (display_name.empty()) ? from : std::string(display_name);
 
+    if (is_region_msg)
+    {
+        LL_WARNS() << "addMessage called with is_region_msg == true. This may well indicate a call without the added FS booleans assigned values" << LL_ENDL;
+    }
+
     // System notices use the participant UUID for session routing only; their model
     // identity stays null so they render and reconcile as system rows.
     if (message_display_name == SYSTEM_FROM)
