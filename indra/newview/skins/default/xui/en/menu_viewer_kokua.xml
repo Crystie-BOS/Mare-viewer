@@ -757,27 +757,6 @@
              parameter="conversation" />
         </menu_item_check>
         <menu_item_separator/>
-      <menu_item_check
-        label="Twitter..."
-        name="Twitter">
-        <menu_item_check.on_click
-          function="Floater.Toggle"
-          parameter="twitter"/>
-        <menu_item_check.on_check
-         function="Kokua.FloaterVisible"
-         parameter="twitter" />
-      </menu_item_check>
-      <menu_item_check
-        label="Flickr..."
-        name="Flickr">
-        <menu_item_check.on_click
-          function="Floater.Toggle"
-          parameter="flickr"/>
-        <menu_item_check.on_check
-         function="Kokua.FloaterVisible"
-         parameter="flickr" />
-      </menu_item_check>
-        <menu_item_separator/>
         <menu_item_check
           label="Hear Media and Sound from Avatar"
           name="Hear Media and Sound from Avatar">
