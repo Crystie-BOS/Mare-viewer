@@ -12507,6 +12507,12 @@ static void register_agent_ui_callbacks()
     global_enable.add("Kokua.FloaterVisible", [](LLUICtrl*, const LLSD& name)
         { return kokua_menu_check_marks() && LLFloaterReg::instanceVisible(name.asString(), LLSD()); });
     // </Kokua>
+    // <Kokua> the menus kept these items after LL reverted their toggles (6af471482d, reverted in 887e417d3f)
+    global_commit.add("Agent.ToggleHearMediaSoundFromAvatar", [](LLUICtrl*, const LLSD&)
+        { gSavedSettings.setS32("MediaSoundsEarLocation", !gSavedSettings.getS32("MediaSoundsEarLocation")); });
+    global_commit.add("Agent.ToggleHearVoiceFromAvatar", [](LLUICtrl*, const LLSD&)
+        { gSavedSettings.setS32("VoiceEarLocation", !gSavedSettings.getS32("VoiceEarLocation")); });
+    // </Kokua>
     global_commit.add("Agent.PressMicrophone", boost::bind(&LLAgent::pressMicrophone, _2));
     global_commit.add("Agent.ReleaseMicrophone", boost::bind(&LLAgent::releaseMicrophone, _2));
     global_commit.add("Agent.ToggleMicrophone", boost::bind(&LLAgent::toggleMicrophone, _2));
