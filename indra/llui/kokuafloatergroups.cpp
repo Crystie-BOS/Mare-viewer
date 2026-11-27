@@ -782,6 +782,58 @@ void KokuaFloaterGroups::fitOnScreen(const LLRect& screen)
 }
 
 //static
+void KokuaFloaterGroups::screenResized(const LLRect& screen, const std::function<void(LLFloater*)>& place)
+{
+    if (!enabled())
+    {
+        return;
+    }
+    for (const group_t& group : sGroups)
+    {
+        // The largest floater shown places the group, the way LL places a single floater
+        LLFloater* reference = nullptr;
+        S32 reference_area = 0;
+        for (const LLHandle<LLFloater>& handle : group)
+        {
+            LLFloater* member = handle.get();
+            if (member && member->getVisible() && !member->isMinimized() && member->getCanDrag())
+            {
+                const S32 area = member->getRect().getWidth() * member->getRect().getHeight();
+                if (area > reference_area)
+                {
+                    reference = member;
+                    reference_area = area;
+                }
+            }
+        }
+        if (!reference)
+        {
+            continue;
+        }
+        const LLRect old_rect = reference->getRect();
+        place(reference);
+        const S32 delta_x = reference->getRect().mLeft - old_rect.mLeft;
+        const S32 delta_y = reference->getRect().mBottom - old_rect.mBottom;
+        if (delta_x == 0 && delta_y == 0)
+        {
+            continue;
+        }
+        for (const LLHandle<LLFloater>& handle : group)
+        {
+            LLFloater* member = handle.get();
+            if (member && member != reference && member->getVisible())   // minimized ones too, to keep their place
+            {
+                LLRect rect = member->getRect();
+                rect.translate(delta_x, delta_y);
+                member->setShapeInGroup(rect);
+            }
+        }
+    }
+    // A group bigger than the new screen keeps its size: as when it is dragged, it only has to stay reachable
+    fitOnScreen(screen);
+}
+
+//static
 void KokuaFloaterGroups::joinCandidate(LLFloater* floater)
 {
     if (sGroupDrag && floater && floater == sDragged.get())

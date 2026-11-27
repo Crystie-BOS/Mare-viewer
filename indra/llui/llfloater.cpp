@@ -2490,6 +2490,8 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
 
     mLastSnapRect = getSnapRect();
 
+    std::map<LLFloater*, LLRect> grouped_rects;  // <Kokua/> floater groups, placed below as a whole
+
     for ( child_list_const_iter_t child_it = getChildList()->begin(); child_it != getChildList()->end(); ++child_it)
     {
         LLView* viewp = *child_it;
@@ -2499,6 +2501,14 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
             // dependents are moved with their "dependee"
             continue;
         }
+
+        // <Kokua> placed one by one, the floaters of a group would come apart
+        if (KokuaFloaterGroups::isGrouped(floaterp))
+        {
+            grouped_rects[floaterp] = floaterp->getRect();
+            continue;
+        }
+        // </Kokua>
 
         if (!floaterp->isMinimized() && floaterp->getCanDrag())
         {
@@ -2542,6 +2552,28 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
             }
         }
     }
+
+    // <Kokua> each floater group moves as a whole, and the dependents of its floaters follow them
+    if (!grouped_rects.empty())
+    {
+        KokuaFloaterGroups::screenResized(getLocalRect(), [](LLFloater* floater) { floater->applyPositioning(NULL, false); });
+        for (const auto& [floaterp, old_rect] : grouped_rects)
+        {
+            const S32 translate_x = floaterp->getRect().mLeft - old_rect.mLeft;
+            const S32 translate_y = floaterp->getRect().mBottom - old_rect.mBottom;
+            if (translate_x != 0 || translate_y != 0)
+            {
+                for (LLHandle<LLFloater> dependent_floater : floaterp->mDependents)
+                {
+                    if (dependent_floater.get())
+                    {
+                        dependent_floater.get()->translate(translate_x, translate_y);
+                    }
+                }
+            }
+        }
+    }
+    // </Kokua>
 }
 
 

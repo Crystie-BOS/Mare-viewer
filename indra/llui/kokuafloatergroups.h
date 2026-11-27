@@ -27,6 +27,8 @@
 #include "v4color.h"
 #include <vector>
 
+#include <functional>
+
 class LLFloater;
 
 // Floaters dragged by the title bar with the group key (Option on Mac, Alt elsewhere) join the floater
@@ -50,6 +52,10 @@ public:
     static bool isGrouped(const LLFloater* floater);
     // Each group kept on screen as a whole, like LLFloaterView::refresh() does with single floaters
     static void fitOnScreen(const LLRect& screen);
+    // Called from LLFloaterView::reshape() when the viewer window or its toolbars change size: LL places each
+    // floater on its own, which would pull a group apart, so each group moves as a whole instead. Its largest
+    // floater is placed by LL (place() applies LL's positioning to it) and the others keep their place beside it
+    static void screenResized(const LLRect& screen, const std::function<void(LLFloater*)>& place);
 
     // Called when a floater is hidden or closed
     static void removeFloater(const LLFloater* floater);
