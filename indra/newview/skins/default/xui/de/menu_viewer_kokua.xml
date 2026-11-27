@@ -264,7 +264,7 @@
     <menu_item_call label="Ansicht zurücksetzen" name="Reset View"/>
     <menu_item_call label="Letzten Chatter ansehen" name="Look at Last Chatter"/>
     <menu_item_separator/>
-    <menu label="Bauwerkzeug auswählen" name="Select Tool"/>
+    <menu label="Bauwerkzeug auswählen" name="Select Tool">
       <menu_item_call label="Fokus" name="Focus"/>
       <menu_item_call label="Verschieben" name="Move"/>
       <menu_item_call label="Bearbeiten" name="Edit"/>
