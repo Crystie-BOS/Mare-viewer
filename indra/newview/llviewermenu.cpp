@@ -8933,6 +8933,15 @@ void handle_revert_outfit()
     LLAppearanceMgr::instance().wearBaseOutfit(); // normally called when cancelling out of Edit Outfit, useful for sanitising the COF
 }
 
+// <Kokua> the menus asked for Edit.ReloadOutfit / Edit.RevertOutfit, which did not exist, so both were always enabled.
+// Both only act on the base outfit, and not while an outfit change is running
+static bool enable_reload_or_revert_outfit()
+{
+    LLAppearanceMgr& appearance_mgr = LLAppearanceMgr::instance();
+    return appearance_mgr.getBaseOutfitUUID().notNull() && !appearance_mgr.isOutfitLocked();
+}
+// </Kokua>
+
 void handle_edit_shape()
 {
     LLFloaterSidePanelContainer::showPanel("appearance", LLSD().with("type", "edit_shape"));
@@ -12609,6 +12618,8 @@ void initialize_menus()
     commit.add("EditOutfit", boost::bind(&handle_edit_outfit));
     commit.add("ReloadOutfit", boost::bind(&handle_reload_outfit));
     commit.add("RevertOutfit", boost::bind(&handle_revert_outfit));
+    enable.add("Edit.ReloadOutfit", boost::bind(&enable_reload_or_revert_outfit));   // <Kokua/>
+    enable.add("Edit.RevertOutfit", boost::bind(&enable_reload_or_revert_outfit));   // <Kokua/>
     commit.add("EditShape", boost::bind(&handle_edit_shape));
     commit.add("HoverHeight", boost::bind(&handle_hover_height));
     commit.add("EditPhysics", boost::bind(&handle_edit_physics));
