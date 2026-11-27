@@ -50,6 +50,9 @@ public:
 
     // True when the floater moves together with other floaters, so it must not snap to them
     static bool isGrouped(const LLFloater* floater);
+    // The other visible floaters of the floater's group, for LLFloaterView::bringToFront(): as in Haiku, bringing
+    // a floater of a group to the front brings the whole group, and that floater stays in front of it
+    static void otherMembers(const LLFloater* floater, std::vector<LLFloater*>& members);
     // Each group kept on screen as a whole, like LLFloaterView::refresh() does with single floaters
     static void fitOnScreen(const LLRect& screen);
     // Called from LLFloaterView::reshape() when the viewer window or its toolbars change size: LL places each

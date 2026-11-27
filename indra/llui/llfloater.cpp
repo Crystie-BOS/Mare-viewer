@@ -2753,6 +2753,27 @@ void LLFloaterView::bringToFront(LLFloater* child, bool give_focus, bool restore
         }
     }
 
+    // <Kokua> ...then the other floaters of my group, keeping their order, as in Haiku...
+    std::vector<LLFloater*> group_members;
+    KokuaFloaterGroups::otherMembers(child, group_members);
+    if (!group_members.empty())
+    {
+        for (auto it = getChildList()->rbegin(); it != getChildList()->rend(); ++it)   // back to front
+        {
+            LLFloater* floaterp = dynamic_cast<LLFloater*>(*it);
+            if (floaterp && std::find(group_members.begin(), group_members.end(), floaterp) != group_members.end())
+            {
+                floaters_to_move.push_back(floaterp);
+            }
+        }
+        for (LLFloater* floaterp : floaters_to_move)
+        {
+            sendChildToFront(floaterp);
+        }
+        floaters_to_move.clear();
+    }
+    // </Kokua>
+
     // ...and finally bringing myself to front
     // (do this last, so that I'm left in front at end of this call)
     if (*beginChild() != child)

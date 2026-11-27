@@ -172,6 +172,25 @@ bool KokuaFloaterGroups::isGrouped(const LLFloater* floater)
 }
 
 //static
+void KokuaFloaterGroups::otherMembers(const LLFloater* floater, std::vector<LLFloater*>& members)
+{
+    members.clear();
+    group_t* group = enabled() ? findGroup(floater) : nullptr;
+    if (!group)
+    {
+        return;
+    }
+    for (const LLHandle<LLFloater>& handle : *group)
+    {
+        LLFloater* member = handle.get();
+        if (member && member != floater && member->getVisible() && !member->getHost())
+        {
+            members.push_back(member);
+        }
+    }
+}
+
+//static
 void KokuaFloaterGroups::removeFloater(const LLFloater* floater)
 {
     if (sMinimizing)
