@@ -365,52 +365,150 @@ void KokuaFloaterGroups::startGroupDrag(LLFloater* floater)
     findCandidate(floater);
 }
 
-// Where the floater goes when it joins other by its given side. As in Haiku, it must be near one of the corners of
-// that side: it then takes the other floater's lines, aligned by that corner, keeping its own size only where
-// it cannot be resized or would go below its minimum.
+// The lines of other's group the floater can align with when it joins other's line by the given side: as in Haiku,
+// not only the ends of that line but every edge of the group's floaters that crosses it (the top of A, or the top of
+// C, for D joining A over C on their right). Without a group, just the ends of the line.
 //static
-bool KokuaFloaterGroups::joinRect(const LLFloater* floater, const LLRect& other, ESide side, S32 distance, LLRect& target)
+void KokuaFloaterGroups::groupLines(LLFloater* other, ESide side, const LLRect& line, std::vector<S32>& lines)
+{
+    const bool horizontal = (side == SIDE_TOP || side == SIDE_BOTTOM);
+    lines.clear();
+    if (horizontal)
+    {
+        lines.push_back(line.mLeft);
+        lines.push_back(line.mRight);
+    }
+    else
+    {
+        lines.push_back(line.mTop);
+        lines.push_back(line.mBottom);
+    }
+    group_t* group = findGroup(other);
+    if (!group)
+    {
+        return;
+    }
+    for (const LLHandle<LLFloater>& handle : *group)
+    {
+        const LLFloater* member = handle.get();
+        if (!member || !member->getVisible() || member->isMinimized())
+        {
+            continue;
+        }
+        const LLRect& rect = member->getRect();
+        const S32 first = horizontal ? rect.mLeft : rect.mTop;
+        const S32 second = horizontal ? rect.mRight : rect.mBottom;
+        for (const S32 value : { first, second })
+        {
+            const bool inside = horizontal ? (value > line.mLeft && value < line.mRight)
+                                           : (value < line.mTop && value > line.mBottom);
+            if (inside)
+            {
+                lines.push_back(value);
+            }
+        }
+    }
+}
+
+// The group line nearest to an edge of the floater, within distance
+static bool nearest_line(const std::vector<S32>& lines, S32 edge, S32 distance, S32& found)
+{
+    bool any = false;
+    for (const S32 value : lines)
+    {
+        if (llabs(value - edge) <= distance && (!any || llabs(value - edge) < llabs(found - edge)))
+        {
+            found = value;
+            any = true;
+        }
+    }
+    return any;
+}
+
+// Where the floater goes when it joins other by its given side. As in Haiku, one of its crossing edges (top or
+// bottom side by side, left or right one above the other) must be near a line of the group (see groupLines()):
+// each crossing edge near a line takes it, and an edge near none takes the end of other's line, so the floater
+// takes other's lines when it comes near one of its corners. It keeps its own size where it cannot be resized,
+// and does not go below its minimum.
+//static
+bool KokuaFloaterGroups::joinRect(const LLFloater* floater, const LLRect& other, ESide side, S32 distance,
+                                  const std::vector<S32>& lines, LLRect& target)
 {
     const LLRect& rect = floater->getRect();
     if (side == SIDE_LEFT || side == SIDE_RIGHT)
     {
-        const bool top = llabs(rect.mTop - other.mTop) <= distance;
-        const bool bottom = llabs(rect.mBottom - other.mBottom) <= distance;
-        if (!top && !bottom)
+        S32 top = other.mTop;
+        S32 bottom = other.mBottom;
+        const bool has_top = nearest_line(lines, rect.mTop, distance, top);
+        const bool has_bottom = nearest_line(lines, rect.mBottom, distance, bottom);
+        if (!has_top && !has_bottom)
         {
             return false;
         }
-        S32 height = floater->isResizable() ? llmax(other.getHeight(), floater->getMinHeight()) : rect.getHeight();
-        S32 left = (side == SIDE_LEFT) ? other.mRight : other.mLeft - rect.getWidth();
-        if (top)
+        const S32 left = (side == SIDE_LEFT) ? other.mRight : other.mLeft - rect.getWidth();
+        if (!floater->isResizable())
         {
-            target.setLeftTopAndSize(left, other.mTop, rect.getWidth(), height);
+            if (has_top)
+            {
+                target.setLeftTopAndSize(left, top, rect.getWidth(), rect.getHeight());
+            }
+            else
+            {
+                target.setOriginAndSize(left, bottom, rect.getWidth(), rect.getHeight());
+            }
+            return true;
         }
-        else
+        if (top - bottom < floater->getMinHeight())
         {
-            target.setOriginAndSize(left, other.mBottom, rect.getWidth(), height);
+            if (has_top && has_bottom)
+            {
+                return false;
+            }
+            if (has_top)
+            {
+                bottom = top - floater->getMinHeight();
+            }
+            else
+            {
+                top = bottom + floater->getMinHeight();
+            }
         }
+        target.set(left, top, left + rect.getWidth(), bottom);
     }
     else if (side == SIDE_TOP || side == SIDE_BOTTOM)
     {
-        const bool left = llabs(rect.mLeft - other.mLeft) <= distance;
-        const bool right = llabs(rect.mRight - other.mRight) <= distance;
-        if (!left && !right)
+        S32 left = other.mLeft;
+        S32 right = other.mRight;
+        const bool has_left = nearest_line(lines, rect.mLeft, distance, left);
+        const bool has_right = nearest_line(lines, rect.mRight, distance, right);
+        if (!has_left && !has_right)
         {
             return false;
         }
-        S32 width = floater->isResizable() ? llmax(other.getWidth(), floater->getMinWidth()) : rect.getWidth();
-        S32 x = left ? other.mLeft : other.mRight - width;
-        if (side == SIDE_TOP)
+        // Below the other floater (SIDE_TOP) or above it (SIDE_BOTTOM)
+        const S32 top = (side == SIDE_TOP) ? other.mBottom : other.mTop + rect.getHeight();
+        if (!floater->isResizable())
         {
-            // Below the other floater
-            target.setLeftTopAndSize(x, other.mBottom, width, rect.getHeight());
+            const S32 x = has_left ? left : right - rect.getWidth();
+            target.setLeftTopAndSize(x, top, rect.getWidth(), rect.getHeight());
+            return true;
         }
-        else
+        if (right - left < floater->getMinWidth())
         {
-            // Above the other floater
-            target.setOriginAndSize(x, other.mTop, width, rect.getHeight());
+            if (has_left && has_right)
+            {
+                return false;
+            }
+            if (has_left)
+            {
+                right = left + floater->getMinWidth();
+            }
+            else
+            {
+                left = right - floater->getMinWidth();
+            }
         }
+        target.set(left, top, right, top - rect.getHeight());
     }
     else
     {
@@ -432,8 +530,10 @@ bool KokuaFloaterGroups::clipJoinRect(const LLFloater* floater, LLFloater* other
         return true;
     }
     const bool horizontal = (side == SIDE_TOP || side == SIDE_BOTTOM);
-    // The corner it joins by: joinRect() puts the floater there
-    const bool from_start = horizontal ? (target.mLeft == line.mLeft) : (target.mTop == line.mTop);
+    // The corner it joins by, the one nearer to the dragged floater: joinRect() aligned it with a line there
+    const LLRect& dragged = floater->getRect();
+    const bool from_start = horizontal ? llabs(target.mLeft - dragged.mLeft) <= llabs(target.mRight - dragged.mRight)
+                                       : llabs(target.mTop - dragged.mTop) <= llabs(target.mBottom - dragged.mBottom);
     for (const LLHandle<LLFloater>& handle : *group)
     {
         LLFloater* member = handle.get();
@@ -580,8 +680,10 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
         }
         std::vector<LLHandle<LLFloater> > line_members;
         const LLRect line = groupLine(other, side, line_members);
+        std::vector<S32> lines;
+        groupLines(other, side, line, lines);
         LLRect target;
-        if (joinRect(floater, line, side, join_distance, target) && clipJoinRect(floater, other, side, line, target))
+        if (joinRect(floater, line, side, join_distance, lines, target) && clipJoinRect(floater, other, side, line, target))
         {
             sCandidate = other->getHandle();
             sCandidateSide = side;
