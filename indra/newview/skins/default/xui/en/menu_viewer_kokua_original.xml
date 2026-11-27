@@ -1054,7 +1054,7 @@
           <menu_item_check.on_click
            function="Agent.toggleFlying" />
           <menu_item_check.on_enable
-           function="Agent.enableFlying" />
+           function="Agent.enableFlyLand" />
         </menu_item_check>
         <menu_item_check
          label="Always Run"
@@ -1903,7 +1903,7 @@
          function="Tools.LookAtSelection"
          parameter="focus" />
       <menu_item_call.on_enable
-         function="Tools.SomethingSelectedNoHUD" />
+         function="SomethingSelectedNoHUD" />
     </menu_item_call>
     <menu_item_call
        label="Zoom to Selection"
@@ -1913,7 +1913,7 @@
          function="Tools.LookAtSelection"
          parameter="zoom" />
       <menu_item_call.on_enable
-         function="Tools.SomethingSelectedNoHUD" />
+         function="SomethingSelectedNoHUD" />
     </menu_item_call>
 
     <menu_item_separator/>
@@ -2770,7 +2770,7 @@
                 <menu_item_check.on_click
                  function="Agent.toggleFlying" />
                 <menu_item_check.on_enable
-                 function="Agent.enableFlying" />
+                 function="Agent.enableFlyLand" />
             </menu_item_check>
 
             <menu_item_separator/>
@@ -3735,7 +3735,7 @@
                 <menu_item_check.on_click
                  function="Agent.toggleFlying" />
                 <menu_item_check.on_enable
-                 function="Agent.enableFlying" />
+                 function="Agent.enableFlyLand" />
             </menu_item_check>
 
             <menu_item_separator/>
@@ -4847,36 +4847,10 @@
                 <menu_item_check.on_click
                  function="ToggleControl"
                  parameter="UseOcclusion" />
-                <menu_item_check.on_enable
-                 function="Advanced.EnableObjectObjectOcclusion" />
             </menu_item_check>
-          <menu_item_check
-             label="Framebuffer Objects"
-             name="Framebuffer Objects">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="RenderUseFBO" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="RenderUseFBO" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderFBO" />
-           </menu_item_check>
 
           <menu_item_separator />
 
-          <menu_item_check
-                       label="Advanced Lighting Model"
-                       name="Advanced Lighting Model">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="RenderDeferred" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="RenderDeferred" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderDeferred" />
-          </menu_item_check>
           <menu_item_check
                        label="   Shadows from Sun/Moon/Projectors"
                        name="Shadows from Sun/Moon/Projectors">
@@ -4886,8 +4860,6 @@
             <menu_item_check.on_click
              function="Advanced.ClickRenderShadowOption"
              parameter="RenderShadowDetail" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderDeferredOptions" />
           </menu_item_check>
           <menu_item_check
                    label="   SSAO and Shadow Smoothing"
@@ -4898,20 +4870,6 @@
             <menu_item_check.on_click
              function="ToggleControl"
              parameter="RenderDeferredSSAO" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderDeferredOptions" />
-          </menu_item_check>
-          <menu_item_check
-                   label="   Global Illumination (experimental)"
-                   name="Global Illumination">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="RenderDeferredGI" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="RenderDeferredGI" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderDeferredOptions" />
           </menu_item_check>
 
           <menu_item_separator />
