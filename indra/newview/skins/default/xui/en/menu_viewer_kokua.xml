@@ -3744,28 +3744,6 @@
                  parameter="region_debug_console" />
             </menu_item_check>
             <menu_item_check
-               label="Texture Size Console"
-               name="Texture Size"
-               shortcut="control|shift|6">
-              <menu_item_check.on_check
-               function="Advanced.CheckConsole"
-               parameter="texture size" />
-              <menu_item_check.on_click
-               function="Advanced.ToggleConsole"
-               parameter="texture size" />
-            </menu_item_check>
-            <menu_item_check
-               label="Texture Category Console"
-               name="Texture Category"
-               shortcut="control|shift|7">
-              <menu_item_check.on_check
-               function="Advanced.CheckConsole"
-               parameter="texture category" />
-              <menu_item_check.on_click
-               function="Advanced.ToggleConsole"
-               parameter="texture category" />
-            </menu_item_check>
-            <menu_item_check
              label="Fast Timers"
              name="Fast Timers"
              shortcut="control|shift|9"
@@ -4469,16 +4447,6 @@
            function="Advanced.ToggleInfoDisplay"
            parameter="sculpt" />
 		</menu_item_check>
-    <menu_item_check
-          label="Texture Size"
-          name="Texture Size">
-      <menu_item_check.on_check
-        function="Advanced.CheckInfoDisplay"
-        parameter="texture size" />
-      <menu_item_check.on_click
-        function="Advanced.ToggleInfoDisplay"
-        parameter="texture size" />
-    </menu_item_check>
        <menu
          create_jump_keys="true"
          label="Texture Density"
@@ -4710,16 +4678,6 @@
                 <menu_item_check.on_click
                  function="ToggleControl"
                  parameter="TextureLoadFullRes" />
-            </menu_item_check>
-            <menu_item_check
-               label="Audit Textures"
-               name="Audit Textures">
-              <menu_item_check.on_check
-               function="CheckControl"
-               parameter="AuditTexture" />
-              <menu_item_check.on_click
-               function="ToggleControl"
-               parameter="AuditTexture" />
             </menu_item_check>
               <menu_item_check
              label="Render Attached Lights"
