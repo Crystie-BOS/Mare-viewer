@@ -49,14 +49,6 @@
             parameter="WebLaunchExternalTarget,https://kokua.atlassian.net/wiki/spaces/KKA/overview?mode=global" />
         </menu_item_call>
         <menu_item_call
-         label="How to..."
-         name="How To"
-         shortcut="F2">
-            <menu_item_call.on_click
-             function="Help.ToggleHowTo"
-             parameter="" />
-        </menu_item_call>
-        <menu_item_call
            label="Quickstart"
            name="Quickstart">
             <menu_item_call.on_click
