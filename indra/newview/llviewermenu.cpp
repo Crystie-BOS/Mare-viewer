@@ -5057,6 +5057,14 @@ bool enable_fly_land()
     return gAgent.getFlying() || LLAgent::enableFlying();
 }
 
+// <Kokua> the check marks of the commands that turn something on or off, all of them gone with KokuaMenuCheckMarks
+static bool kokua_menu_check_marks()
+{
+    static LLCachedControl<bool> check_marks(gSavedSettings, "KokuaMenuCheckMarks", true);
+    return check_marks;
+}
+// </Kokua>
+
 class LLCheckPanelPeopleTab : public view_listener_t
 {
     bool handleEvent(const LLSD& userdata)
@@ -12481,7 +12489,15 @@ static void register_agent_ui_callbacks()
     LLUICtrl::CommitCallbackRegistry::Registrar& global_commit = LLUICtrl::CommitCallbackRegistry::defaultRegistrar();
     global_commit.add("Agent.toggleFlying", boost::bind(&LLAgent::toggleFlying));
     global_enable.add("Agent.enableFlyLand", boost::bind(&enable_fly_land));
-    global_enable.add("Agent.getFlying", boost::bind(&LLAgent::getFlying, &gAgent)); // <Kokua/> the Fly check mark in the menus
+    // <Kokua> the check marks of the commands that turn something on or off, all of them gone with KokuaMenuCheckMarks
+    global_enable.add("Agent.getFlying", [](LLUICtrl*, const LLSD&) { return kokua_menu_check_marks() && gAgent.getFlying(); });
+    global_enable.add("Self.IsSitting", [](LLUICtrl*, const LLSD&)
+        { return kokua_menu_check_marks() && isAgentAvatarValid() && gAgentAvatarp->isSitting(); });
+    global_enable.add("Kokua.CheckPerAccountControl", [](LLUICtrl*, const LLSD& name)
+        { return kokua_menu_check_marks() && gSavedPerAccountSettings.getBOOL(name.asString()); });
+    global_enable.add("Kokua.FloaterVisible", [](LLUICtrl*, const LLSD& name)
+        { return kokua_menu_check_marks() && LLFloaterReg::instanceVisible(name.asString(), LLSD()); });
+    // </Kokua>
     global_commit.add("Agent.PressMicrophone", boost::bind(&LLAgent::pressMicrophone, _2));
     global_commit.add("Agent.ReleaseMicrophone", boost::bind(&LLAgent::releaseMicrophone, _2));
     global_commit.add("Agent.ToggleMicrophone", boost::bind(&LLAgent::toggleMicrophone, _2));

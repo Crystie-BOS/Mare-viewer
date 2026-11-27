@@ -38,14 +38,17 @@
          function="Inventory.NewWindow"
          parameter="" />
       </menu_item_call>
-      <menu_item_call
+      <menu_item_check
        label="Places..."
        name="Places"
        shortcut="alt|shift|P">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="places" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="places" />
+      </menu_item_check>
         <menu_item_check
             label="Favorite Wearables"
             name="WearableFavorites">
@@ -62,29 +65,38 @@
         <menu_item_call.on_click
          function="ShowAgentProfilePicks" />
       </menu_item_call>
-      <menu_item_call
+      <menu_item_check
         label="Experiences..."
         name="Experiences">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
           function="Floater.ToggleOrBringToFront"
           parameter="experiences"/>
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="experiences" />
+      </menu_item_check>
+      <menu_item_check
        label="Camera Controls..."
        name="Camera Controls"
        shortcut="control|K">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="camera" />
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="camera" />
+      </menu_item_check>
+      <menu_item_check
        label="Notifications..."
        name="Notifications"
        shortcut="alt|shift|N">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="notification_well_window" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="notification_well_window" />
+      </menu_item_check>
       <menu_item_separator/>
         <menu_item_check
          name="Away"
@@ -111,20 +123,26 @@
         <menu_item_call.on_click
          function="BuyCurrency" />
       </menu_item_call>
-         <menu_item_call
+         <menu_item_check
             label="Marketplace Listings..."
             name="MarketplaceListings">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
             function="Floater.ToggleOrBringToFront"
             parameter="marketplace_listings" />
-        </menu_item_call> 
-        <menu_item_call
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="marketplace_listings" />
+        </menu_item_check>
+        <menu_item_check
             label="Money Tracker"
             name="money_tracker">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
             function="Floater.Toggle"
             parameter="money_tracker" />
-        </menu_item_call>
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="money_tracker" />
+        </menu_item_check>
 		<menu_item_call
 			label="Pose Stand..."
 			name="pose_stand">
@@ -151,21 +169,27 @@
       </menu_item_call>
 
       <menu_item_separator/>
-      <menu_item_call
+      <menu_item_check
          label="Preferences..."
          name="Preferences"
          shortcut="control|P">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
              function="Floater.Toggle"
              parameter="preferences" />
-        </menu_item_call>
-         <menu_item_call
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="preferences" />
+        </menu_item_check>
+         <menu_item_check
          label="Toolbar buttons..."
          name="Toolbars">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
              function="Floater.Toggle"
              parameter="toybox" />
-        </menu_item_call>
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="toybox" />
+        </menu_item_check>
          <menu_item_call
          label="Hide all controls"
          name="Hide UI"
@@ -447,25 +471,30 @@
       </menu_item_call>
       </menu>
       <menu_item_separator/>
-      <menu_item_call
+      <menu_item_check
         label="Avatar Welcome Pack..."
         name="Avatar Welcome Pack">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="avatar_welcome_pack" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="avatar_welcome_pack" />
+      </menu_item_check>
       <menu_item_separator/>
 
-      <menu_item_call
+      <menu_item_check
          label="Sit / stand"
          layout="topleft"
          shortcut="alt|shift|S"
          name="Sit stand">
-          <menu_item_call.on_click
+          <menu_item_check.on_click
            function="Self.ToggleSitStand"/>
-          <menu_item_call.on_enable
+          <menu_item_check.on_enable
            function="Self.EnableSitStand" />
-        </menu_item_call>
+          <menu_item_check.on_check
+           function="Self.IsSitting" />
+        </menu_item_check>
         <menu_item_check
          label="Fly / land"
          name="Fly land"
@@ -546,13 +575,16 @@
         <menu_item_call.on_click
          function="Avatar.ResetSelfSkeletonAndAnimations" />
       </menu_item_call>
-      <menu_item_call
+      <menu_item_check
        label="Attachment scripts..."
        name="MyScripts">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="my_scripts"/>
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="my_scripts" />
+      </menu_item_check>
       <menu_item_separator/>
       <menu_item_call
      label="Help with avatars..."
@@ -722,21 +754,6 @@
              parameter="conversation" />
         </menu_item_check>
         <menu_item_separator/>
-      <menu_item_call
-        label="Twitter..."
-        name="Twitter">
-        <menu_item_call.on_click
-          function="Floater.Toggle"
-          parameter="twitter"/>
-      </menu_item_call>
-      <menu_item_call
-        label="Flickr..."
-        name="Flickr">
-        <menu_item_call.on_click
-          function="Floater.Toggle"
-          parameter="flickr"/>
-      </menu_item_call>
-        <menu_item_separator/>
         <menu_item_check
           label="Hear Media and Sound from Avatar"
           name="Hear Media and Sound from Avatar">
@@ -856,13 +873,16 @@
       <menu_item_call.on_enable
        function="World.EnableCreateLandmark" />
     </menu_item_call>
-    <menu_item_call
+    <menu_item_check
      label="Destinations..."
      name="Destinations">
-      <menu_item_call.on_click
+      <menu_item_check.on_click
        function="Floater.ToggleOrBringToFront"
        parameter="destinations" />
-    </menu_item_call>
+      <menu_item_check.on_check
+       function="Kokua.FloaterVisible"
+       parameter="destinations" />
+    </menu_item_check>
     <menu_item_check
      label="World map"
      name="World Map"
@@ -915,13 +935,16 @@
 			function="Floater.Toggle"
 			parameter="search_legacy" />
 		</menu_item_check>
-        <menu_item_call
+        <menu_item_check
          label="Area Search"
          name="area_search">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
              function="Floater.Toggle"
              parameter="area_search" />
-        </menu_item_call>
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="area_search" />
+        </menu_item_check>
         <menu_item_check
          label="Sound Explorer"
          name="Sound Explorer">
@@ -952,13 +975,16 @@
           function="Floater.Toggle"
           parameter="wind" />
        </menu_item_check>
-       <menu_item_call
+       <menu_item_check
         label="Animation Explorer"
         name="Animation Explorer">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
           function="Floater.Toggle"
           parameter="animation_explorer" />
-      </menu_item_call>	   
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="animation_explorer" />
+      </menu_item_check>
 		
     <menu_item_separator/>
     <menu_item_call
@@ -1777,33 +1803,42 @@
        label="Pathfinding"
        name="Pathfinding"
        tear_off="true">
-      <menu_item_call
+      <menu_item_check
           label="Region Objects..."
           name="pathfinding_linksets_menu_item">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
             function="Floater.ToggleOrBringToFront"
             parameter="pathfinding_linksets" />
-        <menu_item_call.on_enable
+        <menu_item_check.on_enable
             function="Tools.EnablePathfinding" />
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="pathfinding_linksets" />
+      </menu_item_check>
+      <menu_item_check
           label="Characters..."
           name="pathfinding_characters_menu_item">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
             function="Floater.ToggleOrBringToFront"
             parameter="pathfinding_characters" />
-        <menu_item_call.on_enable
+        <menu_item_check.on_enable
             function="Tools.EnablePathfinding" />
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="pathfinding_characters" />
+      </menu_item_check>
+      <menu_item_check
           label="View / test..."
           name="pathfinding_console_menu_item">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
             function="Floater.ToggleOrBringToFront"
             parameter="pathfinding_console" />
-        <menu_item_call.on_enable
+        <menu_item_check.on_enable
             function="Tools.EnablePathfindingView" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="pathfinding_console" />
+      </menu_item_check>
       <menu_item_call
           label="Rebake region"
           name="pathfinding_rebake_navmesh_item">
@@ -2058,13 +2093,16 @@
         <menu_item_call.on_enable
          function="Tools.EnableToolNotPie" />
       </menu_item_call>
-      <menu_item_call
+      <menu_item_check
        label="Set Default Permissions..."
        name="Set default permissions">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="perms_default" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="perms_default" />
+      </menu_item_check>
       <menu_item_call
         label="Advanced Build Options"
         name="Advanced Build Options"
@@ -2155,13 +2193,16 @@
         <menu_item_call.on_enable
           function="File.EnableUpload" />
       </menu_item_call>
-      <menu_item_call
+      <menu_item_check
        label="Set Default Permissions..."
        name="Set default permissions">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="perms_default" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="perms_default" />
+      </menu_item_check>
 	  <menu_item_call
              label="Import Linkset..."
              visibility_control="FSEnableObjectExports"
@@ -2376,16 +2417,19 @@
              function="" />				   
         </menu_item_call>
 -->
-		<menu_item_call
+		<menu_item_check
       		   label="AO on/off cao on/off"
                name="AO on/off"
 			   enabled="true"
 			   visibility_control="FSCmdLine">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
              function="Advanced.CmdLineAOToggle" />
-            <menu_item_call.on_enable
+            <menu_item_check.on_enable
              function="" />
-        </menu_item_call>			 
+            <menu_item_check.on_check
+             function="Kokua.CheckPerAccountControl"
+             parameter="UseAO" />
+        </menu_item_check>
 		<menu_item_call
       		   label="Calculate Expressions calc SIN(2+2)"
                name="Calculate Expressions"
@@ -2922,13 +2966,6 @@
                  function="Advanced.ShowURL"
                  parameter="http://status.secondlifegrid.net/" />
         </menu_item_call>
-        <menu_item_call
-         label="Guidebook"
-         name="How To">
-            <menu_item_call.on_click
-             function="Help.ToggleHowTo"
-             parameter="" />
-        </menu_item_call>
 <!--        <menu_item_call
          label="Tutorial"
          name="Tutorial">
@@ -3167,22 +3204,28 @@
                  function="Floater.Toggle"
                  parameter="stats" />
             </menu_item_check>
-            <menu_item_call
+            <menu_item_check
              label="Scene Load Statistics"
              name="Scene Load Statistics"
              shortcut="control|shift|2">
                 <on_click
                  function="Floater.Toggle"
                  parameter="scene_load_stats" />
-            </menu_item_call>
-            <menu_item_call
+                <on_check
+                 function="Kokua.FloaterVisible"
+                 parameter="scene_load_stats" />
+            </menu_item_check>
+            <menu_item_check
              label="Script Statistics"
              name="Script Statistics"
              shortcut="control|shift|8">
                 <on_click
                  function="Floater.Toggle"
                  parameter="script_stats" />
-            </menu_item_call>
+                <on_check
+                 function="Kokua.FloaterVisible"
+                 parameter="script_stats" />
+            </menu_item_check>
       <menu_item_check
         label="Show avatar complexity information"
         name="Avatar Draw Info">
@@ -3999,14 +4042,17 @@
                  function="Advanced.ToggleConsole"
                  parameter="debug" />
             </menu_item_check>
-            <menu_item_call
+            <menu_item_check
              label="Notifications Console"
              name="Notifications"
              shortcut="control|shift|5">
-              <menu_item_call.on_click
+              <menu_item_check.on_click
                function="Floater.Toggle"
                parameter="notifications_console" />
-            </menu_item_call>
+              <menu_item_check.on_check
+               function="Kokua.FloaterVisible"
+               parameter="notifications_console" />
+            </menu_item_check>
             <menu_item_check
              label="Region Debug Console"
              name="Region Debug Console"
@@ -4467,15 +4513,6 @@
                 <menu_item_check.on_click
                  function="Advanced.TogglePeriodicSlowFrame"
                  parameter="points" />
-            </menu_item_check>
-            <menu_item_check
-             label="Frame Test"
-             name="Frame Test">
-                <menu_item_check.on_check
-                 function="Advanced.CheckFrameTest"
-                 parameter="Frame Test" />
-                <menu_item_check.on_click
-                 function="Advanced.ToggleFrameTest" />
             </menu_item_check>
           <menu_item_call
              label="Frame Profile"
@@ -5580,13 +5617,16 @@
          label="XUI"
          name="XUI"
          tear_off="true">
-            <menu_item_call
+            <menu_item_check
              label="Show Color settings"
              name="Color Settings">
-                <menu_item_call.on_click
+                <menu_item_check.on_click
                  function="Floater.Toggle"
                  parameter="settings_color" />
-            </menu_item_call>
+                <menu_item_check.on_check
+                 function="Kokua.FloaterVisible"
+                 parameter="settings_color" />
+            </menu_item_check>
             <menu_item_call
                label="Reload Color Settings"
                name="Reload Color Settings">
@@ -5628,13 +5668,16 @@
             <menu_item_call.on_click
              function="Advanced.FlushNameCaches" />
           </menu_item_call>
-          <menu_item_call
+          <menu_item_check
            label="XUI Preview Tool"
            name="UI Preview Tool">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
              function="Floater.Toggle"
              parameter="ui_preview" />
-          </menu_item_call>
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="ui_preview" />
+          </menu_item_check>
           <menu_item_call
            label="Cycle All Floaters"
            name="Cycle All Floaters">

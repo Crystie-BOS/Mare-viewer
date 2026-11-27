@@ -406,15 +406,17 @@
     </menu_item_call>
   </context_menu>
   <menu_item_separator/>
-  <menu_item_call
+  <menu_item_check
     label="Sit / stand"
     layout="topleft"
     name="Sit stand">
-    <menu_item_call.on_click
+    <menu_item_check.on_click
      function="Self.ToggleSitStand"/>
-    <menu_item_call.on_enable
+    <menu_item_check.on_enable
      function="Self.EnableSitStand" />
-  </menu_item_call>
+    <menu_item_check.on_check
+     function="Self.IsSitting" />
+  </menu_item_check>
   <menu_item_check
      label="Fly / land"
      name="Fly land">
