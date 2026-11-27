@@ -648,17 +648,6 @@
 	label="Communication"
 	name="Status"
 	tear_off="true">
-	        <menu_item_check
-		label="My Voice"
-		name="ShowVoice"
-		visibility_control="VoiceMorphingEnabled">
-		<menu_item_check.on_check
-		function="Floater.Visible"
-		parameter="voice_effect" />
-		<menu_item_check.on_click
-		function="Floater.Toggle"
-		parameter="voice_effect" />
-		</menu_item_check>
         <!-- <Kokua> from the Kokua menu -->
         <menu_item_check
          label="Speak"
@@ -4467,12 +4456,6 @@
             <menu_item_call.on_click
              function="Advanced.ClickHDRIPreview" />
           </menu_item_call>
-          <menu_item_call
-           label="GLTF Scene Preview"
-           name="GLTF Scene Preview">
-            <menu_item_call.on_click
-             function="Advanced.ClickGLTFScenePreview" />
-          </menu_item_call>
         </menu>
       <menu
         create_jump_keys="true"
@@ -4983,16 +4966,6 @@
               <menu_item_check.on_click
                function="ToggleControl"
                parameter="AuditTexture" />
-            </menu_item_check>
-            <menu_item_check
-             label="Texture Atlas (experimental)"
-             name="Texture Atlas">
-              <menu_item_check.on_check
-               function="CheckControl"
-               parameter="EnableTextureAtlas" />
-              <menu_item_check.on_click
-               function="ToggleControl"
-               parameter="EnableTextureAtlas" />
             </menu_item_check>
               <menu_item_check
              label="Render Attached Lights"
@@ -5878,17 +5851,6 @@
                  function="Advanced.ToggleInfoDisplay"
                  parameter="impostors" />
             </menu_item_check>
-<!-- Appears not to exist anymore
-            <menu_item_check
-             label="Debug Rotation"
-             name="Debug Rotation">
-                <menu_item_check.on_check
-                 function="CheckControl"
-                 parameter="DebugAvatarRotation" />
-                <menu_item_check.on_click
-                 function="ToggleControl"
-                 parameter="DebugAvatarRotation" />
-            </menu_item_check> -->
             <menu_item_call
              label="Dump Attachments"
              name="Dump Attachments">
