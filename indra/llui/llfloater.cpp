@@ -1329,6 +1329,13 @@ void LLFloater::setMinimized(bool minimize)
 
     if (minimize == mMinimized) return;
 
+    // <Kokua> a floater hidden with its minimized group follows the group, see KokuaFloaterGroups::minimized()
+    if (KokuaFloaterGroups::hiddenByMinimize(this))
+    {
+        return;
+    }
+    // </Kokua>
+
     if (mMinimizeSignal)
     {
         (*mMinimizeSignal)(this, LLSD(minimize));
@@ -1450,6 +1457,7 @@ void LLFloater::setMinimized(bool minimize)
     make_ui_sound("UISndWindowClose");
     updateTitleButtons();
     applyTitle ();
+    KokuaFloaterGroups::minimized(this, minimize);  // <Kokua/> minimizing a floater minimizes its group
 }
 
 void LLFloater::setFocus( bool b )
@@ -2908,6 +2916,13 @@ void LLFloaterView::destroyAllChildren()
 
 void LLFloaterView::closeAllChildren(bool app_quitting)
 {
+    // <Kokua> the floaters hidden with a minimized group are shown again, so that they are closed too
+    if (!app_quitting)
+    {
+        KokuaFloaterGroups::restoreMinimizedGroups();
+    }
+    // </Kokua>
+
     // iterate over a copy of the list, because closing windows will destroy
     // some windows on the list.
     child_list_t child_list = *(getChildList());

@@ -22,6 +22,7 @@
 
 #include "kokuafloatergroups.h"
 
+#include "llapp.h"
 #include "llfloater.h"
 #include "llrender2dutils.h"
 #include "llui.h"
@@ -48,6 +49,8 @@ LLHandle<LLFloater> KokuaFloaterGroups::sSecond;
 KokuaFloaterGroups::ESide KokuaFloaterGroups::sSecondSide = KokuaFloaterGroups::SIDE_NONE;
 bool KokuaFloaterGroups::sGroupDrag = false;
 bool KokuaFloaterGroups::sAdjusting = false;
+std::vector<KokuaFloaterGroups::MinimizedGroup> KokuaFloaterGroups::sMinimized;
+bool KokuaFloaterGroups::sMinimizing = false;
 
 //static
 bool KokuaFloaterGroups::enabled()
@@ -171,6 +174,19 @@ bool KokuaFloaterGroups::isGrouped(const LLFloater* floater)
 //static
 void KokuaFloaterGroups::removeFloater(const LLFloater* floater)
 {
+    if (sMinimizing)
+    {
+        return;     // hidden or shown with its minimized group, see minimized()
+    }
+    // The bar of a minimized group closed some other way (by a script or a command): bring the others back
+    for (size_t i = 0; i < sMinimized.size(); ++i)
+    {
+        if (sMinimized[i].mBar.get() == floater)
+        {
+            showMinimizedGroup(i, false);
+            break;
+        }
+    }
     group_t* group = findGroup(floater);
     if (group)
     {
@@ -831,6 +847,132 @@ void KokuaFloaterGroups::screenResized(const LLRect& screen, const std::function
     }
     // A group bigger than the new screen keeps its size: as when it is dragged, it only has to stay reachable
     fitOnScreen(screen);
+}
+
+//static
+void KokuaFloaterGroups::restoreMinimizedGroups()
+{
+    while (!sMinimized.empty())
+    {
+        const size_t count = sMinimized.size();
+        LLFloater* bar = sMinimized.back().mBar.get();
+        if (bar && bar->isMinimized())
+        {
+            bar->setMinimized(false);   // shows the group, see minimized()
+        }
+        if (sMinimized.size() == count)
+        {
+            showMinimizedGroup(count - 1, bar != nullptr);
+        }
+    }
+}
+
+//static
+bool KokuaFloaterGroups::hiddenByMinimize(const LLFloater* floater)
+{
+    for (const MinimizedGroup& minimized_group : sMinimized)
+    {
+        for (const LLHandle<LLFloater>& handle : minimized_group.mHidden)
+        {
+            if (handle.get() == floater)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+//static
+void KokuaFloaterGroups::minimized(LLFloater* floater, bool minimize)
+{
+    if (sMinimizing || !floater)
+    {
+        return;
+    }
+    if (!minimize)
+    {
+        for (size_t i = 0; i < sMinimized.size(); ++i)
+        {
+            if (sMinimized[i].mBar.get() == floater)
+            {
+                showMinimizedGroup(i, true);
+                return;
+            }
+        }
+        return;
+    }
+    group_t* group = enabled() ? findGroup(floater) : nullptr;
+    if (!group)
+    {
+        return;
+    }
+    MinimizedGroup minimized_group;
+    minimized_group.mBar = floater->getHandle();
+    minimized_group.mBarRect = floater->getRestoredRect();
+    const group_t members = *group;
+    sMinimizing = true;
+    for (const LLHandle<LLFloater>& handle : members)
+    {
+        LLFloater* member = handle.get();
+        if (member && member != floater && member->getVisible())
+        {
+            minimized_group.mHidden.push_back(handle);
+            member->setVisible(false);
+        }
+    }
+    sMinimizing = false;
+    sMinimized.push_back(minimized_group);
+    pruneGroups();      // the hidden floaters leave sGroups while minimized; showMinimizedGroup() joins them again
+}
+
+//static
+void KokuaFloaterGroups::showMinimizedGroup(size_t index, bool rejoin)
+{
+    const MinimizedGroup minimized_group = sMinimized[index];
+    sMinimized.erase(sMinimized.begin() + index);
+
+    LLFloater* bar = minimized_group.mBar.get();
+    S32 delta_x = 0;
+    S32 delta_y = 0;
+    if (bar)
+    {
+        // The bar may have been dragged while minimized: the others follow it
+        const LLRect bar_rect = bar->getRestoredRect();
+        delta_x = bar_rect.mLeft - minimized_group.mBarRect.mLeft;
+        delta_y = bar_rect.mBottom - minimized_group.mBarRect.mBottom;
+    }
+    if (LLApp::isExiting())
+    {
+        return;     // quitting: the hidden floaters are closed as they are
+    }
+    group_t group;
+    if (bar && rejoin)
+    {
+        group.push_back(minimized_group.mBar);
+    }
+    sMinimizing = true;
+    for (const LLHandle<LLFloater>& handle : minimized_group.mHidden)
+    {
+        LLFloater* member = handle.get();
+        if (member && !member->isDead())
+        {
+            if (delta_x != 0 || delta_y != 0)
+            {
+                LLRect rect = member->getRect();
+                rect.translate(delta_x, delta_y);
+                member->setShapeInGroup(rect);
+            }
+            member->setVisible(true);
+            group.push_back(handle);
+        }
+    }
+    sMinimizing = false;
+    if (group.size() >= 2)
+    {
+        sGroups.push_back(group);
+        pruneGroups();  // splits it again if the floaters no longer touch
+    }
 }
 
 //static

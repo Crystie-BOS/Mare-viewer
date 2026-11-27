@@ -60,6 +60,15 @@ public:
     // Called when a floater is hidden or closed
     static void removeFloater(const LLFloater* floater);
 
+    // Called at the end of LLFloater::setMinimized(). As in Haiku, minimizing a floater of a group minimizes the
+    // group: that floater becomes the group's minimized bar and the others are hidden until it is restored.
+    // Closing the bar closes only that floater, and the others are shown again
+    static void minimized(LLFloater* floater, bool minimize);
+    // True for a floater hidden with its minimized group: LLFloater::setMinimized() leaves it alone
+    static bool hiddenByMinimize(const LLFloater* floater);
+    // Called before Close All: every minimized group is restored, so that all its floaters are closed
+    static void restoreMinimizedGroups();
+
     // Called from LLFloater::handleReshape when the user resized a floater: the floaters of its group on the
     // moved edges follow them, as in Haiku, so the group neither overlaps nor comes apart
     static void resized(LLFloater* floater, const LLRect& old_rect);
@@ -87,6 +96,16 @@ private:
     static void findSecond(LLFloater* floater, S32 distance);
     static bool overlapsGroupFloaters(const LLFloater* floater, const LLRect& rect, const LLFloater* other);
     static void drawSide(const LLFloater* floater, const LLRect& other, ESide side, S32 thickness, const LLColor4& color);
+
+    struct MinimizedGroup
+    {
+        LLHandle<LLFloater> mBar;                 // the floater minimized by the user
+        LLRect mBarRect;                           // its rect before it was minimized
+        std::vector<LLHandle<LLFloater> > mHidden; // the other floaters of the group
+    };
+    static void showMinimizedGroup(size_t index, bool rejoin);
+    static std::vector<MinimizedGroup> sMinimized;
+    static bool sMinimizing;    // while minimized() hides or shows floaters, so that they do not leave their group
 
     static std::vector<group_t> sGroups;
     static LLHandle<LLFloater> sDragged;
