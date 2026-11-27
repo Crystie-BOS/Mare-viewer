@@ -30,7 +30,6 @@
             <menu_item_check label="Inventar"  name="Inventory"/>
             <menu_item_check label="Gesten"  name="Gestures"/>
             <menu label="Status" name="Status">
-                <menu_item_check label="My Voice"  name="ShowVoice"/>
                 <menu_item_call label="Abwesend"  name="Set Away"/>
                 <menu_item_check label="Nicht stören"  name="Do Not Disturb"/>
             </menu>
