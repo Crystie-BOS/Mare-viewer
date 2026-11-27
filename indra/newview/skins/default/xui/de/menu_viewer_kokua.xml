@@ -52,9 +52,6 @@
             <menu_item_call label="L$ kaufen..."  name="Buy and Sell L$"/>
             <menu_item_call label="Marktplatz-Auflistungen..."  name="MarketplaceListings"/>
             <menu_item_check label="Unterhaltungen..."  name="Conversations"/>
-            <menu_item_call label="Facebook..."  name="Facebook"/>
-            <menu_item_call label="Twitter..."  name="Twitter"/>
-            <menu_item_call label="Flickr..."  name="Flickr"/>
             <menu_item_check label="Chat in der Nähe"  name="Nearby Chat"/>
             <menu_item_call label="Leute in der Nähe"  name="Active Speakers"/>
             <menu_item_call label="Avatar auswählen..."  name="Avatar Picker"/>
@@ -430,7 +427,6 @@
 			<menu_item_check label="Kamera-Versatz" name="Camera Offset"/>
 			<menu_item_check label="Framerate randomisieren" name="Randomize Framerate"/>
 			<menu_item_check label="Periodic Slow Frame" name="Periodic Slow Frame"/>
-			<menu_item_check label="Frame-Test" name="Frame Test"/>
 			<menu_item_call label="Rahmenprofil" name="Frame Profile"/>
 			<menu_item_call label="Benchmark" name="Benchmark"/>
 		</menu>
