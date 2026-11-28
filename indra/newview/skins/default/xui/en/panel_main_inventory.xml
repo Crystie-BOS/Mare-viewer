@@ -151,14 +151,14 @@
        max_length_chars="300"
        highlight_text_field="true"
        name="inventory search editor"
-       width="255" />
-      <!-- Kokua: Finder-like search criteria -->
+       width="280" />
+      <!-- Kokua: Finder-like search criteria; with it on, the search field is shortened to make room for it -->
       <button
        follows="top|right"
        height="23"
        label="+"
        layout="topleft"
-       left_pad="1"
+       right="-1"
        name="search_criteria_btn"
        is_toggle="true"
        tool_tip="Search criteria, as in the Finder: name, description, creator or UUID"

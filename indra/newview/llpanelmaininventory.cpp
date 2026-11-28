@@ -330,7 +330,11 @@ bool LLPanelMainInventory::postBuild()
     {
         mCriteriaMovedViews.push_back(std::make_pair(view, getRect().getHeight() - view->getRect().mTop));
     }
-    getChild<LLButton>("search_criteria_btn")->setCommitCallback([this](LLUICtrl*, const LLSD&) { toggleSearchCriteria(); });
+    LLButton* criteria_button = getChild<LLButton>("search_criteria_btn");
+    criteria_button->setCommitCallback([this](LLUICtrl*, const LLSD&) { toggleSearchCriteria(); });
+    // The XML keeps LL's search field, under the button: how far its right edge goes past the button's, which both
+    // follow, gives LL's width back with the criteria off
+    mSearchEditorPastButton = mFilterEditor ? mFilterEditor->getRect().mRight - criteria_button->getRect().mRight : 0;
     mSearchCriteriaEnabledConn = gSavedSettings.getControl("KokuaInventorySearchFilters")->getSignal()->connect(
         [this](LLControlVariable*, const LLSD&, const LLSD&) { updateSearchCriteriaEnabled(); });
     updateSearchCriteriaEnabled();
@@ -1245,7 +1249,7 @@ void LLPanelMainInventory::updateSearchCriteriaEnabled()
     {
         LLRect rect = mFilterEditor->getRect();
         // From the button, which follows the right edge: the floater may have another size than in the XML
-        rect.mRight = enabled ? button->getRect().mLeft - 1 : button->getRect().mRight;
+        rect.mRight = enabled ? button->getRect().mLeft - 1 : button->getRect().mRight + mSearchEditorPastButton;
         mFilterEditor->setShape(rect);
     }
     if (!enabled && mSearchCriteriaPanel->getVisible())

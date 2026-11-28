@@ -251,6 +251,7 @@ private:
     void                    checkSearchCriteriaState();
     void                    updateSearchCriteriaEnabled();          // KokuaInventorySearchFilters on or off
     boost::signals2::scoped_connection mSearchCriteriaEnabledConn;
+    S32                     mSearchEditorPastButton = 0;            // LL's search field right edge, past the + button's
     // </Kokua>
     LLPanel* mCombinationViewPanel;
 
