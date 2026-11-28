@@ -221,6 +221,14 @@ void KokuaFloaterGroups::removeFloater(const LLFloater* floater)
             break;
         }
     }
+    // A floater opened again and then closed while its group is minimized does not come back with the group
+    for (MinimizedGroup& minimized_group : sMinimized)
+    {
+        minimized_group.mHidden.erase(std::remove_if(minimized_group.mHidden.begin(), minimized_group.mHidden.end(),
+                                                     [floater](const LLHandle<LLFloater>& handle)
+                                                     { return handle.get() == floater; }),
+                                      minimized_group.mHidden.end());
+    }
     group_t* group = findGroup(floater);
     if (group)
     {
@@ -1006,6 +1014,11 @@ void KokuaFloaterGroups::restoreMinimizedGroups()
 //static
 bool KokuaFloaterGroups::hiddenByMinimize(const LLFloater* floater)
 {
+    // Opened again by the user (a toolbar button, a shortcut) while its group is minimized, it is on its own
+    if (!floater || floater->getVisible())
+    {
+        return false;
+    }
     for (const MinimizedGroup& minimized_group : sMinimized)
     {
         for (const LLHandle<LLFloater>& handle : minimized_group.mHidden)
@@ -1091,7 +1104,7 @@ void KokuaFloaterGroups::showMinimizedGroup(size_t index, bool rejoin)
     for (const LLHandle<LLFloater>& handle : minimized_group.mHidden)
     {
         LLFloater* member = handle.get();
-        if (member && !member->isDead())
+        if (member && !member->isDead() && !member->getVisible())  // one opened again meanwhile stays on its own
         {
             if (delta_x != 0 || delta_y != 0)
             {
