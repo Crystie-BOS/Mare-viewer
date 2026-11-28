@@ -35,7 +35,6 @@
 #include "llcheckboxctrl.h"
 #include "llcombobox.h"
 #include "llcallbacklist.h"  // <Kokua/> Finder-like search criteria
-#include "lltexteditor.h"    // <Kokua/>
 #include "lldndbutton.h"
 #include "llfilepicker.h"
 #include "llinventorybridge.h"
@@ -1414,22 +1413,9 @@ void LLPanelMainInventory::applySearchCriteria()
         criterion.mOperator = comparison == "begins_with" ? LLInventoryFilter::SearchCriterion::OP_BEGINS_WITH
                             : comparison == "is" ? LLInventoryFilter::SearchCriterion::OP_IS
                             : comparison == "is_not" ? LLInventoryFilter::SearchCriterion::OP_IS_NOT
-                            : comparison == "regex" ? LLInventoryFilter::SearchCriterion::OP_REGEX
                             : LLInventoryFilter::SearchCriterion::OP_CONTAINS;
-        LLLineEditor* value = row->getChild<LLLineEditor>("value");
-        criterion.mValue = value->getText();
-
-        KokuaRegex::EState state = KokuaRegex::STATE_OK;
-        std::string error;
-        if (criterion.mOperator == LLInventoryFilter::SearchCriterion::OP_REGEX && !criterion.mValue.empty()
-            && LLTextEditor::checkRegex(criterion.mValue, true, &error) == LLTextEditor::REGEX_INVALID)
-        {
-            state = KokuaRegex::STATE_INVALID;
-        }
-        value->setFgColor(KokuaRegex::stateColor(state, "TextFgColor"));
-        value->setToolTip(KokuaRegex::stateToolTip(state, error, LLStringUtil::null));
-
-        if (!criterion.mValue.empty() && state == KokuaRegex::STATE_OK)
+        criterion.mValue = row->getChild<LLLineEditor>("value")->getText();
+        if (!criterion.mValue.empty())
         {
             criteria.push_back(criterion);
         }

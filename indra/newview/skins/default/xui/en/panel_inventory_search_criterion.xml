@@ -73,10 +73,6 @@
      label="is not"
      name="is_not"
      value="is_not" />
-    <combo_box.item
-     label="matches regex"
-     name="regex"
-     value="regex" />
   </combo_box>
   <!-- Kind: is / is not, and a list of kinds in place of the value -->
   <combo_box

@@ -1342,17 +1342,6 @@ void LLInventoryFilter::setSearchCriteria(const std::vector<SearchCriterion>& cr
         compiled.mCriterion = criterion;
         compiled.mUpperValue = criterion.mValue;
         LLStringUtil::toUpper(compiled.mUpperValue);
-        if (criterion.mOperator == SearchCriterion::OP_REGEX)
-        {
-            try
-            {
-                compiled.mRegex.assign(KokuaRegex::toWide(criterion.mValue), boost::wregex::perl | boost::wregex::icase);
-            }
-            catch (const boost::regex_error&)
-            {
-                // Left empty: matches nothing
-            }
-        }
         mCompiledCriteria.push_back(compiled);
     }
     setModified(FILTER_RESTART);
@@ -1459,20 +1448,6 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
             break;
         case SearchCriterion::OP_IS_NOT:
             met = label != compiled.mUpperValue;
-            break;
-        case SearchCriterion::OP_REGEX:
-            if (!compiled.mRegex.empty())
-            {
-                try
-                {
-                    met = boost::regex_search(KokuaRegex::toWide(label), compiled.mRegex,
-                                              boost::match_default | boost::match_not_dot_newline);
-                }
-                catch (const std::runtime_error&)
-                {
-                    met = false;    // too complex for this label
-                }
-            }
             break;
         default:
             met = label.find(compiled.mUpperValue) != std::string::npos;

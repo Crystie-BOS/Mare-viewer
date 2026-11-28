@@ -297,7 +297,7 @@ public:
     struct SearchCriterion
     {
         enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND, ATTR_CREATED, ATTR_PERMISSIONS, ATTR_STATE };
-        enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_REGEX, OP_IS_NOT, OP_WITHIN_LAST, OP_BEFORE, OP_AFTER };
+        enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_IS_NOT, OP_WITHIN_LAST, OP_BEFORE, OP_AFTER };
         EAttribute  mAttribute = ATTR_NAME;
         EOperator   mOperator = OP_CONTAINS;
         std::string mValue;
@@ -464,13 +464,11 @@ private:
     std::string::size_type          mRegexCheckedOffset = std::string::npos;
     std::string::size_type          mRegexCheckedLength = 0;
 
-    // Finder-like search criteria, ready to match: the value in upper case like the searchable strings,
-    // the regular expression compiled (an invalid one matches nothing, its row shows why)
+    // Finder-like search criteria, ready to match: the value in upper case like the searchable strings
     struct CompiledCriterion
     {
         SearchCriterion mCriterion;
         std::string     mUpperValue;
-        boost::wregex   mRegex;
     };
     bool                checkAgainstSearchCriteria(const class LLFolderViewModelItemInventory* listener) const;
     static bool         isOfKind(const class LLFolderViewModelItemInventory* listener, const std::string& kind);
