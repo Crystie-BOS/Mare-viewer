@@ -1441,6 +1441,9 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
         case SearchCriterion::OP_IS:
             met = label == compiled.mUpperValue;
             break;
+        case SearchCriterion::OP_IS_NOT:
+            met = label != compiled.mUpperValue;
+            break;
         case SearchCriterion::OP_REGEX:
             if (!compiled.mRegex.empty())
             {

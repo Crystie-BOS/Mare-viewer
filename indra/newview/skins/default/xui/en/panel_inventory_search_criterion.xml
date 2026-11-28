@@ -70,6 +70,10 @@
      name="is"
      value="is" />
     <combo_box.item
+     label="is not"
+     name="is_not"
+     value="is_not" />
+    <combo_box.item
      label="matches regex"
      name="regex"
      value="regex" />

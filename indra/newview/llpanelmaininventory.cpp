@@ -1343,6 +1343,7 @@ void LLPanelMainInventory::applySearchCriteria()
         const std::string comparison = row->getChild<LLComboBox>("operator")->getValue().asString();
         criterion.mOperator = comparison == "begins_with" ? LLInventoryFilter::SearchCriterion::OP_BEGINS_WITH
                             : comparison == "is" ? LLInventoryFilter::SearchCriterion::OP_IS
+                            : comparison == "is_not" ? LLInventoryFilter::SearchCriterion::OP_IS_NOT
                             : comparison == "regex" ? LLInventoryFilter::SearchCriterion::OP_REGEX
                             : LLInventoryFilter::SearchCriterion::OP_CONTAINS;
         LLLineEditor* value = row->getChild<LLLineEditor>("value");
