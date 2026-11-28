@@ -2988,6 +2988,7 @@ void LLFloaterView::hiddenFloaterClosed(LLFloater* floater)
 
 void LLFloaterView::hideAllFloaters()
 {
+    KokuaFloaterGroups::setHidingAll(true);  // <Kokua/> the hidden floaters keep their groups
     child_list_t child_list = *(getChildList());
 
     for (child_list_iter_t it = child_list.begin(); it != child_list.end(); ++it)
@@ -3016,6 +3017,7 @@ void LLFloaterView::showHiddenFloaters()
         it->second.disconnect();
     }
     mHiddenFloaters.clear();
+    KokuaFloaterGroups::setHidingAll(false);  // <Kokua/>
 }
 
 bool LLFloaterView::allChildrenClosed()

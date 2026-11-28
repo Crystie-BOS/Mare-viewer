@@ -62,6 +62,9 @@ public:
 
     // Called when a floater is hidden or closed
     static void removeFloater(const LLFloater* floater);
+    // Called around LLFloaterView::hideAllFloaters() and showHiddenFloaters() (Hide UI, mouselook): the floaters
+    // hidden there keep their groups
+    static void setHidingAll(bool hiding);
 
     // Called at the end of LLFloater::setMinimized(). As in Haiku, minimizing a floater of a group minimizes the
     // group: that floater becomes the group's minimized bar and the others are hidden until it is restored.
@@ -111,6 +114,7 @@ private:
     static void showMinimizedGroup(size_t index, bool rejoin);
     static std::vector<MinimizedGroup> sMinimized;
     static bool sMinimizing;    // while minimized() hides or shows floaters, so that they do not leave their group
+    static bool sHidingAll;     // while all floaters are hidden by LLFloaterView::hideAllFloaters()
 
     static std::vector<group_t> sGroups;
     static LLHandle<LLFloater> sDragged;

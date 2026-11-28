@@ -51,6 +51,7 @@ bool KokuaFloaterGroups::sGroupDrag = false;
 bool KokuaFloaterGroups::sAdjusting = false;
 std::vector<KokuaFloaterGroups::MinimizedGroup> KokuaFloaterGroups::sMinimized;
 bool KokuaFloaterGroups::sMinimizing = false;
+bool KokuaFloaterGroups::sHidingAll = false;
 
 //static
 bool KokuaFloaterGroups::enabled()
@@ -96,6 +97,10 @@ KokuaFloaterGroups::group_t* KokuaFloaterGroups::findGroup(const LLFloater* floa
 //static
 void KokuaFloaterGroups::pruneGroups()
 {
+    if (sHidingAll)
+    {
+        return;     // hidden with the whole UI, see setHidingAll()
+    }
     for (group_t& group : sGroups)
     {
         group.erase(std::remove_if(group.begin(), group.end(),
@@ -172,6 +177,16 @@ bool KokuaFloaterGroups::isGrouped(const LLFloater* floater)
 }
 
 //static
+void KokuaFloaterGroups::setHidingAll(bool hiding)
+{
+    sHidingAll = hiding;
+    if (!hiding)
+    {
+        pruneGroups();  // the floaters closed while the UI was hidden leave their group now
+    }
+}
+
+//static
 void KokuaFloaterGroups::otherMembers(const LLFloater* floater, std::vector<LLFloater*>& members)
 {
     members.clear();
@@ -193,9 +208,9 @@ void KokuaFloaterGroups::otherMembers(const LLFloater* floater, std::vector<LLFl
 //static
 void KokuaFloaterGroups::removeFloater(const LLFloater* floater)
 {
-    if (sMinimizing)
+    if (sMinimizing || sHidingAll)
     {
-        return;     // hidden or shown with its minimized group, see minimized()
+        return;     // hidden or shown with its minimized group (see minimized()) or with the whole UI
     }
     // The bar of a minimized group closed some other way (by a script or a command): bring the others back
     for (size_t i = 0; i < sMinimized.size(); ++i)
