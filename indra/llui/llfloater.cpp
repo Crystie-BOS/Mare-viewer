@@ -2498,7 +2498,7 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
 
     mLastSnapRect = getSnapRect();
 
-    std::map<LLFloater*, LLRect> grouped_rects;  // <Kokua/> floater groups, placed below as a whole
+    bool any_grouped = false;  // <Kokua/> floater groups, placed below as a whole
 
     for ( child_list_const_iter_t child_it = getChildList()->begin(); child_it != getChildList()->end(); ++child_it)
     {
@@ -2513,7 +2513,7 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
         // <Kokua> placed one by one, the floaters of a group would come apart
         if (KokuaFloaterGroups::isGrouped(floaterp))
         {
-            grouped_rects[floaterp] = floaterp->getRect();
+            any_grouped = true;
             continue;
         }
         // </Kokua>
@@ -2561,25 +2561,24 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
         }
     }
 
-    // <Kokua> each floater group moves as a whole, and the dependents of its floaters follow them
-    if (!grouped_rects.empty())
+    // <Kokua> each floater group moves as a whole. The floater LL places takes its dependents along, as above;
+    // the others are moved by the group as a user reshape, which moves their dependents already
+    if (any_grouped)
     {
-        KokuaFloaterGroups::screenResized(getLocalRect(), [](LLFloater* floater) { floater->applyPositioning(NULL, false); });
-        for (const auto& [floaterp, old_rect] : grouped_rects)
+        KokuaFloaterGroups::screenResized(getLocalRect(), [](LLFloater* floaterp)
         {
+            const LLRect old_rect = floaterp->getRect();
+            floaterp->applyPositioning(NULL, false);
             const S32 translate_x = floaterp->getRect().mLeft - old_rect.mLeft;
             const S32 translate_y = floaterp->getRect().mBottom - old_rect.mBottom;
-            if (translate_x != 0 || translate_y != 0)
+            for (LLHandle<LLFloater> dependent_floater : floaterp->mDependents)
             {
-                for (LLHandle<LLFloater> dependent_floater : floaterp->mDependents)
+                if (dependent_floater.get())
                 {
-                    if (dependent_floater.get())
-                    {
-                        dependent_floater.get()->translate(translate_x, translate_y);
-                    }
+                    dependent_floater.get()->translate(translate_x, translate_y);
                 }
             }
-        }
+        });
     }
     // </Kokua>
 }
