@@ -29,6 +29,7 @@
 #include "linden_common.h"
 
 #include "lldraghandle.h"
+#include "kokuafloatergroups.h" // <Kokua/>
 
 #include "llmath.h"
 
@@ -281,6 +282,10 @@ bool LLDragHandle::handleMouseDown(S32 x, S32 y, MASK mask)
     mLastMouseScreenX = mDragLastScreenX;
     mLastMouseScreenY = mDragLastScreenY;
 
+    // <Kokua> floater groups: the group key joins or separates the floater
+    KokuaFloaterGroups::beginDrag(dynamic_cast<LLFloater*>(getParent()), mask);
+    // </Kokua>
+
     // Note: don't pass on to children
     return true;
 }
@@ -292,6 +297,10 @@ bool LLDragHandle::handleMouseUp(S32 x, S32 y, MASK mask)
     {
         // Release the mouse
         gFocusMgr.setMouseCapture( NULL );
+
+        // <Kokua> floater groups: join the floater whose edge it touches
+        KokuaFloaterGroups::endDrag(dynamic_cast<LLFloater*>(getParent()));
+        // </Kokua>
     }
 
     // Note: don't pass on to children
@@ -351,7 +360,11 @@ bool LLDragHandle::handleHover(S32 x, S32 y, MASK mask)
         mLastMouseScreenX = screen_x;
         mLastMouseScreenY = screen_y;
 
-        LLView* snap_view = getParent()->findSnapRect(new_rect, mouse_dir, SNAP_PARENT_AND_SIBLINGS, sSnapMargin);
+        // <Kokua> a floater group moves as a whole: a grouped floater snaps only to the edges of the screen
+        //LLView* snap_view = getParent()->findSnapRect(new_rect, mouse_dir, SNAP_PARENT_AND_SIBLINGS, sSnapMargin);
+        bool grouped = parent && KokuaFloaterGroups::isGrouped(parent);
+        LLView* snap_view = getParent()->findSnapRect(new_rect, mouse_dir, grouped ? SNAP_PARENT : SNAP_PARENT_AND_SIBLINGS, sSnapMargin);
+        // </Kokua>
 
         getParent()->setSnappedTo(snap_view);
         delta_x = new_rect.mLeft - pre_snap_x;
@@ -361,6 +374,11 @@ bool LLDragHandle::handleHover(S32 x, S32 y, MASK mask)
         // restore original rect so delta are detected, then call user reshape method to handle snapped floaters, etc
         getParent()->setRect(original_rect);
         getParent()->setShape(translated_rect, true);
+
+        // <Kokua> floater groups: move the rest of the group, or look for a floater to join
+        KokuaFloaterGroups::dragged(parent, getParent()->getRect().mLeft - original_rect.mLeft,
+                                    getParent()->getRect().mBottom - original_rect.mBottom, mask);
+        // </Kokua>
 
         mDragLastScreenX += delta_x;
         mDragLastScreenY += delta_y;

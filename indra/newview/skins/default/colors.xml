@@ -173,6 +173,11 @@
       name="KokuaRegexTooComplexColor"
       reference="Orange1" />
   <!-- </Kokua> -->
+  <!-- <Kokua> floater groups: the edges a dragged floater is about to join -->
+  <color
+      name="KokuaFloaterGroupColor"
+      reference="Kokua" />
+  <!-- </Kokua> -->
   <color
       name="Green1"
       value="0 1 0 1" />

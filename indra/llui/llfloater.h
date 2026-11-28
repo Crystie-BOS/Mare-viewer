@@ -384,6 +384,10 @@ public:
     void            setAutoFocus(bool focus) { mAutoFocus = focus; } // whether to automatically take focus when opened
     bool            getAutoFocus() const { return mAutoFocus; }
 
+    // <Kokua> floater groups: where the floater is when not minimized; minimized, where setMinimized(false) puts it
+    LLRect          getRestoredRect() const;
+    // </Kokua>
+
 protected:
     void            applyControlsAndPosition(LLFloater* other);
 
