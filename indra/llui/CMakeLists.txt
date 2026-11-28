@@ -29,6 +29,7 @@ set(llui_SOURCE_FILES
     lldockablefloater.cpp
     lldockcontrol.cpp
     lldraghandle.cpp
+    kokuafloatergroups.cpp
     kokuaregexstate.cpp
     lleditmenuhandler.cpp
     llemojidictionary.cpp
@@ -142,6 +143,7 @@ set(llui_HEADER_FILES
     llcontainerview.h
     llctrlselectioninterface.h
     lldraghandle.h
+    kokuafloatergroups.h
     kokuaregexstate.h
     kokuaregextext.h
     lldockablefloater.h
