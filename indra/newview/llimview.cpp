@@ -28,6 +28,8 @@
 
 #include "llimview.h"
 
+#include "kokuaimsounds.h"   // <Kokua/> a sound of its own for the IMs of a chosen avatar or group
+
 #include "llavatarnamecache.h"  // IDEVO
 #include "llchatservicehistory.h"
 #include "llavataractions.h"
@@ -251,6 +253,11 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
         conversations_floater_status = ON_TOP_AND_ITEM_IS_SELECTED;
     }
 
+    // <Kokua> a sound of its own for the IMs of a chosen avatar or group
+    const bool kokua_no_usual_sound = !is_dnd_msg && session && session_id.notNull()
+        && KokuaIMSounds::handleMessage(msg, session->isP2PSessionType() ? session->mOtherParticipantID : session_id);
+    // </Kokua>
+
     //  determine user prefs for this session
     if (session_id.isNull())
     {
@@ -276,7 +283,10 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
         if (LLAvatarTracker::instance().isBuddy(participant_id))
         {
             user_preferences = gSavedSettings.getString("NotificationFriendIMOptions");
-            if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundFriendIM")) && !play_snd_mention)
+            // <Kokua>
+            //if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundFriendIM")) && !play_snd_mention)
+            if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundFriendIM")) && !play_snd_mention && !kokua_no_usual_sound)
+            // </Kokua>
             {
                 make_ui_sound("UISndNewIncomingIMSession");
             }
@@ -284,7 +294,10 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
         else
         {
             user_preferences = gSavedSettings.getString("NotificationNonFriendIMOptions");
-            if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNonFriendIM")) && !play_snd_mention)
+            // <Kokua>
+            //if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNonFriendIM")) && !play_snd_mention)
+            if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNonFriendIM")) && !play_snd_mention && !kokua_no_usual_sound)
+            // </Kokua>
             {
                 make_ui_sound("UISndNewIncomingIMSession");
             }
@@ -293,7 +306,10 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
     else if (session->isAdHocSessionType())
     {
         user_preferences = gSavedSettings.getString("NotificationConferenceIMOptions");
-        if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundConferenceIM")) && !play_snd_mention)
+        // <Kokua>
+        //if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundConferenceIM")) && !play_snd_mention)
+        if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundConferenceIM")) && !play_snd_mention && !kokua_no_usual_sound)
+        // </Kokua>
         {
             make_ui_sound("UISndNewIncomingIMSession");
         }
@@ -301,7 +317,10 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
     else if(session->isGroupSessionType())
     {
         user_preferences = gSavedSettings.getString("NotificationGroupChatOptions");
-        if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundGroupChatIM")) && !play_snd_mention)
+        // <Kokua>
+        //if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundGroupChatIM")) && !play_snd_mention)
+        if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundGroupChatIM")) && !play_snd_mention && !kokua_no_usual_sound)
+        // </Kokua>
         {
             make_ui_sound("UISndNewIncomingIMSession");
         }
