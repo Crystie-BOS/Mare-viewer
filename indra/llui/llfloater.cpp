@@ -1178,20 +1178,14 @@ void LLFloater::setSnappedTo(const LLView* snap_view)
 }
 
 // <Kokua> floater groups
-void LLFloater::setShapeInGroup(const LLRect& new_rect)
-{
-    mSkipScreenFit = true;
-    setShape(new_rect, true);
-    mSkipScreenFit = false;
-}
-
 LLRect LLFloater::getRestoredRect() const
 {
     if (!isMinimized())
     {
         return getRect();
     }
-    // As setMinimized(false): the minimized bar keeps the top right corner of the floater
+    // As setMinimized(false) with the //MK change there (not LL's mExpandedRect origin): the minimized bar keeps
+    // the top right corner of the floater, and the floater is restored from that corner
     const LLRect& rect = getRect();
     LLRect restored;
     restored.setLeftTopAndSize(rect.mRight - mExpandedRect.getWidth(), rect.mTop, mExpandedRect.getWidth(), mExpandedRect.getHeight());
@@ -1204,7 +1198,10 @@ void LLFloater::handleReshape(const LLRect& new_rect, bool by_user)
     const LLRect old_rect = getRect();
     LLView::handleReshape(new_rect, by_user);
 
-    if (by_user && !getHost() && !mSkipScreenFit)  // <Kokua/> floater groups
+    // <Kokua> floater groups: a floater the group places is not fitted on screen on its own
+    //if (by_user && !getHost())
+    if (by_user && !getHost() && !KokuaFloaterGroups::isPlacing())
+    // </Kokua>
     {
         LLFloaterView * floaterVp = dynamic_cast<LLFloaterView*>(getParent());
         if (floaterVp)
@@ -2104,7 +2101,7 @@ void LLFloater::draw()
         // don't call LLPanel::draw() since we've implemented custom background rendering
         LLView::draw();
 
-        // <Kokua> floater groups: shared edges and the join preview
+        // <Kokua> floater groups: the join preview
         KokuaFloaterGroups::drawHighlight(this);
         // </Kokua>
     }

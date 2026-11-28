@@ -384,11 +384,7 @@ public:
     void            setAutoFocus(bool focus) { mAutoFocus = focus; } // whether to automatically take focus when opened
     bool            getAutoFocus() const { return mAutoFocus; }
 
-    // <Kokua> floater groups
-    // A user reshape (position stored, dependents moved) without fitting this floater on screen on its own,
-    // which would pull a member of a group away from the others
-    void            setShapeInGroup(const LLRect& new_rect);
-    // Where the floater is when not minimized; minimized, where setMinimized(false) puts it
+    // <Kokua> floater groups: where the floater is when not minimized; minimized, where setMinimized(false) puts it
     LLRect          getRestoredRect() const;
     // </Kokua>
 
@@ -528,7 +524,6 @@ private:
     typedef std::set<LLHandle<LLFloater> >::iterator handle_set_iter_t;
     handle_set_t    mDependents;
     bool            mTranslateWithDependents { false };
-    bool            mSkipScreenFit { false };   // <Kokua/> floater groups, see setShapeInGroup()
 
     bool            mButtonsEnabled[BUTTON_COUNT];
     F32             mButtonScale;

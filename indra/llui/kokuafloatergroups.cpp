@@ -24,8 +24,10 @@
 
 #include "llapp.h"
 #include "llfloater.h"
+#include "llfocusmgr.h"
 #include "llrender2dutils.h"
 #include "llui.h"
+#include "v4color.h"
 #include "lluicolortable.h"
 
 #include <algorithm>
@@ -44,7 +46,7 @@ LLHandle<LLFloater> KokuaFloaterGroups::sDragged;
 LLHandle<LLFloater> KokuaFloaterGroups::sCandidate;
 KokuaFloaterGroups::ESide KokuaFloaterGroups::sCandidateSide = KokuaFloaterGroups::SIDE_NONE;
 LLRect KokuaFloaterGroups::sCandidateRect;
-std::vector<LLHandle<LLFloater> > KokuaFloaterGroups::sCandidateLine;
+KokuaFloaterGroups::group_t KokuaFloaterGroups::sCandidateLine;
 LLHandle<LLFloater> KokuaFloaterGroups::sSecond;
 KokuaFloaterGroups::ESide KokuaFloaterGroups::sSecondSide = KokuaFloaterGroups::SIDE_NONE;
 bool KokuaFloaterGroups::sGroupDrag = false;
@@ -52,6 +54,7 @@ bool KokuaFloaterGroups::sAdjusting = false;
 std::vector<KokuaFloaterGroups::MinimizedGroup> KokuaFloaterGroups::sMinimized;
 bool KokuaFloaterGroups::sMinimizing = false;
 bool KokuaFloaterGroups::sHidingAll = false;
+bool KokuaFloaterGroups::sPlacing = false;
 
 //static
 bool KokuaFloaterGroups::enabled()
@@ -178,6 +181,22 @@ void KokuaFloaterGroups::splitGroups()
 bool KokuaFloaterGroups::isGrouped(const LLFloater* floater)
 {
     return enabled() && findGroup(floater) != nullptr;
+}
+
+// A user reshape (position stored, dependents moved) without LLFloater::handleReshape() fitting the floater on
+// screen on its own, which would pull a member of a group away from the others: fitOnScreen() fits the group
+//static
+void KokuaFloaterGroups::placeInGroup(LLFloater* floater, const LLRect& rect)
+{
+    sPlacing = true;
+    floater->setShape(rect, true);
+    sPlacing = false;
+}
+
+//static
+bool KokuaFloaterGroups::isPlacing()
+{
+    return sPlacing;
 }
 
 //static
@@ -323,7 +342,7 @@ void KokuaFloaterGroups::resized(LLFloater* floater, const LLRect& old_rect)
     {
         for (auto& change : changes)
         {
-            change.first->setShapeInGroup(change.second);    // a neighbour partly off screen stays there
+            placeInGroup(change.first, change.second);    // a neighbour partly off screen stays there
         }
     }
     sAdjusting = false;
@@ -624,7 +643,7 @@ bool KokuaFloaterGroups::clipJoinRect(const LLFloater* floater, LLFloater* other
 // edges of the floaters of its group that continue it, in line and touching. Two floaters side by side give
 // a line as wide as both to a floater joining them from below. members gets the floaters of that line.
 //static
-LLRect KokuaFloaterGroups::groupLine(LLFloater* other, ESide side, std::vector<LLHandle<LLFloater> >& members)
+LLRect KokuaFloaterGroups::groupLine(LLFloater* other, ESide side, group_t& members)
 {
     LLRect line = other->getRect();
     members.assign(1, other->getHandle());
@@ -690,7 +709,7 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
     sSecond = LLHandle<LLFloater>();
     sSecondSide = SIDE_NONE;
     S32 best_distance = join_distance + 1;
-    std::vector<LLHandle<LLFloater> > best_line_members;
+    group_t best_line_members;
     const LLRect& rect = floater->getRect();
     for (LLView* view : *gFloaterView->getChildList())
     {
@@ -705,7 +724,7 @@ void KokuaFloaterGroups::findCandidate(LLFloater* floater)
         {
             continue;
         }
-        std::vector<LLHandle<LLFloater> > line_members;
+        group_t line_members;
         const LLRect line = groupLine(other, side, line_members);
         std::vector<S32> lines;
         groupLines(other, side, line, lines);
@@ -869,7 +888,7 @@ void KokuaFloaterGroups::dragged(LLFloater* floater, S32 delta_x, S32 delta_y, M
             rect.translate(delta_x, delta_y);
             // As in Haiku, the group moves as a whole even when some of its floaters go off screen: only the
             // dragged floater is kept on screen, by LLDragHandle, so its title bar can always bring them back
-            other->setShapeInGroup(rect);
+            placeInGroup(other, rect);
         }
     }
 }
@@ -939,7 +958,7 @@ void KokuaFloaterGroups::fitOnScreen(const LLRect& screen)
             {
                 LLRect rect = member->getRect();
                 rect.translate(shift_x, shift_y);
-                member->setShapeInGroup(rect);
+                placeInGroup(member, rect);
             }
         }
     }
@@ -990,7 +1009,7 @@ void KokuaFloaterGroups::screenResized(const LLRect& screen, const std::function
             {
                 LLRect rect = member->getRect();
                 rect.translate(delta_x, delta_y);
-                member->setShapeInGroup(rect);
+                placeInGroup(member, rect);
             }
         }
     }
@@ -1096,7 +1115,7 @@ void KokuaFloaterGroups::showMinimizedGroup(size_t index, bool rejoin)
         delta_x = bar_rect.mLeft - minimized_group.mBarRect.mLeft;
         delta_y = bar_rect.mBottom - minimized_group.mBarRect.mBottom;
     }
-    if (LLApp::isExiting())
+    if (LLFloater::isQuitRequested() || LLApp::isExiting())
     {
         return;     // quitting: the hidden floaters are closed as they are
     }
@@ -1115,13 +1134,28 @@ void KokuaFloaterGroups::showMinimizedGroup(size_t index, bool rejoin)
             {
                 LLRect rect = member->getRect();
                 rect.translate(delta_x, delta_y);
-                member->setShapeInGroup(rect);
+                placeInGroup(member, rect);
             }
             member->setVisible(true);
             group.push_back(handle);
         }
     }
     sMinimizing = false;
+    // The others come to the front with the restored floater, which stays in front of them
+    if (bar && rejoin && gFloaterView)
+    {
+        for (const LLHandle<LLFloater>& handle : group)
+        {
+            if (LLFloater* member = handle.get())
+            {
+                if (member != bar)
+                {
+                    gFloaterView->sendChildToFront(member);
+                }
+            }
+        }
+        gFloaterView->sendChildToFront(bar);
+    }
     if (group.size() >= 2)
     {
         sGroups.push_back(group);
@@ -1230,6 +1264,16 @@ void KokuaFloaterGroups::drawHighlight(const LLFloater* floater)
 
     // While dragging with the group key, show where the floater will join
     LLFloater* dragged = sDragged.get();
+    if (sGroupDrag && (!dragged || !gFocusMgr.childHasMouseCapture(dragged)))
+    {
+        // The drag ended without LLDragHandle::handleMouseUp() (the mouse capture was taken, by a modal dialog):
+        // no join, and no highlight left behind
+        sGroupDrag = false;
+        sCandidate = LLHandle<LLFloater>();
+        sCandidateLine.clear();
+        sSecond = LLHandle<LLFloater>();
+        return;
+    }
     LLFloater* candidate = sCandidate.get();
     if (!sGroupDrag || !dragged || !candidate)
     {

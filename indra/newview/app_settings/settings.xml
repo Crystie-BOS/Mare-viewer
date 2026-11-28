@@ -522,7 +522,7 @@
     <key>KokuaFloaterGroups</key>
     <map>
       <key>Comment</key>
-      <string>Dragging a floater by its title bar with Option (Mac) or Alt near the corner of another floater joins them side by side or one above the other, aligned and with the same height or width; joined floaters move together. Dragging with the key again separates it</string>
+      <string>[Experimental] Dragging a floater by its title bar with Option (Mac) or Alt near the corner of another floater joins them side by side or one above the other, aligned and with the same height or width; joined floaters move together. Dragging with the key again separates it</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

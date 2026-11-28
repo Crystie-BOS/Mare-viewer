@@ -24,11 +24,10 @@
 #include "llhandle.h"
 #include "llrect.h"
 #include "indra_constants.h"
-#include "v4color.h"
+#include <functional>
 #include <vector>
 
-#include <functional>
-
+class LLColor4;
 class LLFloater;
 
 // Floaters dragged by the title bar with the group key (Option on Mac, Alt elsewhere) join the floater
@@ -41,8 +40,6 @@ class LLFloater;
 class KokuaFloaterGroups
 {
 public:
-    static bool enabled();
-
     // Called from LLDragHandle
     static void beginDrag(LLFloater* floater, MASK mask);
     static void dragged(LLFloater* floater, S32 delta_x, S32 delta_y, MASK mask);
@@ -82,11 +79,16 @@ public:
     // Called at the end of LLFloater::draw(), in the floater's local coordinates
     static void drawHighlight(const LLFloater* floater);
 
+    // A floater group places one of its floaters: LLFloater::handleReshape() does not fit it on screen on its own
+    static bool isPlacing();
+
 private:
     enum ESide { SIDE_NONE, SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM };
 
     typedef std::vector<LLHandle<LLFloater> > group_t;
 
+    static bool enabled();
+    static void placeInGroup(LLFloater* floater, const LLRect& rect);
     static bool canJoin(const LLFloater* floater);
     static group_t* findGroup(const LLFloater* floater);
     static void pruneGroups();
@@ -99,7 +101,7 @@ private:
     static bool joinRect(const LLFloater* floater, const LLRect& other, ESide side, S32 distance,
                          const std::vector<S32>& lines, LLRect& target);
     static bool clipJoinRect(const LLFloater* floater, LLFloater* other, ESide side, const LLRect& line, LLRect& target);
-    static LLRect groupLine(LLFloater* other, ESide side, std::vector<LLHandle<LLFloater> >& members);
+    static LLRect groupLine(LLFloater* other, ESide side, group_t& members);
     static void findCandidate(LLFloater* floater);
     static void findSecond(LLFloater* floater, S32 distance);
     static bool overlapsGroupFloaters(const LLFloater* floater, const LLRect& rect, const LLFloater* other);
@@ -109,19 +111,20 @@ private:
     {
         LLHandle<LLFloater> mBar;                 // the floater minimized by the user
         LLRect mBarRect;                           // its rect before it was minimized
-        std::vector<LLHandle<LLFloater> > mHidden; // the other floaters of the group
+        group_t mHidden;                           // the other floaters of the group
     };
     static void showMinimizedGroup(size_t index, bool rejoin);
     static std::vector<MinimizedGroup> sMinimized;
     static bool sMinimizing;    // while minimized() hides or shows floaters, so that they do not leave their group
     static bool sHidingAll;     // while all floaters are hidden by LLFloaterView::hideAllFloaters()
+    static bool sPlacing;       // while placeInGroup() reshapes a floater
 
     static std::vector<group_t> sGroups;
     static LLHandle<LLFloater> sDragged;
     static LLHandle<LLFloater> sCandidate;
     static ESide sCandidateSide;
     static LLRect sCandidateRect;
-    static std::vector<LLHandle<LLFloater> > sCandidateLine;   // the floaters whose edges form the line to join
+    static group_t sCandidateLine;      // the floaters whose edges form the line to join
     static LLHandle<LLFloater> sSecond;     // in a corner, the floater joined on the crossing side
     static ESide sSecondSide;
     static bool sGroupDrag;

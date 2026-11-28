@@ -360,7 +360,8 @@ bool LLDragHandle::handleHover(S32 x, S32 y, MASK mask)
         mLastMouseScreenX = screen_x;
         mLastMouseScreenY = screen_y;
 
-        // <Kokua> a floater group moves as a whole, so it must not snap to its own floaters
+        // <Kokua> a floater group moves as a whole: a grouped floater snaps only to the edges of the screen
+        //LLView* snap_view = getParent()->findSnapRect(new_rect, mouse_dir, SNAP_PARENT_AND_SIBLINGS, sSnapMargin);
         bool grouped = parent && KokuaFloaterGroups::isGrouped(parent);
         LLView* snap_view = getParent()->findSnapRect(new_rect, mouse_dir, grouped ? SNAP_PARENT : SNAP_PARENT_AND_SIBLINGS, sSnapMargin);
         // </Kokua>
