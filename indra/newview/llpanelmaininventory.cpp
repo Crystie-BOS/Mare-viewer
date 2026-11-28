@@ -1164,8 +1164,76 @@ void LLPanelMainInventory::updateCriterionRow(LLPanel* row)
 
 namespace
 {
-    // The start of a day typed as YYYY-MM-DD, in local time like the dates the inventory shows; days_after moves it
-    // (1: the start of the next day). False for anything that is not a real day.
+    // Days since 1970-01-01 of a date, and back (proleptic Gregorian calendar)
+    S64 kokua_days_from_civil(S32 year, S32 month, S32 day)
+    {
+        year -= month <= 2;
+        const S64 era = (year >= 0 ? year : year - 399) / 400;
+        const S64 year_of_era = year - era * 400;
+        const S64 day_of_year = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+        const S64 day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+        return era * 146097 + day_of_era - 719468;
+    }
+
+    void kokua_civil_from_days(S64 days, S32& year, S32& month, S32& day)
+    {
+        days += 719468;
+        const S64 era = (days >= 0 ? days : days - 146096) / 146097;
+        const S64 day_of_era = days - era * 146097;
+        const S64 year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365;
+        const S64 day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+        const S64 shifted_month = (5 * day_of_year + 2) / 153;
+        day = (S32)(day_of_year - (153 * shifted_month + 2) / 5 + 1);
+        month = (S32)(shifted_month < 10 ? shifted_month + 3 : shifted_month - 9);
+        year = (S32)(year_of_era + era * 400 + (month <= 2));
+    }
+
+    // The day of the month of the nth Sunday of a month, or of its last Sunday for n = 0
+    S32 kokua_sunday(S32 year, S32 month, S32 n)
+    {
+        if (n > 0)
+        {
+            const S64 first = kokua_days_from_civil(year, month, 1);
+            const S32 weekday = (S32)(((first + 4) % 7 + 7) % 7);     // 1970-01-01 was a Thursday; 0 is Sunday
+            return 1 + (7 - weekday) % 7 + (n - 1) * 7;
+        }
+        const S64 last = kokua_days_from_civil(month == 12 ? year + 1 : year, month == 12 ? 1 : month + 1, 1) - 1;
+        const S32 weekday = (S32)(((last + 4) % 7 + 7) % 7);
+        S32 y = 0, m = 0, d = 0;
+        kokua_civil_from_days(last - weekday, y, m, d);
+        return d;
+    }
+
+    // Whether Second Life time (US Pacific) is on daylight saving time at the start of a day. The change happens at
+    // 2 am, so at midnight the first day is still standard time and the last one still daylight time.
+    bool kokua_pacific_daylight_at_midnight(S32 year, S32 month, S32 day)
+    {
+        S32 start_month = 3, start_day = 0, end_month = 11, end_day = 0;
+        if (year >= 2007)
+        {
+            start_day = kokua_sunday(year, 3, 2);   // second Sunday of March
+            end_day = kokua_sunday(year, 11, 1);    // first Sunday of November
+        }
+        else
+        {
+            start_month = 4;
+            start_day = kokua_sunday(year, 4, 1);   // first Sunday of April
+            end_month = 10;
+            end_day = kokua_sunday(year, 10, 0);    // last Sunday of October
+        }
+        if (month == start_month)
+        {
+            return day > start_day;
+        }
+        if (month == end_month)
+        {
+            return day <= end_day;
+        }
+        return month > start_month && month < end_month;
+    }
+
+    // The start of a day typed as YYYY-MM-DD, in Second Life time like the dates the inventory shows (Properties);
+    // days_after moves it (1: the start of the next day). False for anything that is not a real day.
     bool kokua_start_of_day(const std::string& text, S32 days_after, time_t& start)
     {
         int year = 0, month = 0, day = 0;
@@ -1175,19 +1243,17 @@ namespace
         {
             return false;
         }
-        struct tm date = {};
-        date.tm_year = year - 1900;
-        date.tm_mon = month - 1;
-        date.tm_mday = day;
-        date.tm_isdst = -1;
-        struct tm check = date;
-        if (mktime(&check) == (time_t)-1 || check.tm_mday != day)
+        const S64 days = kokua_days_from_civil(year, month, day);
+        S32 check_year = 0, check_month = 0, check_day = 0;
+        kokua_civil_from_days(days, check_year, check_month, check_day);
+        if (check_month != month || check_day != day)
         {
             return false;   // February 30 and the like
         }
-        date.tm_mday += days_after;
-        start = mktime(&date);
-        return start != (time_t)-1;
+        kokua_civil_from_days(days + days_after, check_year, check_month, check_day);
+        const S32 pacific_offset = kokua_pacific_daylight_at_midnight(check_year, check_month, check_day) ? 7 : 8;
+        start = (time_t)((days + days_after) * 86400 + pacific_offset * 3600);
+        return true;
     }
 }
 
