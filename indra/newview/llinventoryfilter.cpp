@@ -1385,11 +1385,26 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
     {
         return true;
     }
+    const bool folder = listener->getInventoryType() == LLInventoryType::IT_CATEGORY;
     for (const CompiledCriterion& compiled : mCompiledCriteria)
     {
+        // A folder has no creation date, permissions, description, creator or asset of its own, and is not worn or
+        // a broken link: it does not meet such a criterion itself, and shows only for what it holds, as with the
+        // search text. Name, Kind and the other states are its own.
+        if (folder)
+        {
+            const SearchCriterion::EAttribute attribute = compiled.mCriterion.mAttribute;
+            const std::string& value = compiled.mCriterion.mValue;
+            if (attribute == SearchCriterion::ATTR_CREATED || attribute == SearchCriterion::ATTR_PERMISSIONS
+                || attribute == SearchCriterion::ATTR_DESCRIPTION || attribute == SearchCriterion::ATTR_CREATOR
+                || attribute == SearchCriterion::ATTR_UUID
+                || (attribute == SearchCriterion::ATTR_STATE && (value == "worn" || value == "broken_link")))
+            {
+                return false;
+            }
+        }
         if (compiled.mCriterion.mAttribute == SearchCriterion::ATTR_CREATED)
         {
-            // Folders have no creation date: they show what they hold, as with the search text
             const time_t created = listener->getCreationDate();
             bool met = false;
             switch (compiled.mCriterion.mOperator)
