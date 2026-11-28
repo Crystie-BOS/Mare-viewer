@@ -106,8 +106,12 @@ void KokuaFloaterGroups::pruneGroups()
         group.erase(std::remove_if(group.begin(), group.end(),
                                    [](const LLHandle<LLFloater>& handle)
                                    {
+                                       // Hidden, or since hosted (an IM docked back into Conversations),
+                                       // docked or made dependent: it no longer moves with the group
                                        LLFloater* floater = handle.get();
-                                       return !floater || !floater->getVisible();
+                                       return !floater || !floater->getVisible() || floater->getHost()
+                                           || floater->isDocked() || floater->isDependent()
+                                           || floater->getParent() != gFloaterView;
                                    }),
                     group.end());
     }
@@ -887,7 +891,7 @@ void KokuaFloaterGroups::fitOnScreen(const LLRect& screen)
         for (const LLHandle<LLFloater>& handle : group)
         {
             LLFloater* member = handle.get();
-            if (member && member->getVisible())   // minimized ones too, to keep their place
+            if (member && member->getVisible() && !member->getHost())   // minimized ones too, to keep their place
             {
                 if (any)
                 {
@@ -931,7 +935,7 @@ void KokuaFloaterGroups::fitOnScreen(const LLRect& screen)
         for (const LLHandle<LLFloater>& handle : group)
         {
             LLFloater* member = handle.get();
-            if (member && member->getVisible())   // minimized ones too, to keep their place
+            if (member && member->getVisible() && !member->getHost())   // minimized ones too, to keep their place
             {
                 LLRect rect = member->getRect();
                 rect.translate(shift_x, shift_y);
@@ -948,6 +952,7 @@ void KokuaFloaterGroups::screenResized(const LLRect& screen, const std::function
     {
         return;
     }
+    pruneGroups();      // a member may have been hosted or docked since it joined
     for (const group_t& group : sGroups)
     {
         // The largest floater shown places the group, the way LL places a single floater
