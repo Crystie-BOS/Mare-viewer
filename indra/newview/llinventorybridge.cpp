@@ -8944,7 +8944,13 @@ void LLRecentItemsFolderBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
         buildContextMenuOptions(flags, items, disabled_items);
 
     items.erase(std::remove(items.begin(), items.end(), std::string("New Folder")), items.end());
-    items.erase(std::remove(items.begin(), items.end(), std::string("New folder from selected")), items.end());
+    // <Kokua> Create Folder From Selected also in Recent: the new folder holds recent items, so it shows there
+    //items.erase(std::remove(items.begin(), items.end(), std::string("New folder from selected")), items.end());
+    if (!gSavedSettings.getBOOL("KokuaRecentFolderFromSelected"))
+    {
+        items.erase(std::remove(items.begin(), items.end(), std::string("New folder from selected")), items.end());
+    }
+    // </Kokua>
 
     hide_context_entries(menu, items, disabled_items);
 }

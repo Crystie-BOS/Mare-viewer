@@ -21719,6 +21719,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaRecentFolderFromSelected</key>
+    <map>
+      <key>Comment</key>
+      <string>Create Folder From Selected is offered on the folders of the inventory's Recent tab too. Off, as in LL's viewer, only on its items</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaReopenChatBarAtLogin</key>
     <map>
       <key>Comment</key>
