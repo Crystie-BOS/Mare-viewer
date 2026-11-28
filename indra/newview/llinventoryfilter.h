@@ -292,6 +292,27 @@ public:
     bool                getUseRegex() const { return mUseRegex; }
     KokuaRegex::EState  getRegexState() const { return mRegexState; }
     const std::string&  getRegexError() const { return mRegexError; }
+
+    // Search criteria as in the Finder (attribute, operator, value), all of them met (and) along with the search text
+    struct SearchCriterion
+    {
+        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND, ATTR_CREATED, ATTR_PERMISSIONS, ATTR_STATE };
+        enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_IS_NOT, OP_WITHIN_LAST, OP_BEFORE, OP_AFTER };
+        EAttribute  mAttribute = ATTR_NAME;
+        EOperator   mOperator = OP_CONTAINS;
+        std::string mValue;
+        S64         mSeconds = 0;   // ATTR_CREATED: how far back OP_WITHIN_LAST goes
+        time_t      mTime = 0;      // ATTR_CREATED: the start of the day of OP_BEFORE, the end of the day of OP_AFTER
+        bool operator==(const SearchCriterion& other) const
+        {
+            return mAttribute == other.mAttribute && mOperator == other.mOperator && mValue == other.mValue
+                && mSeconds == other.mSeconds && mTime == other.mTime;
+        }
+    };
+    void                setSearchCriteria(const std::vector<SearchCriterion>& criteria);
+    bool                hasSearchCriteria() const { return !mSearchCriteria.empty(); }
+    bool                searchCriteriaUseState() const;
+    void                refreshSearchCriteria();    // what is worn changed: filter again
     // </Kokua>
 
     void                setSingleFolderMode(bool is_single_folder) { mSingleFolderMode = is_single_folder; }
@@ -442,6 +463,19 @@ private:
     const LLFolderViewModelItem*    mRegexCheckedItem = nullptr;   // the last item check() searched by name
     std::string::size_type          mRegexCheckedOffset = std::string::npos;
     std::string::size_type          mRegexCheckedLength = 0;
+
+    // Finder-like search criteria, ready to match: the value in upper case like the searchable strings
+    struct CompiledCriterion
+    {
+        SearchCriterion mCriterion;
+        std::string     mUpperValue;
+    };
+    bool                checkAgainstSearchCriteria(const class LLFolderViewModelItemInventory* listener) const;
+    static bool         isOfKind(const class LLFolderViewModelItemInventory* listener, const std::string& kind);
+    static bool         hasPermission(const class LLFolderViewModelItemInventory* listener, const std::string& permission);
+    static bool         isInState(const class LLFolderViewModelItemInventory* listener, const std::string& state);
+    std::vector<SearchCriterion>    mSearchCriteria;
+    std::vector<CompiledCriterion>  mCompiledCriteria;
     // </Kokua>
     std::string             mUsername;
     const std::string       mName;

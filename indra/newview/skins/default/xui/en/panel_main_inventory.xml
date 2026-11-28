@@ -152,8 +152,30 @@
        highlight_text_field="true"
        name="inventory search editor"
        width="280" />
+      <!-- Kokua: Finder-like search criteria; with it on, the search field is shortened to make room for it -->
+      <button
+       follows="top|right"
+       height="23"
+       label="+"
+       layout="topleft"
+       right="-1"
+       name="search_criteria_btn"
+       is_toggle="true"
+       tool_tip="Search criteria: rows of name, description, creator, UUID, kind, creation date, permissions or state, all of them met. Not applied to the gallery view"
+       top_delta="0"
+       width="24" />
     </layout_panel>
     </layout_stack>
+    <!-- Kokua: Finder-like search criteria, one row each; shown by the + button, it moves the inventory down -->
+    <panel
+     follows="left|top|right"
+     height="0"
+     layout="topleft"
+     left="3"
+     right="-3"
+     name="search_criteria"
+     top_pad="0"
+     visible="false" />
     <!-- Kokua: in single folder view, a strip that takes drops into the open folder -->
     <panel
      background_opaque="true"
