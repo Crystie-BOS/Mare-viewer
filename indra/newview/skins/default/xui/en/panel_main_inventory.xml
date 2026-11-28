@@ -161,7 +161,7 @@
        right="-1"
        name="search_criteria_btn"
        is_toggle="true"
-       tool_tip="Search criteria, as in the Finder: name, description, creator or UUID"
+       tool_tip="Search criteria: rows of name, description, creator, UUID, kind, creation date, permissions or state, all of them met. Not applied to the gallery view"
        top_delta="0"
        width="24" />
     </layout_panel>

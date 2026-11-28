@@ -32,9 +32,9 @@
 #include "llagentcamera.h"
 #include "llappearancemgr.h"   // <Kokua/> Finder-like search criteria: what is worn
 #include "llavataractions.h"
+#include "llcallbacklist.h"  // <Kokua/> Finder-like search criteria
 #include "llcheckboxctrl.h"
 #include "llcombobox.h"
-#include "llcallbacklist.h"  // <Kokua/> Finder-like search criteria
 #include "lldndbutton.h"
 #include "llfilepicker.h"
 #include "llinventorybridge.h"
@@ -329,11 +329,11 @@ bool LLPanelMainInventory::postBuild()
     {
         mCriteriaMovedViews.push_back(std::make_pair(view, getRect().getHeight() - view->getRect().mTop));
     }
-    LLButton* criteria_button = getChild<LLButton>("search_criteria_btn");
-    criteria_button->setCommitCallback([this](LLUICtrl*, const LLSD&) { toggleSearchCriteria(); });
+    mSearchCriteriaBtn = getChild<LLButton>("search_criteria_btn");
+    mSearchCriteriaBtn->setCommitCallback([this](LLUICtrl*, const LLSD&) { toggleSearchCriteria(); });
     // The XML keeps LL's search field, under the button: how far its right edge goes past the button's, which both
     // follow, gives LL's width back with the criteria off
-    mSearchEditorPastButton = mFilterEditor ? mFilterEditor->getRect().mRight - criteria_button->getRect().mRight : 0;
+    mSearchEditorPastButton = mFilterEditor ? mFilterEditor->getRect().mRight - mSearchCriteriaBtn->getRect().mRight : 0;
     mSearchCriteriaEnabledConn = gSavedSettings.getControl("KokuaInventorySearchFilters")->getSignal()->connect(
         [this](LLControlVariable*, const LLSD&, const LLSD&) { updateSearchCriteriaEnabled(); });
     updateSearchCriteriaEnabled();
@@ -1062,13 +1062,15 @@ void LLPanelMainInventory::updateRegexState()
                                                           : KokuaRegex::stateToolTip(state, error, getString("regex_too_complex")));
 }
 
+// </Kokua>
+
 // <Kokua> Finder-like search criteria: rows of attribute, operator and value under the search field, all of them
 // met along with the search text. The + button beside the search field shows them; hiding them clears them.
 void LLPanelMainInventory::toggleSearchCriteria()
 {
     const bool show = !mSearchCriteriaPanel->getVisible();
     mSearchCriteriaPanel->setVisible(show);
-    getChild<LLButton>("search_criteria_btn")->setToggleState(show);
+    mSearchCriteriaBtn->setToggleState(show);
     if (show)
     {
         if (mCriterionRows.empty())
@@ -1095,6 +1097,11 @@ void LLPanelMainInventory::addCriterionRow(LLPanel* after)
                                                                            LLPanel::child_registry_t::instance());
     if (!row)
     {
+        return;
+    }
+    if (mCriterionRows.size() >= MAX_CRITERION_ROWS)
+    {
+        delete row;     // the add buttons are disabled at the limit: only a stray call gets here
         return;
     }
     mSearchCriteriaPanel->addChild(row);
@@ -1273,7 +1280,11 @@ void LLPanelMainInventory::removeCriterionRow(LLPanel* row)
 // The strip takes one line per row under the search field, and the views under it move down by as much
 void LLPanelMainInventory::layoutSearchCriteria()
 {
-    const S32 ROW_HEIGHT = 25;
+    const S32 ROW_HEIGHT = mCriterionRows.empty() ? 0 : mCriterionRows.front()->getRect().getHeight();
+    for (LLPanel* row : mCriterionRows)
+    {
+        row->getChild<LLButton>("add")->setEnabled(mCriterionRows.size() < MAX_CRITERION_ROWS);
+    }
     const S32 height = mSearchCriteriaPanel->getVisible() ? ROW_HEIGHT * (S32)mCriterionRows.size() : 0;
     const S32 panel_height = getRect().getHeight();
 
@@ -1308,7 +1319,7 @@ void LLPanelMainInventory::layoutSearchCriteria()
 void LLPanelMainInventory::updateSearchCriteriaEnabled()
 {
     const bool enabled = gSavedSettings.getBOOL("KokuaInventorySearchFilters");
-    LLButton* button = getChild<LLButton>("search_criteria_btn");
+    LLButton* button = mSearchCriteriaBtn;
     button->setVisible(enabled);
     if (mFilterEditor)
     {
@@ -1341,21 +1352,35 @@ void LLPanelMainInventory::checkSearchCriteriaState()
         return;
     }
     mCriteriaStateSignature = signature;
+    forEachCriteriaFilter([](LLInventoryFilter& filter) { filter.refreshSearchCriteria(); });
+}
+
+// The filters the criteria go to: every tab, the combination view's list and Received Items, as the search text.
+// Not the gallery view: it filters its items on its own, without the folder view model the criteria check.
+void LLPanelMainInventory::forEachCriteriaFilter(const std::function<void(LLInventoryFilter&)>& func)
+{
     for (S32 i = 0; i < mFilterTabs->getTabCount(); ++i)
     {
         if (LLInventoryPanel* panel = dynamic_cast<LLInventoryPanel*>(mFilterTabs->getPanelByIndex(i)))
         {
-            panel->getFilter().refreshSearchCriteria();
+            func(panel->getFilter());
         }
     }
     if (mCombinationInventoryPanel)
     {
-        mCombinationInventoryPanel->getFilter().refreshSearchCriteria();
+        func(mCombinationInventoryPanel->getFilter());
+    }
+    if (mInboxPanel)
+    {
+        if (LLInventoryPanel* inbox = mInboxPanel->findChild<LLInventoryPanel>("inventory_inbox"))
+        {
+            func(inbox->getFilter());
+        }
     }
 }
 
-// The rows with a value, to every inventory tab of this window. A row with an invalid regular expression shows
-// why and is left out.
+// The rows with a value, to every inventory tab of this window. A row with an invalid date or number shows it in red
+// and is left out.
 void LLPanelMainInventory::applySearchCriteria()
 {
     std::vector<LLInventoryFilter::SearchCriterion> criteria;
@@ -1376,7 +1401,8 @@ void LLPanelMainInventory::applySearchCriteria()
                 valid = LLStringUtil::convertToS32(amount->getText(), count) && count > 0;
                 criterion.mSeconds = (S64)count * row->getChild<LLComboBox>("date_unit")->getValue().asInteger();
                 criterion.mValue = amount->getText();
-                amount->setFgColor(LLUIColorTable::instance().getColor(valid || amount->getText().empty() ? "TextFgColor" : "KokuaRegexErrorColor"));
+                const bool shown_valid = valid || amount->getText().empty();
+                amount->setFgColor(KokuaRegex::stateColor(shown_valid ? KokuaRegex::STATE_OK : KokuaRegex::STATE_INVALID, "TextFgColor"));
             }
             else
             {
@@ -1385,7 +1411,8 @@ void LLPanelMainInventory::applySearchCriteria()
                 LLLineEditor* day = row->getChild<LLLineEditor>("date_value");
                 criterion.mValue = day->getText();
                 valid = kokua_start_of_day(criterion.mValue, after ? 1 : 0, criterion.mTime);
-                day->setFgColor(LLUIColorTable::instance().getColor(valid || day->getText().empty() ? "TextFgColor" : "KokuaRegexErrorColor"));
+                const bool shown_valid = valid || day->getText().empty();
+                day->setFgColor(KokuaRegex::stateColor(shown_valid ? KokuaRegex::STATE_OK : KokuaRegex::STATE_INVALID, "TextFgColor"));
             }
             if (valid)
             {
@@ -1399,8 +1426,10 @@ void LLPanelMainInventory::applySearchCriteria()
             criterion.mAttribute = permissions ? LLInventoryFilter::SearchCriterion::ATTR_PERMISSIONS
                                  : attribute == "state" ? LLInventoryFilter::SearchCriterion::ATTR_STATE
                                  : LLInventoryFilter::SearchCriterion::ATTR_KIND;
-            criterion.mOperator = row->getChild<LLComboBox>(permissions ? "operator_perm" : "operator_kind")->getValue().asString() == "is_not"
-                                ? LLInventoryFilter::SearchCriterion::OP_IS_NOT : LLInventoryFilter::SearchCriterion::OP_IS;
+            LLComboBox* comparison_combo = row->getChild<LLComboBox>(permissions ? "operator_perm" : "operator_kind");
+            const std::string comparison = comparison_combo->getValue().asString();
+            criterion.mOperator = comparison == "is_not" ? LLInventoryFilter::SearchCriterion::OP_IS_NOT
+                                                         : LLInventoryFilter::SearchCriterion::OP_IS;
             criterion.mValue = row->getChild<LLComboBox>(permissions ? "perm" : attribute)->getValue().asString();
             criteria.push_back(criterion);
             continue;
@@ -1415,6 +1444,7 @@ void LLPanelMainInventory::applySearchCriteria()
                             : comparison == "is_not" ? LLInventoryFilter::SearchCriterion::OP_IS_NOT
                             : LLInventoryFilter::SearchCriterion::OP_CONTAINS;
         criterion.mValue = row->getChild<LLLineEditor>("value")->getText();
+        LLStringUtil::trim(criterion.mValue);    // a space typed at the end would match nothing, without a sign why
         if (!criterion.mValue.empty())
         {
             criteria.push_back(criterion);
@@ -1429,17 +1459,7 @@ void LLPanelMainInventory::applySearchCriteria()
         mActivePanel->getRootFolder()->applyFunctorRecursively(*mSavedFolderState);
     }
 
-    for (S32 i = 0; i < mFilterTabs->getTabCount(); ++i)
-    {
-        if (LLInventoryPanel* panel = dynamic_cast<LLInventoryPanel*>(mFilterTabs->getPanelByIndex(i)))
-        {
-            panel->getFilter().setSearchCriteria(criteria);
-        }
-    }
-    if (mCombinationInventoryPanel)
-    {
-        mCombinationInventoryPanel->getFilter().setSearchCriteria(criteria);
-    }
+    forEachCriteriaFilter([&criteria](LLInventoryFilter& filter) { filter.setSearchCriteria(criteria); });
 
     if (mActivePanel && was_filtering && !mActivePanel->getFilter().isNotDefault() && !mSingleFolderMode)
     {
@@ -1450,7 +1470,6 @@ void LLPanelMainInventory::applySearchCriteria()
         mActivePanel->getRootFolder()->scrollToShowSelection();
     }
 }
-// </Kokua>
 // </Kokua>
 
 bool LLPanelMainInventory::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,

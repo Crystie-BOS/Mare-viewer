@@ -1327,7 +1327,10 @@ void LLInventoryFilter::setUseRegex(bool use_regex)
     }
 }
 
-// Finder-like search criteria: a new set restarts the filter. Rows without a value are left out by the caller.
+// </Kokua>
+
+// <Kokua> Finder-like search criteria
+// A new set restarts the filter. Rows without a value are left out by the caller.
 void LLInventoryFilter::setSearchCriteria(const std::vector<SearchCriterion>& criteria)
 {
     if (criteria == mSearchCriteria)
@@ -1404,8 +1407,10 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
             case SearchCriterion::OP_BEFORE:
                 met = created < compiled.mCriterion.mTime;
                 break;
-            default:
+            case SearchCriterion::OP_AFTER:
                 met = created >= compiled.mCriterion.mTime;
+                break;
+            default:
                 break;
             }
             if (!met)
@@ -1473,7 +1478,10 @@ bool LLInventoryFilter::isOfKind(const LLFolderViewModelItemInventory* listener,
         const LLInventoryObject* object = gInventory.getObject(listener->getUUID());
         return object && object->getIsLinkType();
     }
-    if (kind == "folder")       return type == LLInventoryType::IT_CATEGORY;
+    if (kind == "folder")
+    {
+        return type == LLInventoryType::IT_CATEGORY;
+    }
     if (kind == "coalesced")
     {
         // Several objects taken into inventory together, as one item
@@ -1481,24 +1489,63 @@ bool LLInventoryFilter::isOfKind(const LLFolderViewModelItemInventory* listener,
         return item && type == LLInventoryType::IT_OBJECT
             && (item->getFlags() & LLInventoryItemFlags::II_FLAGS_OBJECT_HAS_MULTIPLE_ITEMS) != 0;
     }
-    if (kind == "object")       return type == LLInventoryType::IT_OBJECT || type == LLInventoryType::IT_ATTACHMENT;
-    if (kind == "texture")      return type == LLInventoryType::IT_TEXTURE || type == LLInventoryType::IT_SNAPSHOT;
-    if (kind == "notecard")     return type == LLInventoryType::IT_NOTECARD;
-    if (kind == "script")       return type == LLInventoryType::IT_LSL;
-    if (kind == "animation")    return type == LLInventoryType::IT_ANIMATION;
-    if (kind == "sound")        return type == LLInventoryType::IT_SOUND;
-    if (kind == "gesture")      return type == LLInventoryType::IT_GESTURE;
-    if (kind == "landmark")     return type == LLInventoryType::IT_LANDMARK;
-    if (kind == "callingcard")  return type == LLInventoryType::IT_CALLINGCARD;
-    if (kind == "settings")     return type == LLInventoryType::IT_SETTINGS;
-    if (kind == "material")     return type == LLInventoryType::IT_MATERIAL;
+    if (kind == "object")
+    {
+        return type == LLInventoryType::IT_OBJECT || type == LLInventoryType::IT_ATTACHMENT;
+    }
+    if (kind == "texture")
+    {
+        return type == LLInventoryType::IT_TEXTURE || type == LLInventoryType::IT_SNAPSHOT;
+    }
+    if (kind == "notecard")
+    {
+        return type == LLInventoryType::IT_NOTECARD;
+    }
+    if (kind == "script")
+    {
+        return type == LLInventoryType::IT_LSL;
+    }
+    if (kind == "animation")
+    {
+        return type == LLInventoryType::IT_ANIMATION;
+    }
+    if (kind == "sound")
+    {
+        return type == LLInventoryType::IT_SOUND;
+    }
+    if (kind == "gesture")
+    {
+        return type == LLInventoryType::IT_GESTURE;
+    }
+    if (kind == "landmark")
+    {
+        return type == LLInventoryType::IT_LANDMARK;
+    }
+    if (kind == "callingcard")
+    {
+        return type == LLInventoryType::IT_CALLINGCARD;
+    }
+    if (kind == "settings")
+    {
+        return type == LLInventoryType::IT_SETTINGS;
+    }
+    if (kind == "material")
+    {
+        return type == LLInventoryType::IT_MATERIAL;
+    }
     if (type != LLInventoryType::IT_WEARABLE)
     {
         return false;
     }
     const LLWearableType::EType wearable = listener->getWearableType();
-    if (kind == "clothing")     return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_CLOTHING;
-    if (kind == "bodypart")     return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_BODYPART;
+    if (kind == "clothing")
+    {
+        return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_CLOTHING;
+    }
+    if (kind == "bodypart")
+    {
+        return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_BODYPART;
+    }
     return wearable == LLWearableType::getInstance()->typeNameToType(kind);
 }
 
@@ -1507,9 +1554,18 @@ bool LLInventoryFilter::isOfKind(const LLFolderViewModelItemInventory* listener,
 bool LLInventoryFilter::hasPermission(const LLFolderViewModelItemInventory* listener, const std::string& permission)
 {
     const PermissionMask mask = listener->getPermissionMask();
-    if (permission == "copy")       return (mask & PERM_COPY) != 0;
-    if (permission == "modify")     return (mask & PERM_MODIFY) != 0;
-    if (permission == "transfer")   return (mask & PERM_TRANSFER) != 0;
+    if (permission == "copy")
+    {
+        return (mask & PERM_COPY) != 0;
+    }
+    if (permission == "modify")
+    {
+        return (mask & PERM_MODIFY) != 0;
+    }
+    if (permission == "transfer")
+    {
+        return (mask & PERM_TRANSFER) != 0;
+    }
     return false;
 }
 
@@ -1519,11 +1575,13 @@ bool LLInventoryFilter::hasPermission(const LLFolderViewModelItemInventory* list
 bool LLInventoryFilter::isInState(const LLFolderViewModelItemInventory* listener, const std::string& state)
 {
     const LLUUID& id = listener->getUUID();
-    if (state == "worn")        return get_is_item_worn(id);
+    if (state == "worn")
+    {
+        return get_is_item_worn(id);
+    }
     if (state == "favorite")
     {
-        const LLInventoryObject* object = gInventory.getObject(id);
-        return object && get_is_favorite(object);
+        return get_is_favorite(id);
     }
     if (state == "broken_link")
     {
@@ -1538,6 +1596,9 @@ bool LLInventoryFilter::isInState(const LLFolderViewModelItemInventory* listener
     return false;
 }
 
+// </Kokua>
+
+// <Kokua> regular expression search
 // The match to highlight in the item name, with its own length: a regular expression match can be shorter or longer
 // than the search text. check() keeps the match of the item it just checked, so most items are searched only once
 void LLInventoryFilter::getStringMatch(LLFolderViewModelItem* item, std::string::size_type& offset, std::string::size_type& length) const

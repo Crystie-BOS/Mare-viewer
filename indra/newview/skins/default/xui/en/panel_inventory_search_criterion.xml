@@ -352,7 +352,7 @@
    layout="topleft"
    left="248"
    name="date_unit"
-   tool_tip="Of what"
+   tool_tip="Of what (a month is 30 days)"
    top="1"
    visible="false"
    width="80">
@@ -382,7 +382,7 @@
    max_length_bytes="10"
    name="date_value"
    right="-54"
-   tool_tip="A day, as YYYY-MM-DD"
+   tool_tip="A day, as YYYY-MM-DD, in Second Life time like the dates the inventory shows"
    top="1"
    visible="false" />
   <line_editor
@@ -392,6 +392,7 @@
    left="202"
    name="value"
    right="-54"
+   tool_tip="Not case sensitive. UUID is the asset's, as in Search by UUID. On a link, the item it points to"
    top="1" />
   <button
    follows="top|right"

@@ -249,8 +249,11 @@ private:
     std::vector<std::pair<LLView*, S32> > mCriteriaMovedViews;   // views under the strip, with their distance from the top
     std::string             mCriteriaStateSignature;    // what is worn, to filter again when it changes
     void                    checkSearchCriteriaState();
+    void                    forEachCriteriaFilter(const std::function<void(LLInventoryFilter&)>& func);
     void                    updateSearchCriteriaEnabled();          // KokuaInventorySearchFilters on or off
     boost::signals2::scoped_connection mSearchCriteriaEnabledConn;
+    LLButton*               mSearchCriteriaBtn = nullptr;           // the + button beside the search field
+    static const size_t     MAX_CRITERION_ROWS = 10;                // more would push the inventory out of the floater
     S32                     mSearchEditorPastButton = 0;            // LL's search field right edge, past the + button's
     // </Kokua>
     LLPanel* mCombinationViewPanel;
