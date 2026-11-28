@@ -29,6 +29,7 @@
 #include "llinventoryfilter.h"
 
 #include "kokuaregextext.h"   // <Kokua/> regular expression search
+#include "llinventorydefines.h"   // <Kokua/> the coalesced object flag of the Kind criterion
 
 // viewer includes
 #include "llagent.h"
@@ -1483,6 +1484,13 @@ bool LLInventoryFilter::isOfKind(const LLFolderViewModelItemInventory* listener,
         return object && object->getIsLinkType();
     }
     if (kind == "folder")       return type == LLInventoryType::IT_CATEGORY;
+    if (kind == "coalesced")
+    {
+        // Several objects taken into inventory together, as one item
+        const LLViewerInventoryItem* item = gInventory.getItem(listener->getUUID());
+        return item && type == LLInventoryType::IT_OBJECT
+            && (item->getFlags() & LLInventoryItemFlags::II_FLAGS_OBJECT_HAS_MULTIPLE_ITEMS) != 0;
+    }
     if (kind == "object")       return type == LLInventoryType::IT_OBJECT || type == LLInventoryType::IT_ATTACHMENT;
     if (kind == "texture")      return type == LLInventoryType::IT_TEXTURE || type == LLInventoryType::IT_SNAPSHOT;
     if (kind == "notecard")     return type == LLInventoryType::IT_NOTECARD;

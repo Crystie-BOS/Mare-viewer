@@ -118,6 +118,10 @@
      name="object"
      value="object" />
     <combo_box.item
+     label="Coalesced object"
+     name="coalesced"
+     value="coalesced" />
+    <combo_box.item
      label="Texture"
      name="texture"
      value="texture" />
