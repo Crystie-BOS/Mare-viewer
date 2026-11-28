@@ -331,7 +331,6 @@ bool LLPanelMainInventory::postBuild()
         mCriteriaMovedViews.push_back(std::make_pair(view, getRect().getHeight() - view->getRect().mTop));
     }
     getChild<LLButton>("search_criteria_btn")->setCommitCallback([this](LLUICtrl*, const LLSD&) { toggleSearchCriteria(); });
-    mSearchEditorRight = mFilterEditor ? mFilterEditor->getRect().mRight : 0;
     mSearchCriteriaEnabledConn = gSavedSettings.getControl("KokuaInventorySearchFilters")->getSignal()->connect(
         [this](LLControlVariable*, const LLSD&, const LLSD&) { updateSearchCriteriaEnabled(); });
     updateSearchCriteriaEnabled();
@@ -1245,7 +1244,8 @@ void LLPanelMainInventory::updateSearchCriteriaEnabled()
     if (mFilterEditor)
     {
         LLRect rect = mFilterEditor->getRect();
-        rect.mRight = enabled ? mSearchEditorRight : button->getRect().mRight;
+        // From the button, which follows the right edge: the floater may have another size than in the XML
+        rect.mRight = enabled ? button->getRect().mLeft - 1 : button->getRect().mRight;
         mFilterEditor->setShape(rect);
     }
     if (!enabled && mSearchCriteriaPanel->getVisible())

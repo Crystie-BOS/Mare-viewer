@@ -250,7 +250,6 @@ private:
     std::string             mCriteriaStateSignature;    // what is worn, to filter again when it changes
     void                    checkSearchCriteriaState();
     void                    updateSearchCriteriaEnabled();          // KokuaInventorySearchFilters on or off
-    S32                     mSearchEditorRight = 0;                 // with the + button beside it
     boost::signals2::scoped_connection mSearchCriteriaEnabledConn;
     // </Kokua>
     LLPanel* mCombinationViewPanel;
