@@ -805,6 +805,7 @@ set(viewer_SOURCE_FILES
 	  kokuafloatercomparefolders.cpp
 	  kokuahiddenuibutton.cpp
 	  kokuafloaterbulkrename.cpp
+	  kokuainventoryundo.cpp
 	  kokuafontpreview.cpp
 	  kokuafloaterstreaminfo.cpp
 	  kokuafloaterwind.cpp
@@ -1535,6 +1536,7 @@ set(viewer_HEADER_FILES
 	  kokuafloatercomparefolders.h
 	  kokuahiddenuibutton.h
 	  kokuafloaterbulkrename.h
+	  kokuainventoryundo.h
 	  kokuafontpreview.h
 	  kokuafloaterstreaminfo.h
 	  kokuafloaterwind.h
