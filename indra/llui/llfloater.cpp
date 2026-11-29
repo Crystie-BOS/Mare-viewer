@@ -615,6 +615,10 @@ void LLFloater::setVisible( bool visible )
     {
         mFirstLook = false;
     }
+    if (visible)
+    {
+        KokuaFloaterGroups::shown(this); // <Kokua/> a floater of a minimized group brings the group back
+    }
 
     if( !visible )
     {

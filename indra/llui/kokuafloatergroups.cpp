@@ -1038,7 +1038,7 @@ void KokuaFloaterGroups::restoreMinimizedGroups()
 //static
 bool KokuaFloaterGroups::hiddenByMinimize(const LLFloater* floater)
 {
-    // Opened again by the user (a toolbar button, a shortcut) while its group is minimized, it is on its own
+    // Opened again by the user (a toolbar button, a shortcut), it brings its group back: see shown()
     if (!floater || floater->getVisible())
     {
         return false;
@@ -1100,7 +1100,39 @@ void KokuaFloaterGroups::minimized(LLFloater* floater, bool minimize)
 }
 
 //static
-void KokuaFloaterGroups::showMinimizedGroup(size_t index, bool rejoin)
+void KokuaFloaterGroups::shown(LLFloater* floater)
+{
+    if (sMinimizing || sHidingAll || !floater)
+    {
+        return;     // shown with its minimized group or with the whole UI
+    }
+    for (size_t i = 0; i < sMinimized.size(); ++i)
+    {
+        for (const LLHandle<LLFloater>& handle : sMinimized[i].mHidden)
+        {
+            if (handle.get() == floater)
+            {
+                // The bar is restored first, so that the group comes back around it as when the bar is restored
+                LLFloater* bar = sMinimized[i].mBar.get();
+                if (bar && bar->isMinimized())
+                {
+                    sMinimizing = true;     // only the bar: minimized() would show the group without this floater
+                    bar->setMinimized(false);
+                    sMinimizing = false;
+                }
+                showMinimizedGroup(i, true, floater);
+                if (gFloaterView)
+                {
+                    gFloaterView->sendChildToFront(floater);
+                }
+                return;
+            }
+        }
+    }
+}
+
+//static
+void KokuaFloaterGroups::showMinimizedGroup(size_t index, bool rejoin, const LLFloater* reopened)
 {
     const MinimizedGroup minimized_group = sMinimized[index];
     sMinimized.erase(sMinimized.begin() + index);
@@ -1128,7 +1160,7 @@ void KokuaFloaterGroups::showMinimizedGroup(size_t index, bool rejoin)
     for (const LLHandle<LLFloater>& handle : minimized_group.mHidden)
     {
         LLFloater* member = handle.get();
-        if (member && !member->isDead() && !member->getVisible())  // one opened again meanwhile stays on its own
+        if (member && !member->isDead() && (!member->getVisible() || member == reopened))
         {
             if (delta_x != 0 || delta_y != 0)
             {

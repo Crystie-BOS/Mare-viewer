@@ -59,6 +59,9 @@ public:
 
     // Called when a floater is hidden or closed
     static void removeFloater(const LLFloater* floater);
+    // Called when a floater is shown. One hidden with its minimized group and opened again by the user (a toolbar
+    // button, a shortcut) brings the whole group back, as restoring the bar does, and stays in front
+    static void shown(LLFloater* floater);
     // Called around LLFloaterView::hideAllFloaters() and showHiddenFloaters() (Hide UI, mouselook): the floaters
     // hidden there keep their groups
     static void setHidingAll(bool hiding);
@@ -113,7 +116,8 @@ private:
         LLRect mBarRect;                           // its rect before it was minimized
         group_t mHidden;                           // the other floaters of the group
     };
-    static void showMinimizedGroup(size_t index, bool rejoin);
+    // reopened: a hidden floater that was shown again by the user, which comes back with the group
+    static void showMinimizedGroup(size_t index, bool rejoin, const LLFloater* reopened = nullptr);
     static std::vector<MinimizedGroup> sMinimized;
     static bool sMinimizing;    // while minimized() hides or shows floaters, so that they do not leave their group
     static bool sHidingAll;     // while all floaters are hidden by LLFloaterView::hideAllFloaters()
