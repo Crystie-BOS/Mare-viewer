@@ -296,7 +296,8 @@ public:
     // Search criteria as in the Finder (attribute, operator, value), all of them met (and) along with the search text
     struct SearchCriterion
     {
-        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND, ATTR_CREATED, ATTR_PERMISSIONS, ATTR_STATE };
+        enum EAttribute { ATTR_NAME, ATTR_DESCRIPTION, ATTR_CREATOR, ATTR_UUID, ATTR_KIND, ATTR_CREATED, ATTR_PERMISSIONS, ATTR_STATE,
+                         ATTR_NEXT_OWNER_PERMISSIONS };
         enum EOperator { OP_CONTAINS, OP_BEGINS_WITH, OP_IS, OP_IS_NOT, OP_WITHIN_LAST, OP_BEFORE, OP_AFTER };
         EAttribute  mAttribute = ATTR_NAME;
         EOperator   mOperator = OP_CONTAINS;
@@ -472,7 +473,8 @@ private:
     };
     bool                checkAgainstSearchCriteria(const class LLFolderViewModelItemInventory* listener) const;
     static bool         isOfKind(const class LLFolderViewModelItemInventory* listener, const std::string& kind);
-    static bool         hasPermission(const class LLFolderViewModelItemInventory* listener, const std::string& permission);
+    static bool         hasPermission(const class LLFolderViewModelItemInventory* listener, const std::string& permission,
+                                      bool next_owner);
     static bool         isInState(const class LLFolderViewModelItemInventory* listener, const std::string& state);
     std::vector<SearchCriterion>    mSearchCriteria;
     std::vector<CompiledCriterion>  mCompiledCriteria;
