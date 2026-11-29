@@ -1151,7 +1151,7 @@ void LLPanelMainInventory::updateCriterionRow(LLPanel* row)
     const std::string attribute = row->getChild<LLComboBox>("attribute")->getValue().asString();
     const bool kind = attribute == "kind";
     const bool created = attribute == "created";
-    const bool permissions = attribute == "permissions";
+    const bool permissions = attribute == "permissions" || attribute == "next_owner_permissions";
     const bool state = attribute == "state";
     const bool text = !kind && !created && !permissions && !state;
     const bool within = row->getChild<LLComboBox>("operator_date")->getValue().asString() == "within_last";
@@ -1420,10 +1420,11 @@ void LLPanelMainInventory::applySearchCriteria()
             }
             continue;
         }
-        if (attribute == "kind" || attribute == "state" || attribute == "permissions")
+        if (attribute == "kind" || attribute == "state" || attribute == "permissions" || attribute == "next_owner_permissions")
         {
-            const bool permissions = attribute == "permissions";
-            criterion.mAttribute = permissions ? LLInventoryFilter::SearchCriterion::ATTR_PERMISSIONS
+            const bool permissions = attribute == "permissions" || attribute == "next_owner_permissions";
+            criterion.mAttribute = attribute == "permissions" ? LLInventoryFilter::SearchCriterion::ATTR_PERMISSIONS
+                                 : attribute == "next_owner_permissions" ? LLInventoryFilter::SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS
                                  : attribute == "state" ? LLInventoryFilter::SearchCriterion::ATTR_STATE
                                  : LLInventoryFilter::SearchCriterion::ATTR_KIND;
             LLComboBox* comparison_combo = row->getChild<LLComboBox>(permissions ? "operator_perm" : "operator_kind");
