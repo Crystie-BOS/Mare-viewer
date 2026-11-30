@@ -285,7 +285,7 @@
      name="transfer"
      value="transfer" />
   </combo_box>
-  <!-- State: is / is not worn, a favorite, a broken link, a system folder (is / is not from operator_kind) -->
+  <!-- State: is / is not worn, a favorite, a broken link, a system folder, locked by RLV (is / is not from operator_kind) -->
   <combo_box
    follows="left|top|right"
    height="23"
@@ -312,6 +312,12 @@
      label="System folder"
      name="system"
      value="system" />
+    <!-- MK -->
+    <combo_box.item
+     label="Locked by RLV"
+     name="rlv_locked"
+     value="rlv_locked" />
+    <!-- mk -->
   </combo_box>
   <!-- Created: within the last N hours / days / weeks / months, or before / after a day -->
   <combo_box
