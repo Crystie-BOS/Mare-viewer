@@ -1583,7 +1583,7 @@ bool LLInventoryFilter::hasPermission(const LLFolderViewModelItemInventory* list
 }
 
 // The states of the State criterion: worn (or attached), a favorite, a link to an item that is gone, a protected
-// system folder
+// system folder, locked by RLV
 //static
 bool LLInventoryFilter::isInState(const LLFolderViewModelItemInventory* listener, const std::string& state)
 {
@@ -1606,6 +1606,28 @@ bool LLInventoryFilter::isInState(const LLFolderViewModelItemInventory* listener
         const LLViewerInventoryCategory* cat = gInventory.getCategory(id);
         return cat && LLFolderType::lookupIsProtectedType(cat->getPreferredType(), id);
     }
+//MK
+    if (state == "rlv_locked")
+    {
+        // A folder RLV locks, or a worn item it does not let take off or detach
+        if (!gRRenabled)
+        {
+            return false;
+        }
+        LLViewerInventoryCategory* cat = gInventory.getCategory(id);
+        if (cat)
+        {
+            return gAgent.mRRInterface.isFolderLocked(cat);
+        }
+        LLViewerInventoryItem* item = gInventory.getItem(id);
+        if (!item || !get_is_item_worn(id))
+        {
+            return false;
+        }
+        return item->getType() == LLAssetType::AT_OBJECT ? !gAgent.mRRInterface.canDetach(item)
+                                                         : !gAgent.mRRInterface.canUnwear(item);
+    }
+//mk
     return false;
 }
 

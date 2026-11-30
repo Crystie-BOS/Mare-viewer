@@ -313,7 +313,7 @@ public:
     void                setSearchCriteria(const std::vector<SearchCriterion>& criteria);
     bool                hasSearchCriteria() const { return !mSearchCriteria.empty(); }
     bool                searchCriteriaUseState() const;
-    void                refreshSearchCriteria();    // what is worn changed: filter again
+    void                refreshSearchCriteria();    // what is worn or locked changed: filter again
     // </Kokua>
 
     void                setSingleFolderMode(bool is_single_folder) { mSingleFolderMode = is_single_folder; }
