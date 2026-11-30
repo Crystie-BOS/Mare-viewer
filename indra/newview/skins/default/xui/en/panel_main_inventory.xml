@@ -164,6 +164,18 @@
        tool_tip="Search criteria: rows of name, description, creator, UUID, kind, creation date, permissions, next owner permissions or state, all of them met. Not applied to the gallery view"
        top_delta="0"
        width="24" />
+      <!-- Kokua: saves the search as a tab of its own; shown while the criteria are -->
+      <button
+       follows="top|right"
+       height="23"
+       label="Save"
+       layout="topleft"
+       right="-26"
+       name="save_search_btn"
+       tool_tip="Save this search as a tab of its own"
+       top_delta="0"
+       visible="false"
+       width="44" />
     </layout_panel>
     </layout_stack>
     <!-- Kokua: Finder-like search criteria, one row each; shown by the + button, it moves the inventory down -->

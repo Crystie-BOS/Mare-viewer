@@ -47,6 +47,7 @@
 #include "llfloatersidepanelcontainer.h"
 #include "llfloaterreg.h"
 #include "llmenubutton.h"
+#include "llnotificationsutil.h"    // <Kokua/> saved searches
 #include "lloutfitobserver.h"
 #include "llpanelmarketplaceinbox.h"
 #include "llpreviewtexture.h"
@@ -335,8 +336,14 @@ bool LLPanelMainInventory::postBuild()
     // follow, gives LL's width back with the criteria off
     mSearchEditorPastButton = mFilterEditor ? mFilterEditor->getRect().mRight - mSearchCriteriaBtn->getRect().mRight : 0;
     mSearchCriteriaEnabledConn = gSavedSettings.getControl("KokuaInventorySearchFilters")->getSignal()->connect(
-        [this](LLControlVariable*, const LLSD&, const LLSD&) { updateSearchCriteriaEnabled(); });
+        [this](LLControlVariable*, const LLSD&, const LLSD&) { updateSearchCriteriaEnabled(); syncSavedSearchTabs(); });
+    mSaveSearchBtn = getChild<LLButton>("save_search_btn");
+    mSaveSearchBtn->setCommitCallback([this](LLUICtrl*, const LLSD&) { onSaveSearch(); });
     updateSearchCriteriaEnabled();
+    // Saved searches: one tab each, after Favorites, in every inventory window
+    mSavedSearchesConn = gSavedPerAccountSettings.getControl("KokuaSavedSearches")->getSignal()->connect(
+        [this](LLControlVariable*, const LLSD&, const LLSD&) { syncSavedSearchTabs(); });
+    syncSavedSearchTabs();
     // </Kokua>
     mCombinationGalleryLayoutPanel = getChild<LLLayoutPanel>("comb_gallery_layout");
     mCombinationListLayoutPanel = getChild<LLLayoutPanel>("comb_inventory_layout");
@@ -386,6 +393,12 @@ bool LLPanelMainInventory::postBuild()
 // Destroys the object
 LLPanelMainInventory::~LLPanelMainInventory( void )
 {
+    // <Kokua> saved searches: the tab menu calls back into this panel
+    if (LLContextMenu* menu = mSavedSearchMenuHandle.get())
+    {
+        menu->die();
+    }
+    // </Kokua>
     // Save the filters state.
     // Some params types cannot be saved this way
     // for example, LLParamSDParser doesn't know about U64,
@@ -1000,6 +1013,10 @@ void LLPanelMainInventory::onFilterSelected()
         mActivePanel->openAllFolders();
     }
     updateSearchTypeCombo();
+    // <Kokua> a saved search tab keeps its own text: the one typed goes to the other tabs
+    updateSavedSearchMode();
+    if (!isSavedSearchPanel(mActivePanel))
+    // </Kokua>
     setFilterSubString(mFilterSubString);
     LLInventoryFilter& filter = getCurrentFilter();
     LLFloaterInventoryFinder *finder = getFinder();
@@ -1078,6 +1095,7 @@ void LLPanelMainInventory::toggleSearchCriteria()
             addCriterionRow(nullptr);
         }
         layoutSearchCriteria();
+        updateSearchCriteriaEnabled();  // the Save button comes with the strip
         return;
     }
     for (LLPanel* row : mCriterionRows)
@@ -1089,6 +1107,7 @@ void LLPanelMainInventory::toggleSearchCriteria()
     mCriterionRows.clear();
     layoutSearchCriteria();
     applySearchCriteria();
+    updateSearchCriteriaEnabled();
 }
 
 void LLPanelMainInventory::addCriterionRow(LLPanel* after)
@@ -1321,11 +1340,14 @@ void LLPanelMainInventory::updateSearchCriteriaEnabled()
     const bool enabled = gSavedSettings.getBOOL("KokuaInventorySearchFilters");
     LLButton* button = mSearchCriteriaBtn;
     button->setVisible(enabled);
+    const bool save = enabled && !mCriterionRows.empty() && !mSavedSearchShown;
+    mSaveSearchBtn->setVisible(save);
     if (mFilterEditor)
     {
         LLRect rect = mFilterEditor->getRect();
-        // From the button, which follows the right edge: the floater may have another size than in the XML
-        rect.mRight = enabled ? button->getRect().mLeft - 1 : button->getRect().mRight + mSearchEditorPastButton;
+        // From the buttons, which follow the right edge: the floater may have another size than in the XML
+        rect.mRight = save ? mSaveSearchBtn->getRect().mLeft - 1
+                    : enabled ? button->getRect().mLeft - 1 : button->getRect().mRight + mSearchEditorPastButton;
         mFilterEditor->setShape(rect);
     }
     if (!enabled && mSearchCriteriaPanel->getVisible())
@@ -1338,7 +1360,12 @@ void LLPanelMainInventory::updateSearchCriteriaEnabled()
 // Cheap enough to check every frame while such a criterion is set.
 void LLPanelMainInventory::checkSearchCriteriaState()
 {
-    if (!mActivePanel || !mActivePanel->getFilter().searchCriteriaUseState())
+    bool use_state = mActivePanel && mActivePanel->getFilter().searchCriteriaUseState();
+    for (const auto& saved : mSavedSearchPanels)
+    {
+        use_state = use_state || saved.second.first->getFilter().searchCriteriaUseState();
+    }
+    if (!use_state)
     {
         return;
     }
@@ -1353,15 +1380,21 @@ void LLPanelMainInventory::checkSearchCriteriaState()
     }
     mCriteriaStateSignature = signature;
     forEachCriteriaFilter([](LLInventoryFilter& filter) { filter.refreshSearchCriteria(); });
+    for (const auto& saved : mSavedSearchPanels)
+    {
+        saved.second.first->getFilter().refreshSearchCriteria();
+    }
 }
 
 // The filters the criteria go to: every tab, the combination view's list and Received Items, as the search text.
-// Not the gallery view: it filters its items on its own, without the folder view model the criteria check.
+// Not the gallery view: it filters its items on its own, without the folder view model the criteria check. Not the
+// saved search tabs: they keep their own.
 void LLPanelMainInventory::forEachCriteriaFilter(const std::function<void(LLInventoryFilter&)>& func)
 {
     for (S32 i = 0; i < mFilterTabs->getTabCount(); ++i)
     {
-        if (LLInventoryPanel* panel = dynamic_cast<LLInventoryPanel*>(mFilterTabs->getPanelByIndex(i)))
+        LLInventoryPanel* panel = dynamic_cast<LLInventoryPanel*>(mFilterTabs->getPanelByIndex(i));
+        if (panel && !isSavedSearchPanel(panel))
         {
             func(panel->getFilter());
         }
@@ -1379,6 +1412,72 @@ void LLPanelMainInventory::forEachCriteriaFilter(const std::function<void(LLInve
     }
 }
 
+// The values of a row's controls, as a saved search keeps them
+static LLSD kokua_criterion_row_values(LLPanel* row)
+{
+    LLSD values;
+    for (const char* name : { "attribute", "operator", "operator_kind", "kind", "state", "operator_perm", "perm",
+                              "operator_date", "date_unit" })
+    {
+        values[name] = row->getChild<LLComboBox>(name)->getValue();
+    }
+    for (const char* name : { "value", "date_amount", "date_value" })
+    {
+        values[name] = row->getChild<LLLineEditor>(name)->getText();
+    }
+    return values;
+}
+
+// The criterion of a row's values: 1 when it applies, 0 when it has no value yet, -1 when its date or number is invalid
+static S32 kokua_criterion_from_values(const LLSD& values, LLInventoryFilter::SearchCriterion& criterion)
+{
+    const std::string attribute = values["attribute"].asString();
+    if (attribute == "created")
+    {
+        criterion.mAttribute = LLInventoryFilter::SearchCriterion::ATTR_CREATED;
+        const std::string comparison = values["operator_date"].asString();
+        if (comparison == "within_last")
+        {
+            criterion.mOperator = LLInventoryFilter::SearchCriterion::OP_WITHIN_LAST;
+            criterion.mValue = values["date_amount"].asString();
+            S32 count = 0;
+            const bool valid = LLStringUtil::convertToS32(criterion.mValue, count) && count > 0;
+            criterion.mSeconds = (S64)count * values["date_unit"].asInteger();
+            return valid ? 1 : criterion.mValue.empty() ? 0 : -1;
+        }
+        const bool after = comparison == "after";
+        criterion.mOperator = after ? LLInventoryFilter::SearchCriterion::OP_AFTER : LLInventoryFilter::SearchCriterion::OP_BEFORE;
+        criterion.mValue = values["date_value"].asString();
+        const bool valid = kokua_start_of_day(criterion.mValue, after ? 1 : 0, criterion.mTime);
+        return valid ? 1 : criterion.mValue.empty() ? 0 : -1;
+    }
+    if (attribute == "kind" || attribute == "state" || attribute == "permissions" || attribute == "next_owner_permissions")
+    {
+        const bool permissions = attribute == "permissions" || attribute == "next_owner_permissions";
+        criterion.mAttribute = attribute == "permissions" ? LLInventoryFilter::SearchCriterion::ATTR_PERMISSIONS
+                             : attribute == "next_owner_permissions" ? LLInventoryFilter::SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS
+                             : attribute == "state" ? LLInventoryFilter::SearchCriterion::ATTR_STATE
+                             : LLInventoryFilter::SearchCriterion::ATTR_KIND;
+        const std::string comparison = values[permissions ? "operator_perm" : "operator_kind"].asString();
+        criterion.mOperator = comparison == "is_not" ? LLInventoryFilter::SearchCriterion::OP_IS_NOT
+                                                     : LLInventoryFilter::SearchCriterion::OP_IS;
+        criterion.mValue = values[permissions ? "perm" : attribute].asString();
+        return 1;
+    }
+    criterion.mAttribute = attribute == "description" ? LLInventoryFilter::SearchCriterion::ATTR_DESCRIPTION
+                         : attribute == "creator" ? LLInventoryFilter::SearchCriterion::ATTR_CREATOR
+                         : attribute == "uuid" ? LLInventoryFilter::SearchCriterion::ATTR_UUID
+                         : LLInventoryFilter::SearchCriterion::ATTR_NAME;
+    const std::string comparison = values["operator"].asString();
+    criterion.mOperator = comparison == "begins_with" ? LLInventoryFilter::SearchCriterion::OP_BEGINS_WITH
+                        : comparison == "is" ? LLInventoryFilter::SearchCriterion::OP_IS
+                        : comparison == "is_not" ? LLInventoryFilter::SearchCriterion::OP_IS_NOT
+                        : LLInventoryFilter::SearchCriterion::OP_CONTAINS;
+    criterion.mValue = values["value"].asString();
+    LLStringUtil::trim(criterion.mValue);    // a space typed at the end would match nothing, without a sign why
+    return criterion.mValue.empty() ? 0 : 1;
+}
+
 // The rows with a value, to every inventory tab of this window. A row with an invalid date or number shows it in red
 // and is left out.
 void LLPanelMainInventory::applySearchCriteria()
@@ -1386,67 +1485,16 @@ void LLPanelMainInventory::applySearchCriteria()
     std::vector<LLInventoryFilter::SearchCriterion> criteria;
     for (LLPanel* row : mCriterionRows)
     {
+        const LLSD values = kokua_criterion_row_values(row);
         LLInventoryFilter::SearchCriterion criterion;
-        const std::string attribute = row->getChild<LLComboBox>("attribute")->getValue().asString();
-        if (attribute == "created")
+        const S32 result = kokua_criterion_from_values(values, criterion);
+        if (values["attribute"].asString() == "created")
         {
-            criterion.mAttribute = LLInventoryFilter::SearchCriterion::ATTR_CREATED;
-            const std::string comparison = row->getChild<LLComboBox>("operator_date")->getValue().asString();
-            bool valid = false;
-            if (comparison == "within_last")
-            {
-                criterion.mOperator = LLInventoryFilter::SearchCriterion::OP_WITHIN_LAST;
-                LLLineEditor* amount = row->getChild<LLLineEditor>("date_amount");
-                S32 count = 0;
-                valid = LLStringUtil::convertToS32(amount->getText(), count) && count > 0;
-                criterion.mSeconds = (S64)count * row->getChild<LLComboBox>("date_unit")->getValue().asInteger();
-                criterion.mValue = amount->getText();
-                const bool shown_valid = valid || amount->getText().empty();
-                amount->setFgColor(KokuaRegex::stateColor(shown_valid ? KokuaRegex::STATE_OK : KokuaRegex::STATE_INVALID, "TextFgColor"));
-            }
-            else
-            {
-                const bool after = comparison == "after";
-                criterion.mOperator = after ? LLInventoryFilter::SearchCriterion::OP_AFTER : LLInventoryFilter::SearchCriterion::OP_BEFORE;
-                LLLineEditor* day = row->getChild<LLLineEditor>("date_value");
-                criterion.mValue = day->getText();
-                valid = kokua_start_of_day(criterion.mValue, after ? 1 : 0, criterion.mTime);
-                const bool shown_valid = valid || day->getText().empty();
-                day->setFgColor(KokuaRegex::stateColor(shown_valid ? KokuaRegex::STATE_OK : KokuaRegex::STATE_INVALID, "TextFgColor"));
-            }
-            if (valid)
-            {
-                criteria.push_back(criterion);
-            }
-            continue;
+            const bool within = values["operator_date"].asString() == "within_last";
+            LLLineEditor* field = row->getChild<LLLineEditor>(within ? "date_amount" : "date_value");
+            field->setFgColor(KokuaRegex::stateColor(result < 0 ? KokuaRegex::STATE_INVALID : KokuaRegex::STATE_OK, "TextFgColor"));
         }
-        if (attribute == "kind" || attribute == "state" || attribute == "permissions" || attribute == "next_owner_permissions")
-        {
-            const bool permissions = attribute == "permissions" || attribute == "next_owner_permissions";
-            criterion.mAttribute = attribute == "permissions" ? LLInventoryFilter::SearchCriterion::ATTR_PERMISSIONS
-                                 : attribute == "next_owner_permissions" ? LLInventoryFilter::SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS
-                                 : attribute == "state" ? LLInventoryFilter::SearchCriterion::ATTR_STATE
-                                 : LLInventoryFilter::SearchCriterion::ATTR_KIND;
-            LLComboBox* comparison_combo = row->getChild<LLComboBox>(permissions ? "operator_perm" : "operator_kind");
-            const std::string comparison = comparison_combo->getValue().asString();
-            criterion.mOperator = comparison == "is_not" ? LLInventoryFilter::SearchCriterion::OP_IS_NOT
-                                                         : LLInventoryFilter::SearchCriterion::OP_IS;
-            criterion.mValue = row->getChild<LLComboBox>(permissions ? "perm" : attribute)->getValue().asString();
-            criteria.push_back(criterion);
-            continue;
-        }
-        criterion.mAttribute = attribute == "description" ? LLInventoryFilter::SearchCriterion::ATTR_DESCRIPTION
-                             : attribute == "creator" ? LLInventoryFilter::SearchCriterion::ATTR_CREATOR
-                             : attribute == "uuid" ? LLInventoryFilter::SearchCriterion::ATTR_UUID
-                             : LLInventoryFilter::SearchCriterion::ATTR_NAME;
-        const std::string comparison = row->getChild<LLComboBox>("operator")->getValue().asString();
-        criterion.mOperator = comparison == "begins_with" ? LLInventoryFilter::SearchCriterion::OP_BEGINS_WITH
-                            : comparison == "is" ? LLInventoryFilter::SearchCriterion::OP_IS
-                            : comparison == "is_not" ? LLInventoryFilter::SearchCriterion::OP_IS_NOT
-                            : LLInventoryFilter::SearchCriterion::OP_CONTAINS;
-        criterion.mValue = row->getChild<LLLineEditor>("value")->getText();
-        LLStringUtil::trim(criterion.mValue);    // a space typed at the end would match nothing, without a sign why
-        if (!criterion.mValue.empty())
+        if (result > 0)
         {
             criteria.push_back(criterion);
         }
@@ -1470,6 +1518,326 @@ void LLPanelMainInventory::applySearchCriteria()
         mActivePanel->getRootFolder()->applyFunctorRecursively(opener);
         mActivePanel->getRootFolder()->scrollToShowSelection();
     }
+}
+
+// A row as the tooltip of a saved search shows it, with the labels the user sees: (Kind is Object)
+static std::string kokua_criterion_row_query(LLPanel* row)
+{
+    auto label = [row](const char* name) { return row->getChild<LLComboBox>(name)->getSelectedItemLabel(); };
+    const std::string attribute = row->getChild<LLComboBox>("attribute")->getValue().asString();
+    std::string query = label("attribute") + " ";
+    if (attribute == "created")
+    {
+        if (row->getChild<LLComboBox>("operator_date")->getValue().asString() == "within_last")
+        {
+            query += label("operator_date") + " " + row->getChild<LLLineEditor>("date_amount")->getText() + " " + label("date_unit");
+        }
+        else
+        {
+            query += label("operator_date") + " " + row->getChild<LLLineEditor>("date_value")->getText();
+        }
+    }
+    else if (attribute == "kind" || attribute == "state")
+    {
+        query += label("operator_kind") + " " + label(attribute.c_str());
+    }
+    else if (attribute == "permissions" || attribute == "next_owner_permissions")
+    {
+        query += label("operator_perm") + " " + label("perm");
+    }
+    else
+    {
+        std::string value = row->getChild<LLLineEditor>("value")->getText();
+        LLStringUtil::trim(value);
+        query += label("operator") + " \"" + value + "\"";
+    }
+    return "(" + query + ")";
+}
+
+// Save: asks for the name of the tab
+void LLPanelMainInventory::onSaveSearch()
+{
+    LLSD args;
+    args["NAME"] = "";
+    LLHandle<LLPanel> handle = getHandle();
+    LLNotificationsUtil::add("KokuaSaveSearch", args, LLSD(), [handle](const LLSD& notification, const LLSD& response)
+        {
+            if (LLPanelMainInventory* self = dynamic_cast<LLPanelMainInventory*>(handle.get()))
+            {
+                self->onSaveSearchName(notification, response);
+            }
+        });
+}
+
+// The search as it is now, under that name: one word of up to 8 characters; the same name, in any case, replaces it
+void LLPanelMainInventory::onSaveSearchName(const LLSD& notification, const LLSD& response)
+{
+    if (LLNotificationsUtil::getSelectedOption(notification, response) != 0 || !mActivePanel)
+    {
+        return;
+    }
+    std::string name = response["message"].asString();
+    LLStringUtil::trim(name);
+    const size_t length = utf8str_to_wstring(name).size();
+    if (length == 0 || length > 8 || name.find_first_of(" \t") != std::string::npos)
+    {
+        LLNotificationsUtil::add("KokuaSaveSearchBadName");
+        return;
+    }
+
+    LLSD rows = LLSD::emptyArray();
+    std::vector<std::string> query;
+    if (!mFilterSubString.empty())
+    {
+        query.push_back("(" + mSearchTypeCombo->getSelectedItemLabel() + " \"" + mFilterSubString + "\")");
+    }
+    for (LLPanel* row : mCriterionRows)
+    {
+        const LLSD values = kokua_criterion_row_values(row);
+        LLInventoryFilter::SearchCriterion criterion;
+        if (kokua_criterion_from_values(values, criterion) > 0)
+        {
+            rows.append(values);
+            query.push_back(kokua_criterion_row_query(row));
+        }
+    }
+    std::string query_text;
+    for (const std::string& part : query)
+    {
+        query_text += (query_text.empty() ? "" : " && ") + part;
+    }
+
+    LLSD entry;
+    entry["name"] = name;
+    entry["text"] = mFilterSubString;
+    entry["search_type"] = (S32)mActivePanel->getSearchType();
+    entry["rows"] = rows;
+    entry["query"] = query_text;
+
+    LLSD searches = gSavedPerAccountSettings.getLLSD("KokuaSavedSearches");
+    LLSD updated = LLSD::emptyArray();
+    bool replaced = false;
+    if (searches.isArray())
+    {
+        for (const LLSD& search : llsd::inArray(searches))
+        {
+            if (LLStringUtil::compareInsensitive(search["name"].asString(), name) == 0)
+            {
+                updated.append(entry);
+                replaced = true;
+            }
+            else
+            {
+                updated.append(search);
+            }
+        }
+    }
+    if (!replaced)
+    {
+        updated.append(entry);
+    }
+    gSavedPerAccountSettings.setLLSD("KokuaSavedSearches", updated);    // every inventory window updates its tabs
+
+    auto it = mSavedSearchPanels.find(name);
+    if (it != mSavedSearchPanels.end())
+    {
+        mFilterTabs->selectTabPanel(it->second.first);
+    }
+}
+
+// One tab per saved search, after Favorites, with a close button and a tooltip of what it looks for. With the search
+// criteria off, no tabs; the searches stay.
+void LLPanelMainInventory::syncSavedSearchTabs()
+{
+    const LLSD searches = gSavedSettings.getBOOL("KokuaInventorySearchFilters")
+                          ? gSavedPerAccountSettings.getLLSD("KokuaSavedSearches") : LLSD::emptyArray();
+    std::set<std::string> names;
+    if (searches.isArray())
+    {
+        for (const LLSD& search : llsd::inArray(searches))
+        {
+            const std::string name = search["name"].asString();
+            if (name.empty() || !names.insert(name).second)
+            {
+                continue;
+            }
+            auto it = mSavedSearchPanels.find(name);
+            if (it != mSavedSearchPanels.end() && it->second.second == search)
+            {
+                continue;   // unchanged: its tab keeps filtering as it was
+            }
+            LLInventoryPanel* panel = nullptr;
+            if (it != mSavedSearchPanels.end())
+            {
+                panel = it->second.first;
+            }
+            else
+            {
+                panel = LLUICtrlFactory::getInstance()->createFromFile<LLInventoryPanel>("panel_kokua_saved_search.xml",
+                                                                                         nullptr, LLDefaultChildRegistry::instance());
+                if (!panel)
+                {
+                    continue;
+                }
+                mFilterTabs->addTabPanel(LLTabContainer::TabPanelParams().panel(panel).label(name).select_tab(false));
+                if (LLButton* tab_button = mFilterTabs->getTabButton(panel))
+                {
+                    const S32 CLOSE_SIZE = 12;
+                    const LLRect tab_rect = tab_button->getRect();
+                    LLButton::Params params;
+                    params.name("kokua_close_tab");
+                    params.image_unselected.name("Icon_Close_Foreground");
+                    params.image_selected.name("Icon_Close_Press");
+                    params.image_pressed.name("Icon_Close_Press");
+                    const S32 left = tab_rect.getWidth() - CLOSE_SIZE - 5;
+                    const S32 bottom = (tab_rect.getHeight() - CLOSE_SIZE) / 2;
+                    params.rect(LLRect(left, bottom + CLOSE_SIZE, left + CLOSE_SIZE, bottom));
+                    params.follows.flags(FOLLOWS_RIGHT | FOLLOWS_BOTTOM);
+                    params.tab_stop(false);
+                    params.tool_tip(LLTrans::getString("KokuaCloseTab"));
+                    LLButton* close = LLUICtrlFactory::create<LLButton>(params);
+                    // On mouse down: the tab container takes the mouse up for itself. Closed once the click is over.
+                    LLHandle<LLPanel> handle = getHandle();
+                    close->setMouseDownCallback([handle, name](LLUICtrl*, const LLSD&)
+                        {
+                            doOnIdleOneTime([handle, name]()
+                                {
+                                    if (LLPanelMainInventory* self = dynamic_cast<LLPanelMainInventory*>(handle.get()))
+                                    {
+                                        self->closeSavedSearch(name);
+                                    }
+                                });
+                        });
+                    tab_button->addChild(close);
+                    tab_button->setRightHPad(CLOSE_SIZE + 6);
+                    tab_button->setHandleRightMouse(true);
+                    tab_button->setRightMouseDownCallback([this, name](LLUICtrl* ctrl, S32 x, S32 y, MASK)
+                        {
+                            showSavedSearchMenu(name, ctrl, x, y);
+                        });
+                }
+            }
+            mSavedSearchPanels[name] = std::make_pair(panel, search);
+
+            // The search's text, how it searches it and its criteria
+            static LLCachedControl<bool> use_regex(gSavedSettings, "KokuaInventoryRegex", false);
+            panel->getFilter().setUseRegex(use_regex);
+            panel->setSearchType((LLInventoryFilter::ESearchType)search["search_type"].asInteger());
+            panel->setFilterSubString(search["text"].asString());
+            std::vector<LLInventoryFilter::SearchCriterion> criteria;
+            for (const LLSD& values : llsd::inArray(search["rows"]))
+            {
+                LLInventoryFilter::SearchCriterion criterion;
+                if (kokua_criterion_from_values(values, criterion) > 0)
+                {
+                    criteria.push_back(criterion);
+                }
+            }
+            panel->getFilter().setSearchCriteria(criteria);
+            if (LLButton* tab_button = mFilterTabs->getTabButton(panel))
+            {
+                tab_button->setToolTip(search["query"].asString());
+            }
+        }
+    }
+
+    // The tabs of searches that are gone
+    for (auto it = mSavedSearchPanels.begin(); it != mSavedSearchPanels.end(); )
+    {
+        if (names.count(it->first))
+        {
+            ++it;
+            continue;
+        }
+        LLInventoryPanel* panel = it->second.first;
+        it = mSavedSearchPanels.erase(it);
+        if (mFilterTabs->getCurrentPanel() == panel)
+        {
+            mFilterTabs->selectTabPanel(mAllItemsPanel);
+        }
+        mFilterTabs->removeTabPanel(panel);
+        doOnIdleOneTime([panel]() { delete panel; });
+    }
+    updateSavedSearchMode();
+}
+
+// Closing a tab removes its search, from every inventory window
+void LLPanelMainInventory::closeSavedSearch(const std::string& name)
+{
+    if (gFocusMgr.getMouseCapture() == mFilterTabs)
+    {
+        gFocusMgr.setMouseCapture(nullptr);     // the click on the close button must not select another tab
+    }
+    const LLSD searches = gSavedPerAccountSettings.getLLSD("KokuaSavedSearches");
+    if (!searches.isArray())
+    {
+        return;
+    }
+    LLSD updated = LLSD::emptyArray();
+    for (const LLSD& search : llsd::inArray(searches))
+    {
+        if (search["name"].asString() != name)
+        {
+            updated.append(search);
+        }
+    }
+    gSavedPerAccountSettings.setLLSD("KokuaSavedSearches", updated);
+}
+
+void LLPanelMainInventory::showSavedSearchMenu(const std::string& name, LLUICtrl* tab_button, S32 x, S32 y)
+{
+    mSavedSearchMenuName = name;
+    LLContextMenu* menu = mSavedSearchMenuHandle.get();
+    if (!menu)
+    {
+        LLUICtrl::CommitCallbackRegistry::ScopedRegistrar registrar;
+        registrar.add("KokuaSavedSearch.Close", [this](LLUICtrl*, const LLSD&) { closeSavedSearch(mSavedSearchMenuName); });
+        menu = LLUICtrlFactory::getInstance()->createFromFile<LLContextMenu>("menu_kokua_saved_search_tab.xml",
+                                                                             LLMenuGL::sMenuContainer,
+                                                                             LLViewerMenuHolderGL::child_registry_t::instance());
+        if (!menu)
+        {
+            return;
+        }
+        mSavedSearchMenuHandle = menu->getHandle();
+    }
+    menu->buildDrawLabels();
+    menu->updateParent(LLMenuGL::sMenuContainer);
+    LLMenuGL::showPopup(tab_button, menu, x, y);
+}
+
+bool LLPanelMainInventory::isSavedSearchPanel(const LLPanel* panel) const
+{
+    for (const auto& saved : mSavedSearchPanels)
+    {
+        if (saved.second.first == panel)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// On a saved search tab, the search field shows its text and nothing can be changed: no typing, no Search by, no
+// criteria. Back on another tab, the text and criteria that were there come back.
+void LLPanelMainInventory::updateSavedSearchMode()
+{
+    const bool saved = mActivePanel && isSavedSearchPanel(mActivePanel);
+    if (saved == mSavedSearchShown && !saved)
+    {
+        return;
+    }
+    mSavedSearchShown = saved;
+    if (mFilterEditor)
+    {
+        mFilterEditor->setText(saved ? mActivePanel->getFilterSubString() : mFilterSubString);
+        mFilterEditor->setEnabled(!saved);
+    }
+    mSearchTypeCombo->setEnabled(!saved);
+    mSearchCriteriaBtn->setEnabled(!saved);
+    mSearchCriteriaPanel->setVisible(!saved && !mCriterionRows.empty());
+    layoutSearchCriteria();
+    updateSearchCriteriaEnabled();
 }
 // </Kokua>
 

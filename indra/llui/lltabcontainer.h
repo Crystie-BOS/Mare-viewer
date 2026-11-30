@@ -195,6 +195,9 @@ public:
     LLPanel*    getPanelByName(std::string_view name);
     S32         getTotalTabWidth() const;
     void        setCurrentTabName(const std::string& name);
+    // <Kokua> the button of a tab, for a close button, a tooltip or a right-click menu of its own
+    LLButton*   getTabButton(LLPanel* panel);
+    // </Kokua>
 
     void        selectFirstTab();
     void        selectLastTab();
