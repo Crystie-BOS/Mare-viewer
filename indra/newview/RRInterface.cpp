@@ -124,6 +124,13 @@ static F32 rr_atof(const std::string& str)
     F32 val = static_cast<F32>(atof(str.c_str()));
     return llfinite(val) ? val : 0.f;
 }
+
+// atoi() on a number out of the S32 range is undefined behaviour: such a number counts as the nearest limit
+static S32 rr_atoi(const std::string& str)
+{
+    const long long val = strtoll(str.c_str(), nullptr, 10);
+    return (S32)llclamp(val, (long long)S32_MIN, (long long)S32_MAX);
+}
 // </Kokua>
 
 // Global and static variables initialization.
@@ -2388,7 +2395,7 @@ bool RRInterface::force (LLUUID object_uuid, std::string command, std::string op
         }
         LLVOAvatar* avatar = gAgentAvatarp;
         if (avatar) {
-            F32 val = (F32)atoi(option.c_str()) / 100.0f;
+            F32 val = (F32)rr_atoi(option) / 100.0f;
             size_t i = option.find(";");
             if (i != std::string::npos && i + 1 < option.length()) {
                 F32 scalar = rr_atof(option.substr(i + 1));
@@ -2459,7 +2466,7 @@ void RRInterface::removeItemFromAvatar(LLViewerInventoryItem* item)
 
 bool RRInterface::answerOnChat (std::string channel, std::string msg)
 {
-    S32 chan = (S32)atoi(channel.c_str());
+    S32 chan = (S32)rr_atoi(channel);
     if (chan == 0 && gAgent.getID() != current_handlecommand_caller) {
         // protection against abusive "@getstatus=0" commands, or against a non-numerical channel
         return false;
@@ -3902,15 +3909,15 @@ bool RRInterface::forceTeleport(std::string location, const LLVector3& vecLookAt
     S64 z = 0;
     std::deque<std::string> tokens=parse (location, "/", 3);
     if (tokens.size()==3) {
-        x=atoi (tokens.at(0).c_str());
-        y=atoi (tokens.at(1).c_str());
-        z=atoi (tokens.at(2).c_str());
+        x=rr_atoi(tokens.at(0));
+        y=rr_atoi(tokens.at(1));
+        z=rr_atoi(tokens.at(2));
     }
     else if (tokens.size() == 4) {
         region_name = tokens.at(0);
-        x = atoi(tokens.at(1).c_str());
-        y = atoi(tokens.at(2).c_str());
-        z = atoi(tokens.at(3).c_str());
+        x = rr_atoi(tokens.at(1));
+        y = rr_atoi(tokens.at(2));
+        z = rr_atoi(tokens.at(3));
     }
     else {
         return false;
@@ -5334,11 +5341,11 @@ bool RRInterface::forceDebugSetting (std::string command, std::string option)
             switch (pSetting->type())
             {
             case TYPE_U32:
-                gSavedSettings.setU32(real_command, atoi(option.c_str()));
+                gSavedSettings.setU32(real_command, llmax(0, rr_atoi(option)));   // Kokua: a negative number would wrap around
                 break;
 
             case TYPE_S32:
-                gSavedSettings.setS32(real_command, atoi(option.c_str()));
+                gSavedSettings.setS32(real_command, rr_atoi(option));
                 break;
 
             case TYPE_F32:
@@ -5346,7 +5353,7 @@ bool RRInterface::forceDebugSetting (std::string command, std::string option)
                 break;
 
             case TYPE_BOOLEAN:
-                gSavedSettings.setBOOL(real_command, atoi(option.c_str()));
+                gSavedSettings.setBOOL(real_command, rr_atoi(option));
                 break;
 
             case TYPE_STRING:
@@ -6790,7 +6797,7 @@ bool RRInterface::updateSetsphere()
         if (parseCommand(command + "=n", behav, option, param)) {
             if (behav == "setsphere") {
                 uuid.set (it->first); // UUID of the object that issued this "setsphere" command
-                mode = (RlvSphereEffect::ESphereMode)atoi (get(uuid, "setsphere_mode", "0").c_str()); // find the mode set by this object in the RRMap, or 0 if no mode was specified
+                mode = (RlvSphereEffect::ESphereMode)rr_atoi(get(uuid, "setsphere_mode", "0")); // find the mode set by this object in the RRMap, or 0 if no mode was specified
                 if ((int)mode >= 0 && (int)mode < effects.size()) { // make sure the mode is inside the list of known modes
                     map_uuid_to_mode[uuid] = mode; // add this UUID to the map with the mode we found
                     effects.at((int)mode)->setActive(true); // activate this effect so it will be used by LLVfxManager
@@ -6815,7 +6822,7 @@ bool RRInterface::updateSetsphere()
                     std::string last_part = behav.substr(len_str_setsphere_);
                     if (effect) {
                         F32 f_option = rr_atof(option); // most options are floats or ints, only "param" is a vector and has to be parsed specifically
-                        int i_option = atoi(option.c_str()); // most options are floats or ints, only "param" is a vector and has to be parsed specifically
+                        int i_option = rr_atoi(option); // most options are floats or ints, only "param" is a vector and has to be parsed specifically
                         if (f_option < 0.f) {
                             f_option = 0.f; // also a float option cannot be negative
                         }
