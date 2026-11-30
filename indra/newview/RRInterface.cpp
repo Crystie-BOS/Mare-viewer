@@ -116,6 +116,16 @@
 #include "fsareasearch.h"         // to refresh it on changes in shownames state
 //ca
 
+// <Kokua>
+// atof() accepts "nan" and "inf", and NaN gets through llclamp(): @setcam_fov:nan=force turned the screen purple.
+// A value that is not finite counts as 0, like any other text atof() cannot read.
+static F32 rr_atof(const std::string& str)
+{
+    F32 val = static_cast<F32>(atof(str.c_str()));
+    return llfinite(val) ? val : 0.f;
+}
+// </Kokua>
+
 // Global and static variables initialization.
 bool gRRenabled = true;
 bool RRInterface::sRRNoSetEnv = false;
@@ -1012,7 +1022,7 @@ F32 RRInterface::getMax (std::string action, F32 dflt /*= EXTREMUM*/)
         LLStringUtil::toLower(command);
         if (parseCommand (command+"=n", behav, option, param)) {
             if (action.find ("," + behav + ",") != -1) {
-                tmp = static_cast<F32>(atof(option.c_str()));
+                tmp = rr_atof(option);
                 if (option == "") {
                     tmp = 1.5;
                 }
@@ -1046,7 +1056,7 @@ F32 RRInterface::getMin (std::string action, F32 dflt /*= -EXTREMUM*/)
         LLStringUtil::toLower(command);
         if (parseCommand (command+"=n", behav, option, param)) {
             if (action.find("," + behav + ",") != -1) {
-                tmp = static_cast<F32>(atof(option.c_str()));
+                tmp = rr_atof(option);
                 if (option == "") {
                     tmp = 1.5;
                 }
@@ -1084,9 +1094,9 @@ LLColor3 RRInterface::getMixedColors (std::string action, LLColor3 dflt /*= LLCo
         if (parseCommand (command+"=n", behav, option, param)) {
             if (action.find("," + behav + ",") != -1) {
                 tokens = parse(option, ";", 3);
-                tmp.mV[0] = static_cast<F32>(atof (tokens[0].c_str()));
-                tmp.mV[1] = static_cast<F32>(atof (tokens[1].c_str()));
-                tmp.mV[2] = static_cast<F32>(atof (tokens[2].c_str()));
+                tmp.mV[0] = rr_atof(tokens[0]);
+                tmp.mV[1] = rr_atof(tokens[1]);
+                tmp.mV[2] = rr_atof(tokens[2]);
                 res *= tmp;
                 //tmp.calcHSL (&h, &s, &l);
                 //total_h += h;
@@ -2207,7 +2217,7 @@ bool RRInterface::force (LLUUID object_uuid, std::string command, std::string op
         size_t ind = option.find(";"); // lookat present ? (FIXME : broken at the moment because gAgent.teleportViaLocationLookAt () does not take a "lookat" parameter (to add it we have to change a whole lot of calls all over the code)
         LLVector3 vecLookAt = LLVector3::zero;
         if (ind != std::string::npos && ind + 1 < option.length()) {
-            F32 lookat = static_cast<F32>(atof(option.substr(ind + 1).c_str()));
+            F32 lookat = rr_atof(option.substr(ind + 1));
             vecLookAt = LLVector3::x_axis;
             vecLookAt.rotVec(lookat, LLVector3::z_axis);
             vecLookAt.normalize();
@@ -2364,7 +2374,7 @@ bool RRInterface::force (LLUUID object_uuid, std::string command, std::string op
         bool res = true;
         LLVOAvatar* avatar = gAgentAvatarp;
         if (!avatar) return false;
-        F32 val = static_cast<F32>(atof (option.c_str()));
+        F32 val = rr_atof(option);
         gAgentCamera.startCameraAnimation();
         LLVector3 rot (0.0, 1.0, 0.0);
         rot = rot.rotVec(-val, LLVector3::z_axis);
@@ -2381,16 +2391,16 @@ bool RRInterface::force (LLUUID object_uuid, std::string command, std::string op
             F32 val = (F32)atoi(option.c_str()) / 100.0f;
             size_t i = option.find(";");
             if (i != std::string::npos && i + 1 < option.length()) {
-                F32 scalar = static_cast<F32>(atof(option.substr(i + 1).c_str()));
+                F32 scalar = rr_atof(option.substr(i + 1));
                 if (scalar != 0.0f) {
                     if (sRestrainedLoveLogging) {
                         LL_INFOS() << "Pelvis to foot = " << avatar->getPelvisToFoot() << "m" << LL_ENDL;
                     }
-                    val = (static_cast<F32>(atof(option.c_str()) - avatar->getPelvisToFoot())) * scalar;
+                    val = (rr_atof(option) - avatar->getPelvisToFoot()) * scalar;
                     option = option.substr(i + 1);
                     i = option.find(";");
                     if (i != std::string::npos && i + 1 < option.length()) {
-                        val += static_cast<F32>(atof(option.substr(i + 1).c_str()));
+                        val += rr_atof(option.substr(i + 1));
                     }
                 }
             }
@@ -2424,7 +2434,7 @@ bool RRInterface::force (LLUUID object_uuid, std::string command, std::string op
         // not found => do nothing
     }
     else if (command == "setcam_fov") {
-        F32 new_fov_rad = static_cast<F32>(atof(option.c_str()));
+        F32 new_fov_rad = rr_atof(option);
         LLViewerCamera::getInstance()->setDefaultFOV(new_fov_rad);
         gSavedSettings.setF32("CameraAngle", LLViewerCamera::getInstance()->getView()); // setView may have clamped it.
     }
@@ -4218,7 +4228,7 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
 
     option = stringReplace(option, "/", ";"); // Catznip uses "/" for some reason, but ";" should be used for consistency ("/" is used for folders and some folder commands have multiple options separated by ";")
 
-    F32 val = static_cast<F32>(atof (option.c_str()));
+    F32 val = rr_atof(option);
 
     int length = 7; // size of "setenv_"
     command = command.substr (length);
@@ -4336,9 +4346,9 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
     else if (command == "bluehorizon") {
         LLColor3 bluehorizon = psky->getBlueHorizon();
         std::deque<std::string> tokens = parse(option, ";", 3);
-        bluehorizon.mV[0] = static_cast<F32>(atof(tokens.at(0).c_str()) * 2);
-        bluehorizon.mV[1] = static_cast<F32>(atof(tokens.at(1).c_str()) * 2);
-        bluehorizon.mV[2] = static_cast<F32>(atof(tokens.at(2).c_str()) * 2);
+        bluehorizon.mV[0] = rr_atof(tokens.at(0)) * 2;
+        bluehorizon.mV[1] = rr_atof(tokens.at(1)) * 2;
+        bluehorizon.mV[2] = rr_atof(tokens.at(2)) * 2;
         psky->setBlueHorizon(bluehorizon);
         psky->update();
         LLEnvironment::instance().updateEnvironment(LLEnvironment::TRANSITION_INSTANT);
@@ -4401,9 +4411,9 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
     else if (command == "bluedensity") {
         LLColor3 bluedensity = psky->getBlueDensity();
         std::deque<std::string> tokens = parse(option, ";", 3);
-        bluedensity.mV[0] = static_cast<F32>(atof(tokens.at(0).c_str()) * 2);
-        bluedensity.mV[1] = static_cast<F32>(atof(tokens.at(1).c_str()) * 2);
-        bluedensity.mV[2] = static_cast<F32>(atof(tokens.at(2).c_str()) * 2);
+        bluedensity.mV[0] = rr_atof(tokens.at(0)) * 2;
+        bluedensity.mV[1] = rr_atof(tokens.at(1)) * 2;
+        bluedensity.mV[2] = rr_atof(tokens.at(2)) * 2;
         psky->setBlueDensity(bluedensity);
         psky->update();
         LLEnvironment::instance().updateEnvironment(LLEnvironment::TRANSITION_INSTANT);
@@ -4511,9 +4521,9 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
     else if (command == "sunmooncolor" || command == "sunlightcolor") {
         LLColor3 suncolour = psky->getSunlightColor();
         std::deque<std::string> tokens = parse(option, ";", 3);
-        suncolour.mV[0] = static_cast<F32>(atof(tokens.at(0).c_str()) * 3);
-        suncolour.mV[1] = static_cast<F32>(atof(tokens.at(1).c_str()) * 3);
-        suncolour.mV[2] = static_cast<F32>(atof(tokens.at(2).c_str()) * 3);
+        suncolour.mV[0] = rr_atof(tokens.at(0)) * 3;
+        suncolour.mV[1] = rr_atof(tokens.at(1)) * 3;
+        suncolour.mV[2] = rr_atof(tokens.at(2)) * 3;
         psky->setSunlightColor(suncolour);
         psky->update();
         LLEnvironment::instance().updateEnvironment(LLEnvironment::TRANSITION_INSTANT);
@@ -4567,9 +4577,9 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
     else if (command == "ambient") { // vector3 (we don't care about intensity)
         LLColor3 ambientcolor = psky->getAmbientColor();
         std::deque<std::string> tokens = parse(option, ";", 3);
-        ambientcolor.mV[0] = static_cast<F32>(atof(tokens.at(0).c_str()) * 3);
-        ambientcolor.mV[1] = static_cast<F32>(atof(tokens.at(1).c_str()) * 3);
-        ambientcolor.mV[2] = static_cast<F32>(atof(tokens.at(2).c_str()) * 3);
+        ambientcolor.mV[0] = rr_atof(tokens.at(0)) * 3;
+        ambientcolor.mV[1] = rr_atof(tokens.at(1)) * 3;
+        ambientcolor.mV[2] = rr_atof(tokens.at(2)) * 3;
         psky->setAmbientColor(ambientcolor);
         psky->update();
         LLEnvironment::instance().updateEnvironment(LLEnvironment::TRANSITION_INSTANT);
@@ -4807,9 +4817,9 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
     else if (command == "cloudcolor") {
         LLColor3 cloudcolor = psky->getCloudColor();
         std::deque<std::string> tokens = parse(option, ";", 3);
-        cloudcolor.mV[0] = static_cast<F32>(atof(tokens.at(0).c_str()));
-        cloudcolor.mV[1] = static_cast<F32>(atof(tokens.at(1).c_str()));
-        cloudcolor.mV[2] = static_cast<F32>(atof(tokens.at(2).c_str()));
+        cloudcolor.mV[0] = rr_atof(tokens.at(0));
+        cloudcolor.mV[1] = rr_atof(tokens.at(1));
+        cloudcolor.mV[2] = rr_atof(tokens.at(2));
         psky->setCloudColor(cloudcolor);
         psky->update();
         LLEnvironment::instance().updateEnvironment(LLEnvironment::TRANSITION_INSTANT);
@@ -4847,9 +4857,9 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
     else if (command == "cloud" || command == "clouddensity") {
         LLColor3 clouddetail = psky->getCloudPosDensity1();
         std::deque<std::string> tokens = parse(option, ";", 3);
-        clouddetail.mV[0] = static_cast<F32>(atof(tokens.at(0).c_str()));
-        clouddetail.mV[1] = static_cast<F32>(atof(tokens.at(1).c_str()));
-        clouddetail.mV[2] = static_cast<F32>(atof(tokens.at(2).c_str()));
+        clouddetail.mV[0] = rr_atof(tokens.at(0));
+        clouddetail.mV[1] = rr_atof(tokens.at(1));
+        clouddetail.mV[2] = rr_atof(tokens.at(2));
         psky->setCloudPosDensity1(clouddetail);
         psky->update();
         LLEnvironment::instance().updateEnvironment(LLEnvironment::TRANSITION_INSTANT);
@@ -4887,9 +4897,9 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
     else if (command == "clouddetail") {
         LLColor3 clouddetail = psky->getCloudPosDensity2();
         std::deque<std::string> tokens = parse(option, ";", 3);
-        clouddetail.mV[0] = static_cast<F32>(atof(tokens.at(0).c_str()));
-        clouddetail.mV[1] = static_cast<F32>(atof(tokens.at(1).c_str()));
-        clouddetail.mV[2] = static_cast<F32>(atof(tokens.at(2).c_str()));
+        clouddetail.mV[0] = rr_atof(tokens.at(0));
+        clouddetail.mV[1] = rr_atof(tokens.at(1));
+        clouddetail.mV[2] = rr_atof(tokens.at(2));
         psky->setCloudPosDensity2(clouddetail);
         psky->update();
         LLEnvironment::instance().updateEnvironment(LLEnvironment::TRANSITION_INSTANT);
@@ -4933,8 +4943,8 @@ bool RRInterface::forceEnvironment (std::string command, std::string option)
     }
     else if (command == "cloudscroll") {
         std::deque<std::string> tokens = parse(option, ";", 2);
-        psky->setCloudScrollRateX(static_cast<F32>(atof(tokens.at(0).c_str()) + 10));
-        psky->setCloudScrollRateY(static_cast<F32>(atof(tokens.at(1).c_str()) + 10));
+        psky->setCloudScrollRateX(rr_atof(tokens.at(0)) + 10);
+        psky->setCloudScrollRateY(rr_atof(tokens.at(1)) + 10);
         psky->update();
         LLEnvironment::instance().updateEnvironment(LLEnvironment::TRANSITION_INSTANT);
         //params->mCurParams.setCloudScrollX (val+10);
@@ -5332,7 +5342,7 @@ bool RRInterface::forceDebugSetting (std::string command, std::string option)
                 break;
 
             case TYPE_F32:
-                gSavedSettings.setF32(real_command, static_cast<F32>(atof(option.c_str())));
+                gSavedSettings.setF32(real_command, rr_atof(option));
                 break;
 
             case TYPE_BOOLEAN:
@@ -6804,7 +6814,7 @@ bool RRInterface::updateSetsphere()
                     effect = effects.at((int)mode);
                     std::string last_part = behav.substr(len_str_setsphere_);
                     if (effect) {
-                        F32 f_option = static_cast<F32>(atof(option.c_str())); // most options are floats or ints, only "param" is a vector and has to be parsed specifically
+                        F32 f_option = rr_atof(option); // most options are floats or ints, only "param" is a vector and has to be parsed specifically
                         int i_option = atoi(option.c_str()); // most options are floats or ints, only "param" is a vector and has to be parsed specifically
                         if (f_option < 0.f) {
                             f_option = 0.f; // also a float option cannot be negative
@@ -6865,7 +6875,7 @@ bool RRInterface::updateSetsphere()
                         else if (last_part == "param") { // mixing here actually depends on the mode
                             LLStringUtil::replaceString(option, "/", ";"); // Catznip uses "/" for some reason, but ";" should be used for consistency ("/" is used for folders and some folder commands have multiple options separated by ";")
                             std::deque<std::string> tokens = parse(option, ";", 4); // tokens has a size of 4 or more to avoid crashing during the comparisons below
-                            LLVector4 v_option (static_cast<F32>(atof (tokens.at(0).c_str())), static_cast<F32>(atof (tokens.at(1).c_str())), static_cast<F32>(atof (tokens.at(2).c_str())), static_cast<F32>(atof (tokens.at(3).c_str())));
+                            LLVector4 v_option (rr_atof(tokens.at(0)), rr_atof(tokens.at(1)), rr_atof(tokens.at(2)), rr_atof(tokens.at(3)));
                             LLVector4 param_final = effect->getParams();
                             switch (mode) {
                                 case RlvSphereEffect::ESphereMode::Blend: { // in blend mode we mix by multiplying (each field individually) the RGB vectors
