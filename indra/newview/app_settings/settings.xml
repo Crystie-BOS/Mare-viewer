@@ -35,6 +35,17 @@
       <key>Value</key>
       <integer>1</integer>
     </map>
+    <key>KokuaIMCustomSounds</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The avatars and groups given a sound of their own (IM sound... in the conversation's right-click menu) play it for the first unread message of their conversation, and no other IM sound. Off, every IM sounds as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaOutfitsMultiSelect</key>
     <map>
       <key>Comment</key>
@@ -221,6 +232,28 @@
       <string>Boolean</string>
       <key>Value</key>
       <integer>0</integer>
+    </map>
+    <key>KokuaInventoryUndo</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Edit &gt; Undo / Redo (Ctrl+Z / Ctrl+Y) in an inventory window undo and redo the last moves, deletions to the trash and renames of this session. Off, as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaInventoryUndoSteps</key>
+    <map>
+      <key>Comment</key>
+      <string>How many inventory operations Edit &gt; Undo remembers (KokuaInventoryUndo)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>20</integer>
     </map>
     <key>KokuaFixedHeightDialogs</key>
     <map>
@@ -22575,6 +22608,17 @@
       <string>Boolean</string>
       <key>Value</key>
       <integer>0</integer>
+    </map>
+    <key>KokuaRecentFolderFromSelected</key>
+    <map>
+      <key>Comment</key>
+      <string>Create Folder From Selected is offered on the folders of the inventory's Recent tab too. Off, as in LL's viewer, only on its items</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
     </map>
     <key>KokuaReopenChatBarAtLogin</key>
     <map>

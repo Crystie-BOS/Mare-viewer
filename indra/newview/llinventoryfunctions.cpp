@@ -29,6 +29,8 @@
 #include <utility> // for std::pair<>
 
 #include "llinventoryfunctions.h"
+
+#include "kokuainventoryundo.h"   // <Kokua/> undo of inventory operations
 #include "kokuafloatercomparefolders.h"
 
 // library includes
@@ -2259,6 +2261,7 @@ void change_item_parent(const LLUUID& item_id, const LLUUID& new_parent_id)
 void move_items_to_folder(const LLUUID& new_cat_uuid, const uuid_vec_t& selected_uuids, LLHandle<LLPanel> source_panel)
 // </Kokua>
 {
+    KokuaInventoryUndo::Scope undo_scope;   // <Kokua/> Create Folder From Selected is one step to undo
     for (uuid_vec_t::const_iterator it = selected_uuids.begin(); it != selected_uuids.end(); ++it)
     {
         LLViewerInventoryItem* inv_item = gInventory.getItem(*it);

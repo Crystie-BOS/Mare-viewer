@@ -27,6 +27,8 @@
 #include "llviewerprecompiledheaders.h"
 #include "lltooldraganddrop.h"
 
+#include "kokuainventoryundo.h"   // <Kokua/> undo of inventory operations
+
 // library headers
 #include "llnotificationsutil.h"
 #include <vector>
@@ -606,6 +608,14 @@ void LLToolDragAndDrop::dragOrDrop( S32 x, S32 y, MASK mask, bool drop,
     *acceptance = ACCEPT_YES_MULTI;
 
     bool handled = false;
+
+    // <Kokua> a drop of several items or folders is one step to undo; hovering moves nothing
+    std::unique_ptr<KokuaInventoryUndo::Scope> undo_scope;
+    if (drop)
+    {
+        undo_scope = std::make_unique<KokuaInventoryUndo::Scope>();
+    }
+    // </Kokua>
 
     LLView* top_view = gFocusMgr.getTopCtrl();
     LLViewerInventoryItem* item;

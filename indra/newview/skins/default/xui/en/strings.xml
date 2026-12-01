@@ -4342,6 +4342,9 @@ Try enclosing path to the editor with double quotes.
   <string name="KokuaTeleportedFrom">Teleported from [SLURL]</string>
   <string name="KokuaPieMore">More &gt;</string>
   <string name="KokuaRegexInvalid">Invalid regular expression: [ERROR]</string>
+  <string name="KokuaInventoryUndone">Inventory undo: [DONE] change(s) put back.</string>
+  <string name="KokuaInventoryRedone">Inventory redo: [DONE] change(s) made again.</string>
+  <string name="KokuaInventoryUndoSkipped">[SKIPPED] could not be, because they were changed, deleted or moved meanwhile.</string>
   <string name="KokuaPieAll">All</string>
   <string name="Command_HideUI_Label">Hide controls</string>
   <string name="Command_HUD_Label">HUD attachments</string>

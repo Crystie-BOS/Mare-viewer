@@ -853,6 +853,36 @@ void LLFolderView::removeSelectedItems()
     }
 }
 
+// <Kokua> undo of inventory operations, see sUndoHandler
+std::function<bool(const LLFolderView*, LLFolderView::EUndoAction)> LLFolderView::sUndoHandler;
+
+bool LLFolderView::canUndo() const
+{
+    return sUndoHandler && sUndoHandler(this, UNDO_CHECK);
+}
+
+void LLFolderView::undo()
+{
+    if (sUndoHandler)
+    {
+        sUndoHandler(this, UNDO);
+    }
+}
+
+bool LLFolderView::canRedo() const
+{
+    return sUndoHandler && sUndoHandler(this, REDO_CHECK);
+}
+
+void LLFolderView::redo()
+{
+    if (sUndoHandler)
+    {
+        sUndoHandler(this, REDO);
+    }
+}
+// </Kokua>
+
 void LLFolderView::autoOpenItem( LLFolderViewFolder* item )
 {
     if ((mAutoOpenItems.check() == item) ||
