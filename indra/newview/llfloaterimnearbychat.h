@@ -57,7 +57,7 @@ public:
     /*virtual*/ void setVisibleAndFrontmost(bool take_focus=true, const LLSD& key = LLSD());
     /*virtual*/ void closeHostedFloater();
 
-    void loadHistory();
+    void loadHistory(const std::vector<LLChat>& live = std::vector<LLChat>());   // <Kokua/> live: this session's messages, kept out of the history
     void reloadMessages(bool clean_messages = false);
     void removeScreenChat();
 
