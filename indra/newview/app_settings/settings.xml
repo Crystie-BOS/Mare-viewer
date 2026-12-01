@@ -233,6 +233,28 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaInventoryUndo</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Edit &gt; Undo / Redo (Ctrl+Z / Ctrl+Y) in an inventory window undo and redo the last moves, deletions to the trash and renames of this session. Off, as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaInventoryUndoSteps</key>
+    <map>
+      <key>Comment</key>
+      <string>How many inventory operations Edit &gt; Undo remembers (KokuaInventoryUndo)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>20</integer>
+    </map>
     <key>KokuaFixedHeightDialogs</key>
     <map>
       <key>Comment</key>
