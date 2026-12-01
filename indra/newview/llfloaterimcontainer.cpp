@@ -29,6 +29,8 @@
 
 #include "llfloaterimsession.h"
 #include "llfloaterimcontainer.h"
+
+#include "kokuafloaterimsound.h"   // <Kokua/> a sound of its own for an avatar's or group's IMs
 #include "llfloaterreporter.h"
 
 #include "llfloaterreg.h"
@@ -1479,6 +1481,16 @@ void LLFloaterIMContainer::doToSelected(const LLSD& userdata)
     if(conversationItem != NULL)
     {
         getParticipantUUIDs(selected_uuids);
+
+        // <Kokua> a sound of its own for this avatar's or group's IMs
+        if (command == "kokua_im_sound")
+        {
+            const bool group = conversationItem->getType() == LLConversationItem::CONV_SESSION_GROUP;
+            const LLUUID id = group ? mSelectedSession : (selected_uuids.empty() ? LLUUID::null : selected_uuids.front());
+            KokuaFloaterIMSound::show(id, conversationItem->getDisplayName());
+            return;
+        }
+        // </Kokua>
 
         if(conversationItem->getType() == LLConversationItem::CONV_PARTICIPANT)
         {

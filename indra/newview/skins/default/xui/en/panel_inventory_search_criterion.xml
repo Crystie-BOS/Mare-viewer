@@ -44,6 +44,10 @@
      name="permissions"
      value="permissions" />
     <combo_box.item
+     label="Next owner permissions"
+     name="next_owner_permissions"
+     value="next_owner_permissions" />
+    <combo_box.item
      label="State"
      name="state"
      value="state" />

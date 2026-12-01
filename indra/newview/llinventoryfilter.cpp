@@ -1388,6 +1388,7 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
             const SearchCriterion::EAttribute attribute = compiled.mCriterion.mAttribute;
             const std::string& value = compiled.mCriterion.mValue;
             if (attribute == SearchCriterion::ATTR_CREATED || attribute == SearchCriterion::ATTR_PERMISSIONS
+                || attribute == SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS
                 || attribute == SearchCriterion::ATTR_DESCRIPTION || attribute == SearchCriterion::ATTR_CREATOR
                 || attribute == SearchCriterion::ATTR_UUID
                 || (attribute == SearchCriterion::ATTR_STATE && (value == "worn" || value == "broken_link")))
@@ -1419,14 +1420,15 @@ bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemIn
             }
             continue;
         }
-        if (compiled.mCriterion.mAttribute == SearchCriterion::ATTR_KIND
-            || compiled.mCriterion.mAttribute == SearchCriterion::ATTR_PERMISSIONS
-            || compiled.mCriterion.mAttribute == SearchCriterion::ATTR_STATE)
+        const SearchCriterion::EAttribute attribute = compiled.mCriterion.mAttribute;
+        const bool permissions = attribute == SearchCriterion::ATTR_PERMISSIONS
+                              || attribute == SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS;
+        if (attribute == SearchCriterion::ATTR_KIND || permissions || attribute == SearchCriterion::ATTR_STATE)
         {
             // is / is not (permissions: include / do not include)
             const std::string& value = compiled.mCriterion.mValue;
-            const bool is = compiled.mCriterion.mAttribute == SearchCriterion::ATTR_KIND ? isOfKind(listener, value)
-                          : compiled.mCriterion.mAttribute == SearchCriterion::ATTR_PERMISSIONS ? hasPermission(listener, value)
+            const bool is = attribute == SearchCriterion::ATTR_KIND ? isOfKind(listener, value)
+                          : permissions ? hasPermission(listener, value, attribute == SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS)
                           : isInState(listener, value);
             if (is == (compiled.mCriterion.mOperator == SearchCriterion::OP_IS_NOT))
             {
@@ -1549,11 +1551,22 @@ bool LLInventoryFilter::isOfKind(const LLFolderViewModelItemInventory* listener,
     return wearable == LLWearableType::getInstance()->typeNameToType(kind);
 }
 
-// The permissions of the Permissions criterion: copy, modify, transfer, for the agent
+// The permissions of the Permissions criterion: copy, modify, transfer, for the agent; or, with next_owner, for the
+// next owner (Next owner permissions). On a link, the item it points to.
 //static
-bool LLInventoryFilter::hasPermission(const LLFolderViewModelItemInventory* listener, const std::string& permission)
+bool LLInventoryFilter::hasPermission(const LLFolderViewModelItemInventory* listener, const std::string& permission,
+                                      bool next_owner)
 {
-    const PermissionMask mask = listener->getPermissionMask();
+    PermissionMask mask = listener->getPermissionMask();
+    if (next_owner)
+    {
+        const LLViewerInventoryItem* item = gInventory.getItem(listener->getUUID());
+        if (!item)
+        {
+            return false;   // a folder has no permissions of its own
+        }
+        mask = item->getPermissions().getMaskNextOwner();
+    }
     if (permission == "copy")
     {
         return (mask & PERM_COPY) != 0;

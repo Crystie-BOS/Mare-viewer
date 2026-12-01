@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<floater
+ can_resize="false"
+ height="150"
+ layout="topleft"
+ name="kokua_im_sound"
+ help_topic="kokua_im_sound"
+ save_rect="true"
+ title="IM sound"
+ width="340">
+    <floater.string name="title">IM sound for [NAME]</floater.string>
+    <floater.string name="no_sound">None: the usual IM sound</floater.string>
+    <text
+     follows="left|top|right"
+     height="32"
+     layout="topleft"
+     left="10"
+     name="instructions"
+     right="-10"
+     top="10"
+     word_wrap="true">
+Drag a sound from your inventory onto this window. It plays for the first unread message of the conversation.
+    </text>
+    <text
+     follows="left|top"
+     height="16"
+     layout="topleft"
+     left="10"
+     name="sound_label"
+     top_pad="8"
+     width="50">
+Sound:
+    </text>
+    <text
+     follows="left|top|right"
+     height="16"
+     layout="topleft"
+     left_pad="4"
+     name="sound_name"
+     right="-10"
+     top_delta="0"
+     use_ellipses="true">
+None
+    </text>
+    <check_box
+     follows="left|top"
+     height="16"
+     label="Play even in Do Not Disturb"
+     layout="topleft"
+     left="10"
+     name="play_in_dnd"
+     top_pad="10"
+     width="300" />
+    <button
+     follows="left|bottom"
+     height="23"
+     label="Test"
+     layout="topleft"
+     left="10"
+     name="test_btn"
+     bottom="-10"
+     width="80" />
+    <button
+     follows="left|bottom"
+     height="23"
+     label="Remove"
+     layout="topleft"
+     left_pad="6"
+     name="remove_btn"
+     tool_tip="Back to the usual IM sound"
+     top_delta="0"
+     width="80" />
+    <button
+     follows="right|bottom"
+     height="23"
+     label="Close"
+     layout="topleft"
+     right="-10"
+     name="close_btn"
+     top_delta="0"
+     width="80" />
+</floater>
