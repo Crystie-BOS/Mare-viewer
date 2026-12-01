@@ -3671,16 +3671,40 @@
              function="ToggleControl"
              parameter="QAMode" />
         </menu_item_check>
-        <menu_item_check
-         label="Classic Kokua Menus"
-         name="Classic Kokua Menus">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="KokuaClassicMainMenu" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="KokuaClassicMainMenu" />
-        </menu_item_check>    
+        <menu
+         label="Main Menu Layout"
+         name="Main Menu Layout">
+            <menu_item_check
+             label="Kokua"
+             name="Menu Layout Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="0" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="0" />
+            </menu_item_check>
+            <menu_item_check
+             label="Classic (File / Edit / View)"
+             name="Menu Layout Classic">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="1" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="1" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Menu Layout Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="2" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="2" />
+            </menu_item_check>
+        </menu>    
     </menu>
 <!-- END OF ADVANCED MENU -->     
     

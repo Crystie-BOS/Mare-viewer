@@ -1052,6 +1052,7 @@ void LLFloaterTools::onOpen(const LLSD& key)
     }
 
     //gMenuBarView->setItemVisible("BuildTools", true);
+    kokua_update_build_menu(true);   // <Kokua/> Imprudence menu layout
 }
 
 // virtual
@@ -1086,6 +1087,7 @@ void LLFloaterTools::onClose(bool app_quitting)
     LLToolMgr::getInstance()->getCurrentToolset()->selectFirstTool();
 
     //gMenuBarView->setItemVisible("BuildTools", false);
+    kokua_update_build_menu(false);   // <Kokua/> Imprudence menu layout
     LLFloaterReg::hideInstance("media_settings");
 
     // hide the advanced object weights floater

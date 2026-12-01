@@ -4153,6 +4153,7 @@ void LLViewerWindow::updateLayout()
             gFloaterTools->setVisible(false);
         }
         //gMenuBarView->setItemVisible("BuildTools", gFloaterTools->getVisible());
+        kokua_update_build_menu(gFloaterTools->getVisible());   // <Kokua/> Imprudence menu layout
     }
 
     // Always update console
