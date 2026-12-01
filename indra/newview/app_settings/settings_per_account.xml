@@ -35,6 +35,17 @@
         <key>Value</key>
             <integer>0</integer>
         </map>
+    <key>KokuaIMSounds</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] A sound of its own for the IMs of chosen avatars and groups: avatar or group id to { sound, name, dnd }. Set from the conversation's right-click menu, IM sound...</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>LLSD</string>
+        <key>Value</key>
+            <map />
+        </map>
     <key>KokuaPieMenuCenterGoesBack</key>
         <map>
         <key>Comment</key>

@@ -36,6 +36,7 @@
 #include "llconversationmodel.h"
 #include "llimview.h" //For LLIMModel
 #include "lltrans.h"
+#include "llviewercontrol.h"   // <Kokua/> KokuaIMCustomSounds
 
 //
 // Conversation items : common behaviors
@@ -172,6 +173,12 @@ void LLConversationItem::buildParticipantMenuOptions(menuentry_vec_t& items, U32
         }
 
         items.push_back(std::string("chat_history"));
+        // <Kokua> a sound of its own for this avatar's IMs
+        if (gSavedSettings.getBOOL("KokuaIMCustomSounds"))
+        {
+            items.push_back(std::string("kokua_im_sound"));
+        }
+        // </Kokua>
         items.push_back(std::string("separator_chat_history"));
         items.push_back(std::string("add_friend"));
         items.push_back(std::string("remove_friend"));
@@ -448,6 +455,12 @@ void LLConversationItemSession::buildContextMenu(LLMenuGL& menu, U32 flags)
         addVoiceOptions(items);
         items.push_back(std::string("create_notice"));
         items.push_back(std::string("chat_history"));
+        // <Kokua> a sound of its own for this group's IMs
+        if (gSavedSettings.getBOOL("KokuaIMCustomSounds"))
+        {
+            items.push_back(std::string("kokua_im_sound"));
+        }
+        // </Kokua>
         items.push_back(std::string("view_notices"));
         items.push_back(std::string("separator_chat_history"));
         items.push_back(std::string("group_profile"));
