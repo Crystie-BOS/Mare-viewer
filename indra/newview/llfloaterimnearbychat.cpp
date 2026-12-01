@@ -265,8 +265,27 @@ void LLFloaterIMNearbyChat::reloadMessages(bool clean_messages/* = false*/)
 {
     if (clean_messages)
     {
+        // <Kokua> this session's messages are already in the log: read back from it, they turned grey as last
+        // session's history when the chat service reloaded the chat at login (secondlife/viewer#6818).
+        // Keep them as they came, after the history
+        //mMessageArchive.clear();
+        //loadHistory();
+        std::vector<LLChat> live;
+        for (const LLChat& chat : mMessageArchive)
+        {
+            if (chat.mChatStyle != CHAT_STYLE_HISTORY)
+            {
+                live.push_back(chat);
+            }
+        }
         mMessageArchive.clear();
-        loadHistory();
+        loadHistory(live);
+        mMessageArchive.insert(mMessageArchive.end(), live.begin(), live.end());
+        if (mMessageArchive.size() > 200)
+        {
+            mMessageArchive.erase(mMessageArchive.begin(), mMessageArchive.end() - 200);
+        }
+        // </Kokua>
     }
 
     mChatHistory->clear();
@@ -280,13 +299,23 @@ void LLFloaterIMNearbyChat::reloadMessages(bool clean_messages/* = false*/)
     }
 }
 
-void LLFloaterIMNearbyChat::loadHistory()
+void LLFloaterIMNearbyChat::loadHistory(const std::vector<LLChat>& live)
 {
     LLSD do_not_log;
     do_not_log["do_not_log"] = true;
 
     std::list<LLSD> history;
     LLLogChat::loadChatHistory("chat", history);
+
+    // <Kokua> the newest lines of the log are this session's messages, which are kept apart: leave them out
+    for (auto live_it = live.rbegin(); live_it != live.rend() && !history.empty(); ++live_it)
+    {
+        if (history.back()[LL_IM_TEXT].asString() == live_it->mText)
+        {
+            history.pop_back();
+        }
+    }
+    // </Kokua>
 
     std::list<LLSD>::const_iterator it = history.begin();
     while (it != history.end())
