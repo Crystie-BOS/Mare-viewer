@@ -3411,7 +3411,7 @@ See https://wiki.secondlife.com/wiki/Adding_Spelling_Dictionaries
    name="KokuaSaveSearch"
    type="alertmodal">
     <unique/>
-    Save this search as a tab named (one word, up to 8 characters; the same name replaces that tab):
+    Name this search (8 chars max., no spaces)
     <tag>confirm</tag>
     <form name="form">
       <input name="message" type="text" max_length_chars="8">
