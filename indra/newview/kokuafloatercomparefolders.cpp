@@ -22,6 +22,8 @@
 
 #include "kokuafloatercomparefolders.h"
 
+#include "kokuainventoryundo.h"
+
 #include "llagent.h"
 #include "llbutton.h"
 #include "lldraghandle.h"
@@ -852,6 +854,7 @@ void KokuaFloaterCompareFolders::ensureFolderPath(const LLUUID& base, const std:
 
 void KokuaFloaterCompareFolders::transferIds(const uuid_vec_t& ids, const LLUUID& dest_id, bool move)
 {
+    KokuaInventoryUndo::Scope undo_scope;   // one step to undo per destination folder
     LLViewerInventoryCategory* dest_cat = gInventory.getCategory(dest_id);
     if (!dest_cat || !isValidFolder(dest_id))
     {

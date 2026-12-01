@@ -43,6 +43,7 @@
 #include "lleditmenuhandler.h"
 #include "llfontgl.h"
 #include "llscrollcontainer.h"
+#include <functional>   // <Kokua/>
 
 class LLFolderViewModelInterface;
 class LLFolderViewGroupedItemModel;
@@ -193,6 +194,15 @@ public:
 
     virtual bool    canPaste() const;
     virtual void    paste();
+
+    // <Kokua> undo of inventory operations: the viewer sets the handler (KokuaInventoryUndo). Without it, as LL's
+    enum EUndoAction { UNDO_CHECK, UNDO, REDO_CHECK, REDO };
+    static std::function<bool(const LLFolderView*, EUndoAction)> sUndoHandler;
+    virtual bool    canUndo() const;
+    virtual void    undo();
+    virtual bool    canRedo() const;
+    virtual void    redo();
+    // </Kokua>
 
     LLFolderViewItem* getNextUnselectedItem();
 
