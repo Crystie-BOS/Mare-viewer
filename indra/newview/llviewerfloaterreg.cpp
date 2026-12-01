@@ -210,6 +210,7 @@
 #include "kokuafloatercomparefolders.h"
 #include "kokuarlvfloaters.h"
 #include "kokuafloaterbulkrename.h"
+#include "kokuafloaterimsound.h"   // <Kokua/>
 #include "kokuafloaterstreaminfo.h"
 #include "kokuafloaterwind.h"
 // NaCl - Sound explorer
@@ -386,6 +387,7 @@ void LLViewerFloaterReg::registerFloaters()
 // [/SL:KB]
     LLFloaterReg::add("bulk_perms", "floater_bulk_perms.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterBulkPermission>);
     LLFloaterReg::add("bulk_rename", "floater_bulk_rename.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterBulkRename>);
+    LLFloaterReg::add("kokua_im_sound", "floater_kokua_im_sound.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterIMSound>);   // <Kokua/>
     LLFloaterReg::add("buy_currency", "floater_buy_currency.xml", &LLFloaterBuyCurrency::buildFloater);
     LLFloaterReg::add("buy_currency_html", "floater_buy_currency_html.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterBuyCurrencyHTML>);
     LLFloaterReg::add("buy_land", "floater_buy_land.xml", &LLFloaterBuyLand::buildFloater);
