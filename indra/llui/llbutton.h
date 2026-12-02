@@ -220,6 +220,7 @@ public:
     void            setFlashColor(const LLUIColor &color) { mFlashBgColor = color; };
 
     void            setHAlign( LLFontGL::HAlign align )     { mHAlign = align; }
+    void            setHandleRightMouse(bool handle)        { mHandleRightMouse = handle; }    // <Kokua/> a right-click menu of its own
     LLFontGL::HAlign getHAlign() const                      { return mHAlign; }
     void            setLeftHPad( S32 pad )                  { mLeftHPad = pad; }
     void            setRightHPad( S32 pad )                 { mRightHPad = pad; }

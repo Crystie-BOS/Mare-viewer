@@ -2054,6 +2054,14 @@ void LLTabContainer::initFromParams(const LLPanel::Params& p)
     setDefaultTabGroup(1);
 }
 
+// <Kokua>
+LLButton* LLTabContainer::getTabButton(LLPanel* panel)
+{
+    LLTabTuple* tuple = getTabByPanel(panel);
+    return tuple ? tuple->mButton : nullptr;
+}
+// </Kokua>
+
 LLTabTuple* LLTabContainer::getTabByPanel(LLPanel* child)
 {
     for(tuple_list_t::iterator iter = mTabList.begin(); iter != mTabList.end(); ++iter)
