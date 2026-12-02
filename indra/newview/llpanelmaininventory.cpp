@@ -1746,6 +1746,18 @@ void LLPanelMainInventory::onSaveSearchName(const LLSD& notification, const LLSD
     {
         updated.append(entry);
     }
+    // The search goes on in its own tab: the other tabs are left without it
+    if (mSavedSearchShown.empty())
+    {
+        if (!mFilterSubString.empty())
+        {
+            onFilterEdit(LLStringUtil::null);
+        }
+        if (mSearchCriteriaPanel->getVisible())
+        {
+            toggleSearchCriteria();     // hiding the criteria clears them
+        }
+    }
     gSavedPerAccountSettings.setLLSD("KokuaSavedSearches", updated);    // every inventory window updates its tabs
 
     auto it = mSavedSearchPanels.find(name);
