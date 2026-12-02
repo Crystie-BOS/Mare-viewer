@@ -4642,4 +4642,5 @@ and report the problem.
   <string name="fonts_xolonium.xml">Xolonium</string>
   <string name="day">Day</string>
   <string name="KokuaCompactChatPersonalPronoun">(Me)</string>
+  <string name="KokuaCloseTab">Close tab</string>
 </strings>

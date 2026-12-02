@@ -37,6 +37,7 @@
 #include "llfolderview.h"
 
 class LLComboBox;
+class LLContextMenu;     // <Kokua/> saved searches
 class LLFolderViewItem;
 class LLInventoryPanel;
 class LLInventoryGallery;
@@ -178,6 +179,17 @@ protected:
     void applySearchCriteria();
     // </Kokua>
 
+    // <Kokua> searches saved as tabs, like the Finder's saved searches: they keep their filters and are not edited
+    // from the tab; to change one, save the criteria again under its name
+    void onSaveSearch();
+    void onSaveSearchName(const LLSD& notification, const LLSD& response);
+    void syncSavedSearchTabs();                         // the tabs follow KokuaSavedSearches, in every inventory window
+    void closeSavedSearch(const std::string& name);
+    void showSavedSearchMenu(const std::string& name, LLUICtrl* tab_button, S32 x, S32 y);
+    void updateSavedSearchMode();                       // a saved search tab shows its own text and no criteria
+    bool isSavedSearchPanel(const LLPanel* panel) const;
+    // </Kokua>
+
     void updateWornItemsPanel();
 
     // menu callbacks
@@ -255,6 +267,12 @@ private:
     LLButton*               mSearchCriteriaBtn = nullptr;           // the + button beside the search field
     static const size_t     MAX_CRITERION_ROWS = 10;                // more would push the inventory out of the floater
     S32                     mSearchEditorPastButton = 0;            // LL's search field right edge, past the + button's
+    LLButton*               mSaveSearchBtn = nullptr;               // Save, beside the + button while the criteria show
+    std::map<std::string, std::pair<LLInventoryPanel*, LLSD> > mSavedSearchPanels;  // the saved search tabs and their searches, by name
+    boost::signals2::scoped_connection mSavedSearchesConn;
+    LLHandle<LLContextMenu> mSavedSearchMenuHandle;
+    std::string             mSavedSearchMenuName;                   // the tab the right-click menu is for
+    bool                    mSavedSearchShown = false;              // a saved search tab is the active one
     // </Kokua>
     LLPanel* mCombinationViewPanel;
 
