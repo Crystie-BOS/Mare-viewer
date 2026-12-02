@@ -1810,6 +1810,7 @@ void LLPanelMainInventory::syncSavedSearchTabs()
                 if (LLButton* tab_button = mFilterTabs->getTabButton(panel))
                 {
                     const S32 CLOSE_SIZE = 12;
+                    mFilterTabs->fitTabToLabel(panel, CLOSE_SIZE + 6);
                     const LLRect tab_rect = tab_button->getRect();
                     LLButton::Params params;
                     params.name("kokua_close_tab");
