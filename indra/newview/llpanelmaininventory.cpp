@@ -1356,8 +1356,8 @@ void LLPanelMainInventory::updateSearchCriteriaEnabled()
     }
 }
 
-// The State criterion "worn" depends on more than the items: when what is worn changes, the tabs filter again.
-// Cheap enough to check every frame while such a criterion is set.
+// The State criteria worn and linked depend on more than the items: when what is worn or the links change, the tabs
+// filter again. Cheap enough to check every frame while such a criterion is set.
 void LLPanelMainInventory::checkSearchCriteriaState()
 {
     bool use_state = mActivePanel && mActivePanel->getFilter().searchCriteriaUseState();
@@ -1374,6 +1374,7 @@ void LLPanelMainInventory::checkSearchCriteriaState()
     {
         signature = llformat("%d", cof->getVersion());
     }
+    signature += llformat("/%d", (S32)gInventory.getBacklinkCount());
     if (signature == mCriteriaStateSignature)
     {
         return;
