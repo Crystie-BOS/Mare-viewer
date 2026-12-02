@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<!-- Kokua: right-click menu of a saved search tab -->
+<context_menu
+ layout="topleft"
+ name="Saved Search Tab Menu">
+    <menu_item_call
+     label="Close tab"
+     layout="topleft"
+     name="close_tab">
+        <menu_item_call.on_click
+         function="KokuaSavedSearch.Close" />
+    </menu_item_call>
+</context_menu>
