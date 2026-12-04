@@ -10820,9 +10820,10 @@ void handle_rebake_textures()
             LLPointer<LLInventoryCallback> cb = new LLUpdateAppearanceOnDestroy;
             LLAppearanceMgr::instance().enforceCOFItemRestrictions (cb);
 //mk from HB
+            // <Kokua> Only here: syncCofVersionAndRefresh() asks for the bake itself, once the server has the new version
+            LLAppearanceMgr::instance().requestServerAppearanceUpdate();
         }
 // [/SL:KB]
-        LLAppearanceMgr::instance().requestServerAppearanceUpdate();
     }
     reset_mesh_lod(gAgentAvatarp); // <FS:Ansariel> Reset Mesh LOD
 //MK
