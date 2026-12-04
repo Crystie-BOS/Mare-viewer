@@ -211,6 +211,17 @@
       <key>Value</key>
       <integer>1</integer>
     </map>
+    <key>KokuaMainMenuLayout</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Main menu layout: 0 Kokua, 1 classic (File / Edit / View), 2 Imprudence (Imprudence's menus, order and shortcuts, then Kokua's own items; Tools shows only while building). Needs restart</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
     <key>KokuaMenuCheckMarks</key>
     <map>
       <key>Comment</key>
@@ -810,7 +821,7 @@
     <key>KokuaClassicMainMenu</key>
     <map>
       <key>Comment</key>
-      <string>Enables the File/Edit/View main menu. Needs restart</string>
+      <string>Replaced by KokuaMainMenuLayout: on at startup, it is moved there as 1 (classic) and turned off</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
