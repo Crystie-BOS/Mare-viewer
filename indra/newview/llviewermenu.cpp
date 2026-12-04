@@ -10836,14 +10836,32 @@ void handle_rebake_textures()
 void handle_refresh_scene()
 {
     if (!isAgentAvatarValid()) return;
-    // on RLV this won't do anything this the control it toggles to refresh the scene
-    // is currently forced on lower down, so use this to also do a much more fundamental
-    // kick by restarting the region's object sync with the viewer to try to recover from
-    // items getting lost at login (dropped UDP cache probes, I believe)
-    gSavedSettings.setBOOL("VertexShaderEnable",false);
-    LL_WARNS("Rendering") << "Vertex shaders unloaded / refresh scene" << LL_ENDL; //Purpose is to also kill a little time without sleeping.
-    //need an event here looking at llvowlsky
-    gSavedSettings.setBOOL("VertexShaderEnable",true);
+    // <Kokua> Rebuilds every object and avatar in view: their geometry, textures and place in the spatial partition,
+    // for objects that do not show or show wrong. VertexShaderEnable, toggled here before, is no longer a setting.
+    LL_INFOS("Rendering") << "Refresh scene" << LL_ENDL;
+    S32 count = 0;
+    for (S32 i = 0; i < gObjectList.getNumObjects(); ++i)
+    {
+        LLViewerObject* object = gObjectList.getObject(i);
+        if (object && !object->isDead() && object->mDrawable.notNull())
+        {
+            gPipeline.markRebuild(object->mDrawable, LLDrawable::REBUILD_ALL);
+            gPipeline.markTextured(object->mDrawable);
+            gPipeline.markPartitionMove(object->mDrawable);
+            ++count;
+        }
+    }
+    // The draw batches of every region and the screen buffers too, as when the antialiasing changes
+    gPipeline.rebuildDrawInfo();
+    if (gPipeline.isInit())
+    {
+        gPipeline.releaseGLBuffers();
+        gPipeline.createGLBuffers();
+    }
+    LLStringUtil::format_map_t args;
+    args["[COUNT]"] = llformat("%d", count);
+    report_to_nearby_chat(LLTrans::getString("KokuaSceneRefreshed", args));
+    // Also restarts the region's object sync, to recover objects lost at login (dropped UDP cache probes)
     LLWorld::getInstance()->requestObjects();
 }
 
