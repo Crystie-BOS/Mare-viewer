@@ -319,6 +319,7 @@ public:
     // Collect all items in inventory that are linked to item_id.
     // Assumes item_id is itself not a linked item.
     item_array_t collectLinksTo(const LLUUID& item_id);
+    size_t getBacklinkCount() const { return mBacklinkMMap.size(); }    // <Kokua/> the links known, which changes as they come and go
 
     // Check if one object has a parent chain up to the category specified by UUID.
     bool isObjectDescendentOf(const LLUUID& obj_id, const LLUUID& cat_id) const;

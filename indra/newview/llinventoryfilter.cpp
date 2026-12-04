@@ -1582,8 +1582,8 @@ bool LLInventoryFilter::hasPermission(const LLFolderViewModelItemInventory* list
     return false;
 }
 
-// The states of the State criterion: worn (or attached), a favorite, a link to an item that is gone, a protected
-// system folder, locked by RLV
+// The states of the State criterion: worn (or attached), a favorite, a link to an item that is gone, linked from
+// somewhere, a protected system folder, locked by RLV
 //static
 bool LLInventoryFilter::isInState(const LLFolderViewModelItemInventory* listener, const std::string& state)
 {
@@ -1600,6 +1600,20 @@ bool LLInventoryFilter::isInState(const LLFolderViewModelItemInventory* listener
     {
         const LLViewerInventoryItem* item = gInventory.getItem(id);
         return item && item->getIsBrokenLink();
+    }
+    if (state == "linked")
+    {
+        // An original with a link somewhere else than in what is worn now or in the trash
+        const LLUUID cof = LLAppearanceMgr::instance().getCOF();
+        const LLUUID trash = gInventory.findCategoryUUIDForType(LLFolderType::FT_TRASH);
+        for (const LLPointer<LLViewerInventoryItem>& link : gInventory.collectLinksTo(id))
+        {
+            if (link->getParentUUID() != cof && !gInventory.isObjectDescendentOf(link->getUUID(), trash))
+            {
+                return true;
+            }
+        }
+        return false;
     }
     if (state == "system")
     {

@@ -25,8 +25,8 @@
 #include "lluuid.h"
 
 // The sounds are kept per account in KokuaIMSounds: avatar or group id -> { sound, name, dnd }.
-// Only the first unread message of a conversation plays it: once the conversation has been looked at, the next
-// message sounds again.
+// Only the first message of a conversation plays it: once the conversation is closed, the next message that opens it
+// sounds again.
 namespace KokuaIMSounds
 {
     // The entry of an avatar or a group, an undefined LLSD if it has none

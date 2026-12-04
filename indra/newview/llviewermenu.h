@@ -48,6 +48,7 @@ void cleanup_menus();
 
 void show_debug_menus(); // checks for if menus should be shown first.
 void kokua_menus();
+void kokua_update_build_menu(bool building);   // <Kokua/> the Imprudence layout shows Tools only while building
 void toggle_debug_menus();
 void show_navbar_context_menu(LLView* ctrl, S32 x, S32 y);
 void show_topinfobar_context_menu(LLView* ctrl, S32 x, S32 y);
