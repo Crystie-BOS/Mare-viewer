@@ -2060,6 +2060,21 @@ LLButton* LLTabContainer::getTabButton(LLPanel* panel)
     LLTabTuple* tuple = getTabByPanel(panel);
     return tuple ? tuple->mButton : nullptr;
 }
+
+// A tab as wide as its label and some more, also below tab_min_width
+void LLTabContainer::fitTabToLabel(LLPanel* panel, S32 extra_width)
+{
+    static LLUICachedControl<S32> tab_padding ("UITabPadding", 0);
+    LLTabTuple* tuple = getTabByPanel(panel);
+    if (tuple && !mIsVertical)
+    {
+        mTotalTabWidth -= tuple->mButton->getRect().getWidth();
+        tuple->mButton->reshape(llmin(mFont->getWidth(tuple->mButton->getLabelSelected()) + tab_padding + extra_width, mMaxTabWidth),
+                                tuple->mButton->getRect().getHeight());
+        mTotalTabWidth += tuple->mButton->getRect().getWidth();
+        updateMaxScrollPos();
+    }
+}
 // </Kokua>
 
 LLTabTuple* LLTabContainer::getTabByPanel(LLPanel* child)
