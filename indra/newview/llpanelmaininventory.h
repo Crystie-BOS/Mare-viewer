@@ -172,21 +172,26 @@ protected:
 
     // <Kokua> Finder-like search criteria, in a strip under the search field
     void toggleSearchCriteria();
-    void addCriterionRow(LLPanel* after);
+    void addCriterionRow(LLPanel* after, const LLSD& values = LLSD());  // values: those of a saved row
+    void clearCriterionRows();
+    void showSearchCriteria(bool show);
+    bool canSaveSearch() const;
     void removeCriterionRow(LLPanel* row);
     void updateCriterionRow(LLPanel* row);
     void layoutSearchCriteria();
     void applySearchCriteria();
     // </Kokua>
 
-    // <Kokua> searches saved as tabs, like the Finder's saved searches: they keep their filters and are not edited
-    // from the tab; to change one, save the criteria again under its name
+    // <Kokua> searches saved as tabs, like the Finder's saved searches: the search field starts empty and searches in
+    // their results, the + button shows their criteria, and Save saves it all as another tab, or again under its name.
+    // Changes that are not saved are dropped on leaving the tab.
     void onSaveSearch();
     void onSaveSearchName(const LLSD& notification, const LLSD& response);
     void syncSavedSearchTabs();                         // the tabs follow KokuaSavedSearches, in every inventory window
     void closeSavedSearch(const std::string& name);
     void showSavedSearchMenu(const std::string& name, LLUICtrl* tab_button, S32 x, S32 y);
-    void updateSavedSearchMode();                       // a saved search tab shows its own text and no criteria
+    void applySavedSearch(LLInventoryPanel* panel, const LLSD& search);
+    void updateSavedSearchMode(bool reload = false);    // each saved search tab has its own text and criteria
     bool isSavedSearchPanel(const LLPanel* panel) const;
     // </Kokua>
 
@@ -272,7 +277,10 @@ private:
     boost::signals2::scoped_connection mSavedSearchesConn;
     LLHandle<LLContextMenu> mSavedSearchMenuHandle;
     std::string             mSavedSearchMenuName;                   // the tab the right-click menu is for
-    bool                    mSavedSearchShown = false;              // a saved search tab is the active one
+    std::string             mSavedSearchShown;                      // the saved search whose tab is the active one
+    LLSD                    mMainCriterionRows;                     // of the other tabs, while a saved one is shown
+    std::string             mMainFilterSubString;
+    bool                    mMainCriteriaVisible = false;
     // </Kokua>
     LLPanel* mCombinationViewPanel;
 

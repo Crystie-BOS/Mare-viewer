@@ -216,6 +216,13 @@ LLMenuBarGL     *gMenuBarView = NULL;
 LLViewerMenuHolderGL    *gMenuHolder = NULL;
 LLMenuGL        *gPopupMenuView = NULL;
 LLMenuGL        *gEditMenu = NULL;
+
+// <Kokua> the main menu layout of this session (KokuaMainMenuLayout as it was at startup)
+static const U32 KOKUA_MENU_LAYOUT_KOKUA = 0;
+static const U32 KOKUA_MENU_LAYOUT_CLASSIC = 1;
+static const U32 KOKUA_MENU_LAYOUT_IMPRUDENCE = 2;
+static U32 sKokuaMenuLayout = KOKUA_MENU_LAYOUT_KOKUA;
+// </Kokua>
 LLMenuBarGL     *gLoginMenuBarView = NULL;
 
 // Context menus
@@ -658,13 +665,29 @@ void init_menus()
     {
         color = LLUIColorTable::instance().getColor( "MenuNonProductionBgColor" );
     }
+    // <Kokua> three main menu layouts; the old KokuaClassicMainMenu switch moves to KokuaMainMenuLayout once
+    if (gSavedSettings.getBOOL("KokuaClassicMainMenu"))
+    {
+        if (gSavedSettings.getU32("KokuaMainMenuLayout") == KOKUA_MENU_LAYOUT_KOKUA)
+        {
+            gSavedSettings.setU32("KokuaMainMenuLayout", KOKUA_MENU_LAYOUT_CLASSIC);
+        }
+        gSavedSettings.setBOOL("KokuaClassicMainMenu", false);
+    }
+    sKokuaMenuLayout = gSavedSettings.getU32("KokuaMainMenuLayout");
     std::string kokuamainmenu = "menu_viewer_kokua.xml";
     std::string kokualoginmenu = "menu_login_kokua.xml";
-    if (gSavedSettings.getBOOL("KokuaClassicMainMenu"))
+    if (sKokuaMenuLayout == KOKUA_MENU_LAYOUT_CLASSIC)
     {
         kokuamainmenu="menu_viewer_kokua_original.xml";
         kokualoginmenu="menu_login_kokua_original.xml";
     }
+    else if (sKokuaMenuLayout == KOKUA_MENU_LAYOUT_IMPRUDENCE)
+    {
+        kokuamainmenu = "menu_viewer_kokua_imprudence.xml";
+        kokualoginmenu = "menu_login_kokua_original.xml";
+    }
+    // </Kokua>
 
     gMenuBarView = LLUICtrlFactory::getInstance()->createFromFile<LLMenuBarGL>(kokuamainmenu, gMenuHolder, LLViewerMenuHolderGL::child_registry_t::instance());
 //kokua we could add a legacy menu here
@@ -7263,13 +7286,54 @@ void print_agent_nvpairs()
 
 void kokua_menus()
 {
-    BOOL kokuaclassic = gSavedSettings.getBOOL("KokuaClassicMainMenu");
-        gMenuBarView->setItemEnabled("Kokua Classic Menus", kokuaclassic);
-            LLSD args;
-            args["MESSAGE"] =
-            llformat("Restart the viewer to apply the new main menu layout" );
-            LLNotificationsUtil::add("GenericAlert", args);
+    LLSD args;
+    args["MESSAGE"] = llformat("Restart the viewer to apply the new main menu layout");
+    LLNotificationsUtil::add("GenericAlert", args);
 }
+
+// <Kokua> Advanced > Main Menu Layout: the layout chosen, which shows after a restart
+static void kokua_set_menu_layout(const LLSD& param)
+{
+    gSavedSettings.setU32("KokuaMainMenuLayout", (U32)param.asInteger());
+}
+
+static bool kokua_check_menu_layout(const LLSD& param)
+{
+    return gSavedSettings.getU32("KokuaMainMenuLayout") == (U32)param.asInteger();
+}
+
+// The Imprudence layout shows the Tools menu only while building, as Imprudence did
+void kokua_update_build_menu(bool building)
+{
+    static bool shown = false;   // the menu file starts with Tools hidden
+    if (gMenuBarView && sKokuaMenuLayout == KOKUA_MENU_LAYOUT_IMPRUDENCE && building != shown)
+    {
+        shown = building;
+        gMenuBarView->setItemVisible("BuildTools", building);
+    }
+}
+
+// Imprudence's View > Teleport History [Alt+H]: the Teleport History tab of Places
+static void kokua_toggle_teleport_history()
+{
+    LLPanel* history = LLFloaterSidePanelContainer::getPanel("places", "Teleport History");
+    if (history && history->isInVisibleChain())
+    {
+        LLFloaterReg::hideInstance("places");
+    }
+    else
+    {
+        LLFloaterReg::showInstance("places");
+        LLFloaterSidePanelContainer::showPanel("places", LLSD().with("type", "open_teleport_history_tab"));
+    }
+}
+
+static bool kokua_check_teleport_history()
+{
+    LLPanel* history = LLFloaterSidePanelContainer::getPanel("places", "Teleport History");
+    return history && history->isInVisibleChain();
+}
+// </Kokua>
 
 void show_debug_menus()
 {
@@ -11809,6 +11873,12 @@ void initialize_menus()
     // Advanced > UI
     commit.add("Advanced.WebBrowserTest", boost::bind(&handle_web_browser_test, _2));   // sigh! this one opens the MEDIA browser
     commit.add("Advanced.WebContentTest", boost::bind(&handle_web_content_test, _2));   // this one opens the Web Content floater
+    // <Kokua> main menu layouts
+    commit.add("Kokua.SetMainMenuLayout", boost::bind(&kokua_set_menu_layout, _2));
+    enable.add("Kokua.CheckMainMenuLayout", boost::bind(&kokua_check_menu_layout, _2));
+    commit.add("Kokua.ToggleTeleportHistory", boost::bind(&kokua_toggle_teleport_history));
+    enable.add("Kokua.CheckTeleportHistory", boost::bind(&kokua_check_teleport_history));
+    // </Kokua>
     commit.add("Advanced.ShowGroup", boost::bind(&handle_show_group));
     commit.add("Advanced.ShowURL", boost::bind(&handle_show_url, _2));
     commit.add("Advanced.ReportBug", boost::bind(&handle_report_bug, _2));
