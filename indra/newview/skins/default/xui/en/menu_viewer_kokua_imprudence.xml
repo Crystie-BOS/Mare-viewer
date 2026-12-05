@@ -872,18 +872,15 @@
            </menu_item_check>
         <menu_item_separator/>
         <menu_item_check
-                 label="Animation Overrider"
-               name="AO on/off"
-               enabled="true"
-               visibility_control="FSCmdLine"
-                 shortcut="control|shift|O">
+         label="Animation Overrider"
+         name="Animation Overrider"
+         shortcut="control|shift|O">
             <menu_item_check.on_click
-             function="Advanced.CmdLineAOToggle" />
-            <menu_item_check.on_enable
-             function="" />
+             function="Floater.Toggle"
+             parameter="animation_overrider" />
             <menu_item_check.on_check
-             function="Kokua.CheckPerAccountControl"
-             parameter="UseAO" />
+             function="Floater.Visible"
+             parameter="animation_overrider" />
         </menu_item_check>
         <menu_item_separator/>
         <menu_item_check
