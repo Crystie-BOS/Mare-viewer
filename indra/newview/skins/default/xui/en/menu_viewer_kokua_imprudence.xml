@@ -1533,7 +1533,6 @@
                     <menu_item_check
                      label="Sunrise"
                      name="Sunrise">
-                     name="Sunrise">
                              <menu_item_check.on_enable
                                  function="World.AllowEnvSettings" />
                         <menu_item_check.on_click
@@ -1584,7 +1583,6 @@
                      label="Midnight"
                      name="Midnight"
                      shortcut="control|shift|Z">
-                     name="Midnight">
                              <menu_item_check.on_enable
                                  function="World.AllowEnvSettings" />
                         <menu_item_check.on_click
