@@ -59,6 +59,7 @@
 #include "llhints.h"
 
 #include "llfloatersidepanelcontainer.h"
+#include "llpanelplaces.h"
 #include "llinventorymodel.h"
 #include "lllandmarkactions.h"
 
@@ -446,8 +447,25 @@ void LLNavigationBar::onHomeButtonClicked()
 
 void LLNavigationBar::onLandmarksButtonClicked()
 {
+    // If Places is on top but shows another tab than the one selected for the bar,
+    // switch to that tab instead of closing it
+    LLFloater* places = LLFloaterReg::findInstance("places");
+    if (places && places->isShown() && !places->isMinimized() && places->isFrontmost())
+    {
+        LLPanelPlaces* panel = LLFloaterSidePanelContainer::getPanel<LLPanelPlaces>("places");
+        if (panel && panel->getShownTabType() != mLastPlacesTabType)
+        {
+            LLFloaterSidePanelContainer::showPanel("places", LLSD().with("type", mLastPlacesTabType));
+            return;
+        }
+    }
+
     LLFloaterReg::toggleInstanceOrBringToFront("places");
-    LLFloaterSidePanelContainer::showPanel("places", LLSD().with("type", mLastPlacesTabType));
+    // showPanel() reopens a hidden floater, so only select the tab if the toggle left Places open
+    if (LLFloaterReg::instanceVisible("places"))
+    {
+        LLFloaterSidePanelContainer::showPanel("places", LLSD().with("type", mLastPlacesTabType));
+    }
 }
 
 void LLNavigationBar::onLandmarksButtonRightClick(LLUICtrl* ctrl, S32 x, S32 y, MASK mask)
@@ -662,7 +680,7 @@ void LLNavigationBar::onTeleportHistoryChanged()
     mBtnHome->setEnabled(canTP);
 }
 
-void LLNavigationBar::rebuildTeleportHistoryMenu()
+void LLNavigationBar::rebuildTeleportHistoryMenu(S32 direction)
 {
     // Has the pop-up menu been built?
     if (mTeleportHistoryMenu)
@@ -690,7 +708,21 @@ void LLNavigationBar::rebuildTeleportHistoryMenu()
     int cur_item = hist->getCurrentItemIndex();
 
     // Items will be shown in the reverse order, just like in Firefox.
-    for (int i = (int)hist_items.size()-1; i >= 0; i--)
+    // Split by button, as in Safari, the nearest place comes first.
+    int first = (int)hist_items.size() - 1;
+    int last = 0;
+    int step = -1;
+    if (direction < 0)
+    {
+        first = cur_item - 1;
+    }
+    else if (direction > 0)
+    {
+        first = cur_item + 1;
+        last = (int)hist_items.size() - 1;
+        step = 1;
+    }
+    for (int i = first; step < 0 ? i >= last : i <= last; i += step)
     {
         LLTeleportHistoryMenuItem::EType type;
         if (i < cur_item)
@@ -741,9 +773,15 @@ void    LLNavigationBar::showTeleportHistoryMenu(LLUICtrl* btn_ctrl)
         return;
     }
 
-    rebuildTeleportHistoryMenu();
+    // Optionally each button lists only the places it can go to
+    S32 direction = 0;
+    if (gSavedSettings.getBOOL("KokuaNavBarSplitHistoryMenu"))
+    {
+        direction = (btn_ctrl == mBtnBack) ? -1 : (btn_ctrl == mBtnForward) ? 1 : 0;
+    }
+    rebuildTeleportHistoryMenu(direction);
 
-    if (mTeleportHistoryMenu == NULL)
+    if (mTeleportHistoryMenu == NULL || mTeleportHistoryMenu->getItemCount() == 0)
         return;
 
     mTeleportHistoryMenu->updateParent(LLMenuGL::sMenuContainer);
@@ -806,6 +844,12 @@ void LLNavigationBar::handleLoginComplete()
                 mode = LLFavoritesBarCtrl::BAR_MODE_VISITED;
             fav_bar->setBarMode(mode);
         }
+    }
+
+    // Restore the subfolder shown on the bar in the last session (KKA-1179)
+    if (LLFavoritesBarCtrl* fav_bar = findChild<LLFavoritesBarCtrl>("favorite"))
+    {
+        fav_bar->restoreSavedSubfolder();
     }
 
     resizeLayoutPanel();

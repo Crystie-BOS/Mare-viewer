@@ -55,6 +55,13 @@
 #include "llfloaterreg.h"
 #include "llfloatercamera.h"
 #include "llmenugl.h"
+#include "fscommon.h"
+#include "llcallbacklist.h"
+#include "llhudtext.h"
+#include "llslurl.h"
+#include "lltrans.h"
+#include "llviewerregion.h"
+#include "llworld.h"
 
 // Globals
 bool gCameraBtnZoom = true;
@@ -62,6 +69,8 @@ bool gCameraBtnOrbit = false;
 bool gCameraBtnPan = false;
 
 const S32 SLOP_RANGE = 4;
+
+extern bool agent_push_forward(const LLKeyPressState& s);
 
 //
 // Camera - shared functionality
@@ -81,8 +90,10 @@ LLToolCamera::LLToolCamera()
     mMouseSteering(false),
     mMouseUpX(0),
     mMouseUpY(0),
-    mMouseUpMask(MASK_NONE)
-{ }
+    mMouseUpMask(MASK_NONE),
+    mKeyState(LLKeyPressState(false,false,false,1.0))
+{
+}
 
 
 LLToolCamera::~LLToolCamera()
@@ -150,6 +161,11 @@ bool LLToolCamera::handleMouseDown(S32 x, S32 y, MASK mask)
 
     return true;
 }
+
+// The ALT-SHIFT click label stays for this long, fading out at the end
+const F32 CAMERA_FOCUS_LABEL_SECONDS = 3.f;
+const F32 CAMERA_FOCUS_LABEL_FADE_SECONDS = 1.f;
+static LLPointer<LLHUDText> sFocusLabel;
 
 void LLToolCamera::pickCallback(const LLPickInfo& pick_info)
 {
@@ -253,6 +269,56 @@ void LLToolCamera::pickCallback(const LLPickInfo& pick_info)
             // Hit the ground
             gAgentCamera.setFocusOnAvatar(false, ANIMATE);
             gAgentCamera.setFocusGlobal(pick_info);
+        }
+
+        // ALT-SHIFT click also reports the point the camera is now looking at
+        if ((pick_info.mKeyMask & (MASK_ALT | MASK_SHIFT | MASK_CONTROL)) == (MASK_ALT | MASK_SHIFT) &&
+            !pick_info.mPosGlobal.isExactlyZero() &&
+            !(hit_obj && hit_obj->isHUDAttachment()))
+        {
+            LLViewerRegion* regionp = LLWorld::getInstance()->getRegionFromPosGlobal(pick_info.mPosGlobal);
+            if (regionp)
+            {
+                LLVector3 pos_region = regionp->getPosRegionFromGlobal(pick_info.mPosGlobal);
+                LLStringUtil::format_map_t args;
+                args["[SLURL]"] = LLSLURL(regionp->getName(), pos_region).getSLURLString();
+                args["[X]"] = llformat("%d", ll_round(pos_region.mV[VX]));
+                args["[Y]"] = llformat("%d", ll_round(pos_region.mV[VY]));
+                args["[Z]"] = llformat("%d", ll_round(pos_region.mV[VZ]));
+                args["[DISTANCE]"] = llformat("%.1f", (F32)(pick_info.mPosGlobal - gAgent.getPositionGlobal()).magVec());
+                report_to_nearby_chat(LLTrans::getString("CameraFocusCoordinates", args));
+
+                // Show the same over the clicked point for a few seconds
+                if (sFocusLabel.notNull())
+                {
+                    sFocusLabel->markDead();
+                }
+                sFocusLabel = (LLHUDText *)LLHUDObject::addHUDObject(LLHUDObject::LL_HUD_TEXT);
+                sFocusLabel->setIgnoreDepth(true);
+                sFocusLabel->setDoFade(false);
+                sFocusLabel->setPositionGlobal(pick_info.mPosGlobal);
+                sFocusLabel->addLine(LLTrans::getString("CameraFocusLabelPosition", args), LLColor4::white);
+                sFocusLabel->addLine(LLTrans::getString("CameraFocusLabelDistance", args), LLColor4::white);
+                LLPointer<LLHUDText> label = sFocusLabel;
+                LLFrameTimer timer;
+                doPeriodically([label, timer]() mutable -> bool
+                {
+                    if (label != sFocusLabel)
+                    {
+                        // Replaced by a newer click
+                        return true;
+                    }
+                    F32 remaining = CAMERA_FOCUS_LABEL_SECONDS - timer.getElapsedTimeF32();
+                    if (remaining <= 0.f)
+                    {
+                        label->markDead();
+                        sFocusLabel = NULL;
+                        return true;
+                    }
+                    label->setAlpha(llmin(1.f, remaining / CAMERA_FOCUS_LABEL_FADE_SECONDS));
+                    return false;
+                }, 0.02f);
+            }
         }
 
         bool zoom_tool = gCameraBtnZoom && (LLToolMgr::getInstance()->getBaseTool() == LLToolCamera::getInstance());
@@ -363,16 +429,35 @@ bool LLToolCamera::handleMouseUp(S32 x, S32 y, MASK mask)
 }
 
 static bool right_hold_mouse_walk = false;//<FS:JL> Mouse movement by Singularity
+// A trackpad can't hold both buttons, so Ctrl walks as well while steering
+static bool ctrl_hold_mouse_walk = false;
 
 bool LLToolCamera::handleHover(S32 x, S32 y, MASK mask)
 {
     static LLCachedControl<F32> camera_mouse_speed_multiplier(gSavedSettings, "CameraMouseSpeedMultiplier", 1.0f);
     //<FS:JL> Mouse movement by Singularity
-    if (right_hold_mouse_walk)
+    static LLCachedControl<bool> mouse_movement(gSavedSettings, "KokuaSingularityMouseMovement");
+    bool ctrl_walk = mMouseSteering && mouse_movement && ((mask & (MASK_CONTROL | MASK_SHIFT)) == MASK_CONTROL);
+    if (ctrl_walk != ctrl_hold_mouse_walk)
     {
-        agent_push_forward(KEYSTATE_LEVEL);
+        ctrl_hold_mouse_walk = ctrl_walk;
+        if (!right_hold_mouse_walk)
+        {
+           mKeyState.mState = (ctrl_walk ? KEYSTATE_DOWN : KEYSTATE_UP);
+           agent_push_forward(mKeyState);
+        }
+    }
+    if (right_hold_mouse_walk || ctrl_hold_mouse_walk)
+    {
+        mKeyState.mState = KEYSTATE_LEVEL;
+        agent_push_forward(mKeyState);
     }
     //</FS:JL>
+    else if (gViewerWindow->getRightMouseDown())
+    {
+        mKeyState.mState = KEYSTATE_LEVEL;
+        agent_push_forward(mKeyState);
+    }
 
     S32 dx = gViewerWindow->getCurrentMouseDX();
     S32 dy = gViewerWindow->getCurrentMouseDY();
@@ -512,7 +597,8 @@ bool LLToolCamera::handleRightMouseDown(S32 x, S32 y, MASK mask)
 {
     if (mMouseSteering && gSavedSettings.getBOOL("KokuaSingularityMouseMovement"))
     {
-        agent_push_forward(KEYSTATE_DOWN);
+        mKeyState.mState = KEYSTATE_DOWN;
+        agent_push_forward(mKeyState);
         right_hold_mouse_walk = true;
         return true;
     }
@@ -524,10 +610,12 @@ bool LLToolCamera::handleRightMouseDown(S32 x, S32 y, MASK mask)
 
 bool LLToolCamera::handleRightMouseUp(S32 x, S32 y, MASK mask)
 {
-    if (mMouseSteering || right_hold_mouse_walk)
+    if (mMouseSteering || right_hold_mouse_walk || ctrl_hold_mouse_walk)
     {
-        agent_push_forward(KEYSTATE_UP);
+        mKeyState.mState = KEYSTATE_UP;
+        agent_push_forward(mKeyState);
         right_hold_mouse_walk = false;
+        ctrl_hold_mouse_walk = false;
         return true;
     }
     else

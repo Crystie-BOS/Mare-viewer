@@ -126,6 +126,13 @@
            <menu_item_call.on_enable
             function="File.EnableCloseAllWindows" />
         </menu_item_call>
+        <menu_item_call
+         label="Minimize All Windows"
+         name="Minimize All Windows"
+         shortcut="control|alt|W">
+           <menu_item_call.on_click
+            function="File.MinimizeAllWindows" />
+        </menu_item_call>
         <menu_item_separator/>
         <menu_item_call
          label="Snapshot"
@@ -1136,6 +1143,16 @@
           function="Floater.Toggle"
           parameter="stream_info" />
        </menu_item_check>
+        <menu_item_check
+         label="Wind"
+         name="Wind">
+        <menu_item_check.on_check
+          function="Floater.Visible"
+          parameter="wind" />
+        <menu_item_check.on_click
+          function="Floater.Toggle"
+          parameter="wind" />
+       </menu_item_check>
        <menu_item_call
         label="Animation Explorer"
         name="Animation Explorer">
@@ -1727,34 +1744,52 @@
        label="Scripts"
        name="Scripts"
        tear_off="true">
-      <menu_item_check
-         label="Script warnings/errors..."
-         name="Script debug">
-        <menu_item_check.on_check
-         function="Floater.IsOpen"
-         parameter="script_debug" />
-        <menu_item_check.on_click
-         function="Floater.ToggleOrBringToFront"
-         parameter="script_debug" />
-      </menu_item_check>       
-      <menu_item_call
-         label="Recompile Scripts (Mono)"
-         name="Mono">
-        <menu_item_call.on_click
-           function="Tools.SelectedScriptAction"
-           parameter="compile mono" />
-        <menu_item_call.on_enable
-           function="EditableSelectedMono" />
-      </menu_item_call>
-      <menu_item_call
-         label="Recompile Scripts (LSL)"
-         name="LSL">
-        <menu_item_call.on_click
-           function="Tools.SelectedScriptAction"
-           parameter="compile lsl" />
-        <menu_item_call.on_enable
-           function="EditableSelected" />
-      </menu_item_call>
+          <menu_item_check
+             label="Script warnings/errors..."
+             name="Script debug">
+            <menu_item_check.on_check
+             function="Floater.IsOpen"
+             parameter="script_debug" />
+            <menu_item_check.on_click
+             function="Floater.ToggleOrBringToFront"
+             parameter="script_debug" />
+          </menu_item_check>
+          <menu_item_call
+             label="Recompile LSL Scripts (Mono)"
+             name="Mono">
+            <menu_item_call.on_click
+               function="Tools.SelectedScriptAction"
+               parameter="compile mono" />
+            <menu_item_call.on_enable
+               function="EditableSelectedMono" />
+          </menu_item_call>
+          <menu_item_call
+             label="Recompile LSL Scripts (Legacy LSL)"
+             name="LSL">
+            <menu_item_call.on_click
+               function="Tools.SelectedScriptAction"
+               parameter="compile lsl" />
+            <menu_item_call.on_enable
+               function="EditableSelected" />
+          </menu_item_call>
+          <menu_item_call
+             label="Recompile LSL Scripts (LSL on Lua)"
+             name="LSL on Luau">
+            <menu_item_call.on_click
+               function="Tools.SelectedScriptAction"
+               parameter="compile lsl-luau" />
+            <menu_item_call.on_enable
+               function="EditableSelectedLua" />
+          </menu_item_call>
+          <menu_item_call
+             label="Recompile Lua Scripts"
+             name="Lua">
+            <menu_item_call.on_click
+               function="Tools.SelectedScriptAction"
+               parameter="compile lua" />
+            <menu_item_call.on_enable
+               function="EditableSelectedLua" />
+          </menu_item_call>
       <menu_item_call
          label="Reset Scripts"
          name="Reset Scripts">
@@ -2349,7 +2384,17 @@
             <menu_item_call.on_click
              function="" />
             <menu_item_call.on_enable
-             function="" />				   
+             function="" />
+        </menu_item_call>
+		<menu_item_call
+      		   label="Zoom In Sim zoomto x y [z]"
+               name="Zoom In Sim"
+			   enabled="true"
+			   visibility_control="FSCmdLine">
+            <menu_item_call.on_click
+             function="" />
+            <menu_item_call.on_enable
+             function="" />
         </menu_item_call>
 		<menu_item_call
       		   label="Teleport To Sim mapto name"
@@ -2485,6 +2530,13 @@
                  function="File.CloseAllWindows" />
                 <menu_item_call.on_enable
                  function="File.EnableCloseAllWindows" />
+            </menu_item_call>
+            <menu_item_call
+             label="Minimize All Windows"
+             name="Minimize All Windows"
+             shortcut="control|alt|W">
+                <menu_item_call.on_click
+                 function="File.MinimizeAllWindows" />
             </menu_item_call>
 
             <menu_item_separator/>
@@ -3324,7 +3376,7 @@
           </menu_item_check>
           <menu_item_check
              label="Fullbright"
-             name="Rendering Type Glow">
+             name="Rendering Type Fullbright">
             <menu_item_check.on_check
              function="Advanced.CheckRenderType"
              parameter="fullbright" />
@@ -3695,6 +3747,13 @@
                  function="File.CloseAllWindows" />
                 <menu_item_call.on_enable
                  function="File.EnableCloseAllWindows" />
+            </menu_item_call>
+            <menu_item_call
+             label="Minimize All Windows"
+             name="Minimize All Windows"
+             shortcut="control|alt|W">
+                <menu_item_call.on_click
+                 function="File.MinimizeAllWindows" />
             </menu_item_call>
 
             <menu_item_separator/>
@@ -4170,7 +4229,16 @@
                function="ToggleControl"
                parameter="DebugShowMemory" />
             </menu_item_check>
-
+            <menu_item_check
+             label="Show Game Controller State"
+             name="Show Game Controller State">
+                <menu_item_check.on_check
+                 function="CheckControl"
+                 parameter="DebugShowControllerState" />
+                <menu_item_check.on_click
+                 function="ToggleControl"
+                 parameter="DebugShowControllerState" />
+            </menu_item_check>
             <menu_item_separator/>
 
             <menu_item_check
@@ -4201,7 +4269,7 @@
             </menu_item_call>
             <menu_item_call
              label="Force LLError And Crash"
-             name="Force LLError And Crash">
+             name="Force LLError Message And Crash">
                 <menu_item_call.on_click
                  function="Advanced.ForceErrorLlerror" />
             </menu_item_call>
@@ -5906,13 +5974,12 @@
             <menu_item_call.on_click
              function="Advanced.CompressImage" />
         </menu_item_call>
-
       <menu_item_call
-         label="Enable Visual Leak Detector"
-         name="Enable Visual Leak Detector">
+       label="Compress File Test"
+       name="Compress File Test">
         <menu_item_call.on_click
-           function="Advanced.ToggleVisualLeakDetector" />
-        </menu_item_call>
+         function="Advanced.CompressFileTest" />
+      </menu_item_call>
       
         <menu_item_check
          label="Output Debug Minidump"

@@ -4,7 +4,7 @@
  *
  * $LicenseInfo:firstyear=2001&license=viewerlgpl$
  * Second Life Viewer Source Code
- * Copyright (C) 2010, Linden Research, Inc.
+ * Copyright (C) 2026, Linden Research, Inc.
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -204,7 +204,6 @@ LLFolderView * LLInventoryPanel::createFolderRoot(LLUUID root_id )
     p.title = getLabel();
     p.rect = LLRect(0, 0, getRect().getWidth(), 0);
     p.parent_panel = this;
-    p.tool_tip = p.name;
     p.listener = mInvFVBridgeBuilder->createBridge( LLAssetType::AT_CATEGORY,
                                                                     LLAssetType::AT_CATEGORY,
                                                                     LLInventoryType::IT_CATEGORY,
@@ -639,8 +638,9 @@ void LLInventoryPanel::itemChanged(const LLUUID& item_id, U32 mask, const LLInve
             LLInvFVBridge* bridge = (LLInvFVBridge*)view_item->getViewModelItem();
             if(bridge)
             {
-                // Clear the display name first, so it gets properly re-built during refresh()
-                bridge->clearDisplayName();
+                // Clear the searchable name first, so it gets
+                // properly re-built during refresh()
+                bridge->clearSearchableName();
 
                 view_item->refresh();
             }
@@ -660,8 +660,8 @@ void LLInventoryPanel::itemChanged(const LLUUID& item_id, U32 mask, const LLInve
         if (model_item && view_item && viewmodel_item)
         {
             const LLUUID idp = viewmodel_item->getUUID();
-            view_item->destroyView();
             removeItemID(idp);
+            view_item->destroyView();
         }
 
         LLInventoryObject const* objectp = mInventory->getObject(item_id);
@@ -738,10 +738,21 @@ void LLInventoryPanel::itemChanged(const LLUUID& item_id, U32 mask, const LLInve
             }
 
             // Select any newly created object that has the auto rename at top of folder root set.
+            // <Kokua> Only the item being created: the first one added after arming, or the expected id.
+            // Selecting any added item let the rename land on items that only arrived or moved meanwhile.
             if(mFolderRoot.get() && mFolderRoot.get()->getRoot()->needsAutoRename())
             {
-                setSelection(item_id, false);
+                if (mAutoRenameID.isNull() && !mAutoRenameTaken)
+                {
+                    mAutoRenameID = item_id;
+                    mAutoRenameTaken = true;
+                }
+                if (item_id == mAutoRenameID)
+                {
+                    setSelection(item_id, false);
+                }
             }
+            // </Kokua>
             updateFolderLabel(model_item->getParentUUID());
 
             if (get_is_favorite(model_item))
@@ -767,6 +778,7 @@ void LLInventoryPanel::itemChanged(const LLUUID& item_id, U32 mask, const LLInve
                 LLFolderViewModelItem* old_parent_vmi = old_parent->getViewModelItem();
                 LLFolderViewModelItemInventory* viewmodel_folder = static_cast<LLFolderViewModelItemInventory*>(old_parent_vmi);
                 LLFolderViewFolder* new_parent = getFolderByID(model_item->getParentUUID());
+                const bool was_favorite = view_item->isFavorite();
 
                 if (old_parent != new_parent // Item has been moved.
                     && (new_parent != NULL || !isInRootContent(item_id, view_item)) // item is not or shouldn't be in root content
@@ -806,7 +818,7 @@ void LLInventoryPanel::itemChanged(const LLUUID& item_id, U32 mask, const LLInve
                         old_parent_vmi->dirtyDescendantsFilter();
                     }
 
-                    if (view_item->isFavorite())
+                    if (was_favorite)
                     {
                         if (old_parent)
                         {
@@ -1121,10 +1133,20 @@ LLFolderViewFolder * LLInventoryPanel::createFolderViewFolder(LLInvFVBridge * br
 {
     LLFolderViewFolder::Params params(mParams.folder);
 
-    params.name = bridge->getDisplayName();
+#ifndef LL_RELEASE_FOR_DOWNLOAD
+    // Only usable for debug and first call has a large
+    // overhead from search string construction.
+    // As inventory names aren't unique and can change,
+    // there is little we can use them for in release builds.
+    params.name = bridge->getName();
+#else
+    // We don't have a source of unique names and inventory
+    // items can reach millions in quantity, just use
+    // a short descriptor
+    params.name = "fld";
+#endif
     params.root = mFolderRoot.get();
     params.listener = bridge;
-    params.tool_tip = params.name;
     params.allow_drop = allow_drop;
 
     params.font_color = (bridge->isLibraryItem() ? sLibraryColor : (bridge->isLink() ? sLinkColor : sDefaultColor));
@@ -1137,12 +1159,23 @@ LLFolderViewItem * LLInventoryPanel::createFolderViewItem(LLInvFVBridge * bridge
 {
     LLFolderViewItem::Params params(mParams.item);
 
-    params.name = bridge->getDisplayName();
+#ifndef LL_RELEASE_FOR_DOWNLOAD
+    // Only usable for debug and first call has a large
+    // overhead from search string construction.
+    // As inventory names aren't unique, are large and can change,
+    // there is little we can use them for in release builds.
+    // Prefer shorter
+    params.name = bridge->getName();
+#else
+    // We don't have a source of unique names and inventory
+    // items can reach millions in quantity, just use
+    // a short descriptor
+    params.name = "itm";
+#endif
     params.creation_date = bridge->getCreationDate();
     params.root = mFolderRoot.get();
     params.listener = bridge;
     params.rect = LLRect (0, 0, 0, 0);
-    params.tool_tip = params.name;
 
     params.font_color = (bridge->isLibraryItem() ? sLibraryColor : (bridge->isLink() ? sLinkColor : sDefaultColor));
     params.font_highlight_color = (bridge->isLibraryItem() ? sLibraryColor : (bridge->isLink() ? sLinkColor : sDefaultHighlightColor));
@@ -1700,6 +1733,27 @@ void LLInventoryPanel::setSelectCallback(const std::function<void (const std::de
     mSelectionCallback = cb;
 }
 
+// <Kokua>
+void LLInventoryPanel::armAutoRename(const LLUUID& expected_id)
+{
+    mAutoRenameID = expected_id;
+    mAutoRenameTaken = expected_id.notNull();
+    if (mFolderRoot.get())
+    {
+        mFolderRoot.get()->setNeedsAutoRename(true);
+    }
+}
+
+void LLInventoryPanel::setAutoRenameTarget(const LLUUID& id)
+{
+    if (mFolderRoot.get() && mFolderRoot.get()->needsAutoRename())
+    {
+        mAutoRenameID = id;
+        mAutoRenameTaken = true;
+    }
+}
+// </Kokua>
+
 void LLInventoryPanel::clearSelection()
 {
     mSelectThisID.setNull();
@@ -1739,15 +1793,21 @@ void LLInventoryPanel::onSelectionChange(const std::deque<LLFolderViewItem*>& it
     LLFolderView* fv = mFolderRoot.get();
     if (fv->needsAutoRename()) // auto-selecting a new user-created asset and preparing to rename
     {
-        fv->setNeedsAutoRename(false);
-        if (items.size()) // new asset is visible and selected
+        // <Kokua> Rename only the item that was created. Renaming whatever got selected renamed existing
+        // folders when the new item was hidden (filter) or another item arrived first; keep waiting instead.
+        LLFolderViewModelItemInventory* selected_model = (items.size() == 1)
+            ? static_cast<LLFolderViewModelItemInventory*>(items.front()->getViewModelItem()) : nullptr;
+        if (selected_model && mAutoRenameID.notNull() && selected_model->getUUID() == mAutoRenameID)
         {
+            fv->setNeedsAutoRename(false);
+            mAutoRenameID.setNull();
             fv->startRenamingSelectedItem();
         }
         else
         {
-            LL_DEBUGS("Inventory") << "Failed to start renamer, no items selected" << LL_ENDL;
+            LL_DEBUGS("Inventory") << "Not starting renamer, the selection is not the new item" << LL_ENDL;
         }
+        // </Kokua>
     }
 
     std::set<LLFolderViewItem*> selected_items = mFolderRoot.get()->getSelectionList();
@@ -1772,7 +1832,7 @@ void LLInventoryPanel::onSelectionChange(const std::deque<LLFolderViewItem*>& it
                     LLFolderBridge* prev_bridge = (LLFolderBridge*)prev_folder_item->getViewModelItem();
                     if(prev_bridge)
                     {
-                        prev_bridge->clearDisplayName();
+                        prev_bridge->clearSearchableName();
                         prev_bridge->setShowDescendantsCount(false);
                         prev_folder_item->refresh();
                     }
@@ -1781,7 +1841,7 @@ void LLInventoryPanel::onSelectionChange(const std::deque<LLFolderViewItem*>& it
                 LLFolderBridge* bridge = (LLFolderBridge*)folder_item->getViewModelItem();
                 if(bridge)
                 {
-                    bridge->clearDisplayName();
+                    bridge->clearSearchableName();
                     bridge->setShowDescendantsCount(true);
                     folder_item->refresh();
                     mPreviousSelectedFolder = bridge->getUUID();
@@ -1796,7 +1856,7 @@ void LLInventoryPanel::onSelectionChange(const std::deque<LLFolderViewItem*>& it
             LLFolderBridge* prev_bridge = (LLFolderBridge*)prev_folder_item->getViewModelItem();
             if(prev_bridge)
             {
-                prev_bridge->clearDisplayName();
+                prev_bridge->clearSearchableName();
                 prev_bridge->setShowDescendantsCount(false);
                 prev_folder_item->refresh();
             }
@@ -1816,16 +1876,33 @@ void LLInventoryPanel::updateFolderLabel(const LLUUID& folder_id)
         LLFolderBridge* bridge = (LLFolderBridge*)folder_item->getViewModelItem();
         if(bridge)
         {
-            bridge->clearDisplayName();
+            bridge->clearSearchableName();
             bridge->setShowDescendantsCount(true);
             folder_item->refresh();
         }
     }
 }
 
+// <Kokua> Clear the filter of the inventory window we are creating in, not only the main
+// window's: a new item that doesn't match the filter stays hidden, and the auto rename then
+// lands on whatever else gets selected (an existing folder)
+static void reset_filter_of_inventory_window(LLView* view)
+{
+    LLPanelMainInventory* main_panel = view ? view->getParentByType<LLPanelMainInventory>() : nullptr;
+    if (main_panel)
+    {
+        main_panel->onFilterEdit("");
+    }
+    else
+    {
+        reset_inventory_filter();
+    }
+}
+// </Kokua>
+
 void LLInventoryPanel::doCreate(const LLSD& userdata)
 {
-    reset_inventory_filter();
+    reset_filter_of_inventory_window(this);    // <Kokua/> was reset_inventory_filter()
     menu_create_inventory_item(this, LLFolderBridge::sSelf.get(), userdata);
 }
 
@@ -2955,7 +3032,7 @@ void LLInventorySingleFolderPanel::doCreate(const LLSD& userdata)
     {
         changeFolderRoot(dest_id);
     }
-    reset_inventory_filter();
+    reset_filter_of_inventory_window(this);    // <Kokua/> was reset_inventory_filter()
     menu_create_inventory_item(this, dest_id, userdata);
 }
 

@@ -27,11 +27,9 @@
 #ifndef LLCALLBACKMAP_H
 #define LLCALLBACKMAP_H
 
-#include "llstl.h"
-
+#include <map>
 #include <string>
 #include <functional>
-#include <unordered_map>
 
 class LLCallbackMap
 {

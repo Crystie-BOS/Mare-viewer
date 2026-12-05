@@ -2799,7 +2799,7 @@ std::string RRInterface::getAttachments (std::string attachpt)
         if (sRestrainedLoveLogging) {
             LL_INFOS() << "trying <" << name << ">" << LL_ENDL;
         }
-        if (attachpt=="" || attachpt==name) {
+        if (attachpt=="" || attachpt==name || (attachpt == "root" && name == "avatar center")) {
             if (attachment->getNumObjects() > 0) res+="1"; //attachment->getName ();
             else res+="0";
         }
@@ -2849,6 +2849,7 @@ bool RRInterface::forceDetach (std::string attachpt)
     bool res=false;
     LLVOAvatar* avatar = gAgentAvatarp;
     if (!avatar) return res;
+    if (attachpt == "root") attachpt = "avatar center";
     for (LLVOAvatar::attachment_map_t::iterator iter = avatar->mAttachmentPoints.begin();
          iter != avatar->mAttachmentPoints.end(); iter++)
     {
@@ -3510,7 +3511,10 @@ LLViewerJointAttachment* RRInterface::findAttachmentPointFromName (std::string o
     }
     LLStringUtil::toLower(objectName);
     // HACK : we replace "(avatar center)" by "(root)", to make those two equivalent
-    objectName = stringReplace (objectName, "(avatar center)", "(root)");
+    // CA: Reverse the hack; we're now going to standardise on using avatar center in line with current naming
+    objectName = stringReplace (objectName, "(root)", "(avatar center)");
+    // CA: we also get called with just an attach point name as objectName, so...
+    if (objectName == "root") objectName = "avatar center";
     std::string attachName;
     S32 ind = -1;
     bool found_one = false;
@@ -6047,6 +6051,7 @@ bool RRInterface::canDetachCategoryAux(LLInventoryCategory* folder, bool in_pare
                             if (!isAllowed(attached_object->getRootEdit()->getID(), restriction)) return false;
                             if (!in_parent && !isAllowed(attached_object->getRootEdit()->getID(), "detachallthis")) return false; // special case for objects contained into this folder and that issued a @detachallthis command without any parameter without issuing a @detachthis command along with it
                             if (contains (restriction+":"+attach_point_name)) return false;
+                            if (attach_point_name == "avatar center" && contains (restriction+":root")) return false;
                         }
                     }
                 }
@@ -6284,9 +6289,16 @@ std::string RRInterface::canDetachWithExplanation(LLViewerObject* attached_objec
             std::string attachpt;
             if (avatarp->getAttachedPointName(item->getLinkedUUID(), attachpt))
             {
-                if (contains("detach:"+attachpt)) return "@detach:"+attachpt;
+                LLStringUtil::toLower(attachpt);
+                if (contains("detach:"+attachpt)) return "@detach:"+attachpt;                    
                 if (contains("remattach")) return "@remattach";
                 if (contains("remattach:"+attachpt)) return "@remattach:"+attachpt;
+                if (attachpt == "avatar center")
+                {
+                    attachpt = "root";
+                    if (contains("detach:"+attachpt)) return "@detach:"+attachpt;                    
+                    if (contains("remattach:"+attachpt)) return "@remattach:"+attachpt;
+                }
             }
     //              if (!canDetach(attachpt)) return false;
         }
@@ -6308,6 +6320,12 @@ std::string RRInterface::canDetachWithExplanation(std::string attachpt)
     if (contains("detach:"+attachpt)) return "@detach:"+attachpt;
     if (contains("remattach")) return "@remattach";
     if (contains("remattach:"+attachpt)) return "@remattach:"+attachpt;
+    if (attachpt == "avatar center")
+    {
+        attachpt = "root";
+        if (contains("detach:"+attachpt)) return "@detach:"+attachpt;
+        if (contains("remattach:"+attachpt)) return "@remattach:"+attachpt;
+    }
     LLViewerJointAttachment* attachment = findAttachmentPointFromName (attachpt, true);
     if (!canDetachAllObjectsFromAttachment (attachment)) return "some items locked";
     return "unlocked";
@@ -6329,6 +6347,7 @@ std::string RRInterface::canAttachWithExplanation(LLViewerObject* object_to_atta
     LLStringUtil::toLower(attachpt);
     if (contains("addattach")) return "@addattach";
     if (contains("addattach:"+attachpt)) return "@addattach:"+attachpt;
+    if (attachpt == "avatar center" && contains("addattach:root")) return "@addattach:root";
     if (object_to_attach) {
         LLInventoryItem* item = getItem(object_to_attach->getRootEdit()->getID());
         if (item) {
@@ -6801,7 +6820,7 @@ void RRInterface::drawRenderLimit (bool force_opaque /*= false*/)
         // Switch to blend mode now
         LLGLEnable gls_blend(GL_BLEND);
         LLGLEnable gls_cull(GL_CULL_FACE);
-        LLGLEnable alpha_test(GL_ALPHA_TEST);
+        //LLGLEnable alpha_test(GL_ALPHA_TEST); //no longer supported, shader should handle it instead
         LLGLDepthTest gls_depth(GL_TRUE, GL_FALSE);
         gGL.setColorMask(true, false);
 
