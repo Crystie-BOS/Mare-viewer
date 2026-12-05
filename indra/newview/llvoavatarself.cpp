@@ -366,13 +366,11 @@ static bool kokua_can_detach_worn_object(const LLUUID& object_id)
         return false;
     }
     bool allowed = true;
-#if 0
 //MK
     gAgent.mRRInterface.mHandleNoStrip = FALSE;
     allowed = !gRRenabled || gAgent.mRRInterface.canDetach(object);
     gAgent.mRRInterface.mHandleNoStrip = TRUE;
 //mk
-#endif
     return allowed;
 }
 
