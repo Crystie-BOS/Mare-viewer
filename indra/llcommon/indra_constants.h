@@ -31,7 +31,7 @@
 #include "stdtypes.h"
 
 class LLUUID;
-const std::string APP_NAME = "Kokua";
+const std::string APP_NAME = "Mare"; // MARE: own cache dir under LOCALAPPDATA (was "Kokua", shared with stock Kokua)
 static constexpr F32 REGION_WIDTH_METERS = 256.f;
 static constexpr S32 REGION_WIDTH_UNITS = 256;
 static constexpr U32 REGION_WIDTH_U32 = 256;

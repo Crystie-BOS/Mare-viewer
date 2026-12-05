@@ -855,18 +855,18 @@ Push $2
 # Required since ProfileImagePath is of type REG_EXPAND_SZ
     ExpandEnvStrings $2 $2
 
-# Delete files in \Users\<User>\AppData\Roaming\Kokua
+# Delete files in \Users\<User>\AppData\Roaming\Mare
 # Remove all settings files but leave any other .txt files to preserve the chat logs
-;    RMDir /r "$2\AppData\Roaming\Kokua\logs"
-    RMDir /r "$2\AppData\Roaming\Kokua\browser_profile"
-    RMDir /r "$2\AppData\Roaming\Kokua\user_settings"
-    Delete  "$2\AppData\Roaming\Kokua\*.xml"
-    Delete  "$2\AppData\Roaming\Kokua\*.bmp"
-    Delete  "$2\AppData\Roaming\Kokua\search_history.txt"
-    Delete  "$2\AppData\Roaming\Kokua\plugin_cookies.txt"
-    Delete  "$2\AppData\Roaming\Kokua\typed_locations.txt"
-# Delete files in \Users\<User>\AppData\Local\Kokua
-    RmDir /r  "$2\AppData\Local\Kokua"							#Delete the cache folder
+;    RMDir /r "$2\AppData\Roaming\Mare\logs"
+    RMDir /r "$2\AppData\Roaming\Mare\browser_profile"
+    RMDir /r "$2\AppData\Roaming\Mare\user_settings"
+    Delete  "$2\AppData\Roaming\Mare\*.xml"
+    Delete  "$2\AppData\Roaming\Mare\*.bmp"
+    Delete  "$2\AppData\Roaming\Mare\search_history.txt"
+    Delete  "$2\AppData\Roaming\Mare\plugin_cookies.txt"
+    Delete  "$2\AppData\Roaming\Mare\typed_locations.txt"
+# Delete files in \Users\<User>\AppData\Local\Mare
+    RmDir /r  "$2\AppData\Local\Mare"							#Delete the cache folder
 
   CONTINUE:
     IntOp $0 $0 + 1
