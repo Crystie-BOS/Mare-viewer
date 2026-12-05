@@ -23,48 +23,8 @@
 #include "kokuaimsounds.h"
 
 #include "llagent.h"
-#include "llimview.h"
 #include "llui.h"
 #include "llviewercontrol.h"
-
-#include <set>
-
-namespace
-{
-    // The conversations whose sound has played: again only once they are closed and a new one opens
-    class SoundedSessions : public LLIMSessionObserver
-    {
-    public:
-        // True the first time for a session
-        bool firstMessage(const LLUUID& session_id)
-        {
-            if (!mObserving)
-            {
-                LLIMMgr::getInstance()->addSessionObserver(this);
-                mObserving = true;
-            }
-            return mSessions.insert(session_id).second;
-        }
-
-        void sessionAdded(const LLUUID&, const std::string&, const LLUUID&, bool) override {}
-        void sessionActivated(const LLUUID&, const std::string&, const LLUUID&) override {}
-        void sessionVoiceOrIMStarted(const LLUUID&) override {}
-        void sessionRemoved(const LLUUID& session_id) override { mSessions.erase(session_id); }
-        void sessionIDUpdated(const LLUUID& old_session_id, const LLUUID& new_session_id) override
-        {
-            if (mSessions.erase(old_session_id))
-            {
-                mSessions.insert(new_session_id);
-            }
-        }
-
-    private:
-        std::set<LLUUID> mSessions;
-        bool mObserving = false;
-    };
-
-    SoundedSessions sSoundedSessions;
-}
 
 namespace KokuaIMSounds
 {
@@ -116,22 +76,30 @@ void play(const LLUUID& sound)
     }
 }
 
-bool handleMessage(const LLSD& msg, const LLUUID& id)
+bool hasSound(const LLUUID& id)
 {
     static LLCachedControl<bool> custom_sounds(gSavedSettings, "KokuaIMCustomSounds", true);
 
-    const LLSD entry = custom_sounds ? getEntry(id) : LLSD();
-    if (entry.isMap() && entry["sound"].asUUID().notNull())
+    if (!custom_sounds)
     {
-        // The first message of a conversation that was not open
-        const bool first = sSoundedSessions.firstMessage(msg["session_id"].asUUID());
-        if (first && (!gAgent.isDoNotDisturb() || entry["dnd"].asBoolean()))
-        {
-            play(entry["sound"].asUUID());
-        }
-        return true;    // its own sound, once: never the usual one
+        return false;
     }
-    return false;
+    const LLSD entry = getEntry(id);
+    return entry.isMap() && entry["sound"].asUUID().notNull();
+}
+
+bool playForNewSession(const LLUUID& id)
+{
+    if (!hasSound(id))
+    {
+        return false;
+    }
+    const LLSD entry = getEntry(id);
+    if (!gAgent.isDoNotDisturb() || entry["dnd"].asBoolean())
+    {
+        play(entry["sound"].asUUID());
+    }
+    return true;
 }
 
 }

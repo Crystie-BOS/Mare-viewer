@@ -25,8 +25,8 @@
 #include "lluuid.h"
 
 // The sounds are kept per account in KokuaIMSounds: avatar or group id -> { sound, name, dnd }.
-// Only the first message of a conversation plays it: once the conversation is closed, the next message that opens it
-// sounds again.
+// It plays in place of the usual new conversation sound, when an incoming message opens the conversation: once it is
+// closed, the next message that opens it sounds again.
 namespace KokuaIMSounds
 {
     // The entry of an avatar or a group, an undefined LLSD if it has none
@@ -37,9 +37,12 @@ namespace KokuaIMSounds
     // Plays a sound for this user only, like the other interface sounds (UI volume)
     void play(const LLUUID& sound);
 
-    // Called by notify_of_message() for a message of another participant; id is the avatar of a P2P session, the
-    // session id otherwise (a group's). True when the usual IM sound must not play for this message.
-    bool handleMessage(const LLSD& msg, const LLUUID& id);
+    // For both, id is the avatar of a P2P session, the session id otherwise (a group's).
+    // True when the avatar or group has a sound of its own: the usual IM sounds must not play for its messages.
+    bool hasSound(const LLUUID& id);
+    // Called when an incoming message opens a conversation: plays its sound (not in Do Not Disturb, unless the entry
+    // allows it). True when it has one, so the usual new conversation sound must not play.
+    bool playForNewSession(const LLUUID& id);
 }
 
 #endif // KOKUA_KOKUAIMSOUNDS_H
