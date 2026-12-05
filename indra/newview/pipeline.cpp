@@ -5801,7 +5801,7 @@ void LLPipeline::calcNearbyLights(LLCamera& camera)
             // so distant lights are always outcompeted by nearer ones).
             static LLCachedControl<bool> smart_cull(gSavedSettings, "RenderLocalLightSmartCulling", true);
             static LLCachedControl<F32>  cull_dist (gSavedSettings, "RenderLocalLightCullDistance",  64.f);
-            max_dist = smart_cull ? llmin((F32)RenderFarClip, llmax(cull_dist, 1.f))
+            max_dist = smart_cull ? llmin((F32)RenderFarClip, llmax((F32)cull_dist, 1.f))
                                   : (F32)RenderFarClip;
         }
         else
