@@ -455,7 +455,7 @@
 	     left_pad="-230"
 	     width="100"
 	     top_pad="-34"
-	     name="KokuaUseChatBarWhenStartingLocakChat"
+	     name="KokuaUseChatBarWhenStartingLocalChat"
 	     tool_tip="When enabled the Kokua chat bar will be opened instead of the Conversations floater when 'Starts local chat' is enabled"/>    
     <text
      type="string"
