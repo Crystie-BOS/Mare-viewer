@@ -1309,7 +1309,6 @@
              label="Sunrise"
              name="Sunrise"
              shortcut="control|shift|O">
-             name="Sunrise">
              		<menu_item_check.on_enable
              			function="World.AllowEnvSettings" />
                 <menu_item_check.on_click
@@ -1360,7 +1359,6 @@
              label="Midnight"
              name="Midnight"
              shortcut="control|shift|Z">
-             name="Midnight">
              		<menu_item_check.on_enable
              			function="World.AllowEnvSettings" />
                 <menu_item_check.on_click
@@ -4025,6 +4023,30 @@
                 <menu_item_check.on_click
                  function="Kokua.SetMainMenuLayout"
                  parameter="2" />
+            </menu_item_check>
+        </menu>
+        <menu
+         label="Pie Menu Layout"
+         name="Pie Menu Layout">
+            <menu_item_check
+             label="Kokua"
+             name="Pie Layout Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckPieMenuLayout"
+                 parameter="0" />
+                <menu_item_check.on_click
+                 function="Kokua.SetPieMenuLayout"
+                 parameter="0" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Pie Layout Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckPieMenuLayout"
+                 parameter="1" />
+                <menu_item_check.on_click
+                 function="Kokua.SetPieMenuLayout"
+                 parameter="1" />
             </menu_item_check>
         </menu>    
     </menu>

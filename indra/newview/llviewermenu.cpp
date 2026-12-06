@@ -245,6 +245,7 @@ PieMenu     *gPieMenuObject = NULL;
 PieMenu     *gPieMenuAttachmentSelf = NULL;
 PieMenu     *gPieMenuAttachmentOther = NULL;
 PieMenu     *gPieMenuLand   = NULL;
+PieMenu     *gPieMenuHUD    = NULL;   // <Kokua/> only in the Imprudence pie layout
 
 const std::string SAVE_INTO_TASK_INVENTORY("Save Object Back to Object Contents");
 
@@ -622,29 +623,36 @@ void init_menus()
         "menu_mute_particle.xml", gMenuHolder, registry);
 
 // ## Zi: Pie menu
+    // <Kokua> KokuaPieMenuLayout: Kokua's pies, or Imprudence's layout (menu_pie_*_imprudence.xml) with a HUD pie
+    const bool imprudence_pies = gSavedSettings.getU32("KokuaPieMenuLayout") == 1;
+    const std::string pie_suffix = imprudence_pies ? "_imprudence.xml" : ".xml";
     gPieMenuAvatarSelf = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_avatar_self.xml", gMenuHolder, registry);
+        "menu_pie_avatar_self" + pie_suffix, gMenuHolder, registry);
     gPieMenuAvatarOther = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_avatar_other.xml", gMenuHolder, registry);
+        "menu_pie_avatar_other" + pie_suffix, gMenuHolder, registry);
 
     // added "Pie" to the control names to keep them unique
     gPieDetachScreenMenu = gMenuHolder->getChild<PieMenu>("Pie Object Detach HUD", true);
     gPieDetachMenu = gMenuHolder->getChild<PieMenu>("Pie Object Detach", true);
 
     gPieMenuObject = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_object.xml", gMenuHolder, registry);
+        "menu_pie_object" + pie_suffix, gMenuHolder, registry);
 
     // added "Pie" to the control names to keep them unique
     gPieAttachScreenMenu = gMenuHolder->getChild<PieMenu>("Pie Object Attach HUD");
     gPieAttachMenu = gMenuHolder->getChild<PieMenu>("Pie Object Attach");
 
     gPieMenuAttachmentSelf = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_attachment_self.xml", gMenuHolder, registry);
+        "menu_pie_attachment_self" + pie_suffix, gMenuHolder, registry);
     gPieMenuAttachmentOther = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_attachment_other.xml", gMenuHolder, registry);
+        "menu_pie_attachment_other" + pie_suffix, gMenuHolder, registry);
 
     gPieMenuLand = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_land.xml", gMenuHolder, registry);
+        "menu_pie_land" + pie_suffix, gMenuHolder, registry);
+    if (imprudence_pies)
+    {
+        gPieMenuHUD = LLUICtrlFactory::createFromFile<PieMenu>("menu_pie_hud_imprudence.xml", gMenuHolder, registry);
+    }
     ///
     /// set up the colors
     ///
@@ -7832,6 +7840,30 @@ static bool kokua_check_menu_layout(const LLSD& param)
     return gSavedSettings.getU32("KokuaMainMenuLayout") == (U32)param.asInteger();
 }
 
+// <Kokua> Advanced > Pie Menu Layout: Kokua's pies or Imprudence's, after a restart
+static void kokua_set_pie_layout(const LLSD& param)
+{
+    gSavedSettings.setU32("KokuaPieMenuLayout", (U32)param.asInteger());
+}
+
+static bool kokua_check_pie_layout(const LLSD& param)
+{
+    return gSavedSettings.getU32("KokuaPieMenuLayout") == (U32)param.asInteger();
+}
+
+void kokua_pie_layout_changed()
+{
+    LLSD args;
+    args["MESSAGE"] = LLTrans::getString("KokuaPieLayoutRestart");
+    LLNotificationsUtil::add("GenericAlert", args);
+}
+
+// The pie of one's own attachment: the Imprudence layout has a pie of its own for HUDs
+PieMenu* kokua_attachment_self_pie(LLViewerObject* object)
+{
+    return gPieMenuHUD && object && object->isHUDAttachment() ? gPieMenuHUD : gPieMenuAttachmentSelf;
+}
+
 // The Imprudence layout shows the Tools menu only while building, as Imprudence did
 void kokua_update_build_menu(bool building)
 {
@@ -11657,9 +11689,10 @@ void handle_rebake_textures()
             LLPointer<LLInventoryCallback> cb = new LLUpdateAppearanceOnDestroy;
             LLAppearanceMgr::instance().enforceCOFItemRestrictions (cb);
 //mk from HB
+            // <Kokua> Only here: syncCofVersionAndRefresh() asks for the bake itself, once the server has the new version
+            LLAppearanceMgr::instance().requestServerAppearanceUpdate();
         }
 // [/SL:KB]
-        LLAppearanceMgr::instance().requestServerAppearanceUpdate();
     }
     reset_mesh_lod(gAgentAvatarp); // <FS:Ansariel> Reset Mesh LOD
 //MK
@@ -11672,14 +11705,32 @@ void handle_rebake_textures()
 void handle_refresh_scene()
 {
     if (!isAgentAvatarValid()) return;
-    // on RLV this won't do anything this the control it toggles to refresh the scene
-    // is currently forced on lower down, so use this to also do a much more fundamental
-    // kick by restarting the region's object sync with the viewer to try to recover from
-    // items getting lost at login (dropped UDP cache probes, I believe)
-    gSavedSettings.setBOOL("VertexShaderEnable",false);
-    LL_WARNS("Rendering") << "Vertex shaders unloaded / refresh scene" << LL_ENDL; //Purpose is to also kill a little time without sleeping.
-    //need an event here looking at llvowlsky
-    gSavedSettings.setBOOL("VertexShaderEnable",true);
+    // <Kokua> Rebuilds every object and avatar in view: their geometry, textures and place in the spatial partition,
+    // for objects that do not show or show wrong. VertexShaderEnable, toggled here before, is no longer a setting.
+    LL_INFOS("Rendering") << "Refresh scene" << LL_ENDL;
+    S32 count = 0;
+    for (S32 i = 0; i < gObjectList.getNumObjects(); ++i)
+    {
+        LLViewerObject* object = gObjectList.getObject(i);
+        if (object && !object->isDead() && object->mDrawable.notNull())
+        {
+            gPipeline.markRebuild(object->mDrawable, LLDrawable::REBUILD_ALL);
+            gPipeline.markTextured(object->mDrawable);
+            gPipeline.markPartitionMove(object->mDrawable);
+            ++count;
+        }
+    }
+    // The draw batches of every region and the screen buffers too, as when the antialiasing changes
+    gPipeline.rebuildDrawInfo();
+    if (gPipeline.isInit())
+    {
+        gPipeline.releaseGLBuffers();
+        gPipeline.createGLBuffers();
+    }
+    LLStringUtil::format_map_t args;
+    args["[COUNT]"] = llformat("%d", count);
+    report_to_nearby_chat(LLTrans::getString("KokuaSceneRefreshed", args));
+    // Also restarts the region's object sync, to recover objects lost at login (dropped UDP cache probes)
     LLWorld::getInstance()->requestObjects();
 }
 
@@ -12899,6 +12950,8 @@ void initialize_menus()
     // <Kokua> main menu layouts
     commit.add("Kokua.SetMainMenuLayout", boost::bind(&kokua_set_menu_layout, _2));
     enable.add("Kokua.CheckMainMenuLayout", boost::bind(&kokua_check_menu_layout, _2));
+    commit.add("Kokua.SetPieMenuLayout", boost::bind(&kokua_set_pie_layout, _2));
+    enable.add("Kokua.CheckPieMenuLayout", boost::bind(&kokua_check_pie_layout, _2));
     commit.add("Kokua.ToggleTeleportHistory", boost::bind(&kokua_toggle_teleport_history));
     enable.add("Kokua.CheckTeleportHistory", boost::bind(&kokua_check_teleport_history));
     // </Kokua>
