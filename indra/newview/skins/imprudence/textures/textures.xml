@@ -16,12 +16,12 @@
   <texture name="Icon_Close_Press" file_name="close_in_blue.tga" preload="true" />
   <texture name="Icon_Minimize_Foreground" file_name="minimize.tga" preload="true" />
   <texture name="Icon_Minimize_Press" file_name="minimize_pressed.tga" preload="true" />
-  <texture name="PushButton_Disabled" file_name="button_disabled_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
+  <texture name="PushButton_Disabled" file_name="button_disabled_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
   <texture name="PushButton_Off" file_name="button_enabled_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
   <texture name="PushButton_On" file_name="button_enabled_selected_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
   <texture name="PushButton_On_Over" file_name="button_enabled_selected_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
   <texture name="PushButton_On_Selected" file_name="button_enabled_selected_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
-  <texture name="PushButton_Over" file_name="button_enabled_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
+  <texture name="PushButton_Over" file_name="button_enabled_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
   <texture name="PushButton_Selected" file_name="button_enabled_selected_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
   <texture name="PushButton_Selected_Disabled" file_name="button_disabled_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
   <texture name="PushButton_Selected_Press" file_name="button_enabled_selected_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
@@ -55,6 +55,6 @@
   <texture name="TextField_Disabled" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
   <texture name="TextField_Highlight" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
   <texture name="TextField_Off" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
-  <texture name="Window_Background" file_name="rounded_square.j2c" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
-  <texture name="Window_Foreground" file_name="rounded_square.j2c" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
+  <texture name="Window_Background" file_name="white.tga" preload="true" />
+  <texture name="Window_Foreground" file_name="white.tga" preload="true" />
 </textures>

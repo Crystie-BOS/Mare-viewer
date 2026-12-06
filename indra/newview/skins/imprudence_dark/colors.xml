@@ -15,6 +15,18 @@
      name="AlertTextColor"
      value="0.576 0.663 0.835 1" />
     <color
+     name="AvatarListItemBeyondShoutRange"
+     value="0.784 0.784 0.784 1" />
+    <color
+     name="AvatarListItemChatRange"
+     value="1 0 0 1" />
+    <color
+     name="AvatarListItemShoutRange"
+     value="1 1 0 1" />
+    <color
+     name="AvatarListItemWhisperRange"
+     value="1 0 0 1" />
+    <color
      name="ButtonBorderColor"
      value="0.933 0.612 0 1" />
     <color
