@@ -1007,7 +1007,6 @@
            parameter="moveview" />
       </menu_item_call>
       <!-- MK -->
-      <!--
       <menu_item_call
        label="Restart All Animations"
        name="Restart All Animations"
@@ -1015,7 +1014,13 @@
         <menu_item_call.on_click
          function="Tools.RestartAllAnimations" />
       </menu_item_call>
-       -->
+      <menu_item_call
+       label="Refresh visibility of objects"
+       name="Refresh visibility of objects"
+       shortcut="control|alt|shift|V">
+        <menu_item_call.on_click
+         function="Tools.RefreshVisibility" />
+      </menu_item_call>
       <!-- mk -->	  
       <menu
        create_jump_keys="true"
@@ -1825,9 +1830,42 @@
       <menu_item_call.on_enable
          function="Tools.EnableUnlink" />
     </menu_item_call>
+<!-- MK -->
+    <menu_item_call
+         label="Move"
+         name="Move"
+          shortcut="alt|S">
+      <menu_item_call.on_click
+       function="Tools.Move"
+       parameter="Move" />
+      <menu_item_call.on_enable
+       function="Tools.EnableToolNotPie" />
+    </menu_item_call>
+    <menu_item_call
+         label="Select Face"
+         name="Select Face"
+          shortcut="alt|X">
+      <menu_item_call.on_click
+       function="Tools.SelectFace"
+       parameter="SelectFace" />
+      <menu_item_call.on_enable
+       function="Tools.EnableToolNotPie" />
+    </menu_item_call>
+    <menu_item_call
+         label="Align"
+         name="Align"
+          shortcut="alt|C">
+      <menu_item_call.on_click
+       function="Tools.Align"
+       parameter="Align" />
+      <menu_item_call.on_enable
+       function="Tools.EnableToolNotPie" />
+    </menu_item_call>
+      <!-- mk -->
     <menu_item_check
          label="Edit Linked Parts"
-         name="Edit Linked Parts">
+         name="Edit Linked Parts"
+         shortcut="alt|W">
       <menu_item_check.on_check
        control="EditLinkedParts" />
       <menu_item_check.on_click
@@ -3948,6 +3986,30 @@
                 <menu_item_check.on_click
                  function="Kokua.SetMainMenuLayout"
                  parameter="2" />
+            </menu_item_check>
+        </menu>
+        <menu
+         label="Pie Menu Layout"
+         name="Pie Menu Layout">
+            <menu_item_check
+             label="Kokua"
+             name="Pie Layout Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckPieMenuLayout"
+                 parameter="0" />
+                <menu_item_check.on_click
+                 function="Kokua.SetPieMenuLayout"
+                 parameter="0" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Pie Layout Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckPieMenuLayout"
+                 parameter="1" />
+                <menu_item_check.on_click
+                 function="Kokua.SetPieMenuLayout"
+                 parameter="1" />
             </menu_item_check>
         </menu>      
     </menu>

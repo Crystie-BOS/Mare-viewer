@@ -2214,7 +2214,7 @@ bool LLToolPie::handleRightClickPick()
         else if (object->isAttachment())
         {
             if(gSavedPerAccountSettings.getBOOL("UsePieMenu"))
-                gPieMenuAttachmentSelf->show(x, y);
+                kokua_attachment_self_pie(object)->show(x, y);
             else
             gMenuAttachmentSelf->show(x, y);
         }
