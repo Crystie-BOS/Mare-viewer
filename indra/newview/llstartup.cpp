@@ -3196,6 +3196,10 @@ void release_notes_coro(const std::string url)
 void uninstall_nsis_if_required()
 {
 #if LL_VELOPACK && LL_WINDOWS
+    // MARE: our own installer is NSIS, so this would flag MARE itself as a legacy
+    // Second Life install, show a bogus popup and delete its shortcuts. Disabled.
+    return;
+
     bool checked_for_legacy_install = gSavedSettings.getBOOL("PreviousInstallChecked");
     if (checked_for_legacy_install)
     {

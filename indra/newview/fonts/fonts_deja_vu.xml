@@ -219,4 +219,10 @@
 	     comment="Size of pie menu font (points, or 1/72 of an inch)"
 	     size="7.3"
 	     />
+
+  <font name="SecondLife-game-control"
+	comment="Game-controller button/axis glyphs (based on Promptfont by Shinmera, OFL). Used only on specific game-control UI cells; NOT a global fallback (its glyphs occupy real Unicode arrow codepoints).">
+    <file>SecondLife-game-control.ttf</file>
+  </font>
+
 </fonts>

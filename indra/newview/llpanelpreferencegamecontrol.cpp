@@ -145,7 +145,10 @@ namespace
     // so the icons read clearly.
     const LLFontGL* promptFontForCell()
     {
-        return LLFontGL::getFont(LLFontDescriptor("SecondLife-game-control", "Huge", 0));
+        // MARE: alternate font sets (fonts_*.xml) may not define this family; never
+        // hand a null font to the list cells (crashed Preferences), use SansSerif.
+        const LLFontGL* font = LLFontGL::getFont(LLFontDescriptor("SecondLife-game-control", "Huge", 0));
+        return font ? font : LLFontGL::getFontSansSerif();
     }
 }
 
