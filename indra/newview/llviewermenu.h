@@ -216,6 +216,9 @@ extern PieMenu          *gPieMenuObject;
 extern PieMenu          *gPieMenuAttachmentSelf;
 extern PieMenu          *gPieMenuAttachmentOther;
 extern PieMenu          *gPieMenuLand;
+extern PieMenu          *gPieMenuHUD;   // <Kokua/> only in the Imprudence pie layout
+PieMenu* kokua_attachment_self_pie(LLViewerObject* object);   // <Kokua/>
+void kokua_pie_layout_changed();   // <Kokua/>
 // Needed to build pie menus when attachment site list available
 extern PieMenu* gPieAttachScreenMenu;
 extern PieMenu* gPieDetachScreenMenu;

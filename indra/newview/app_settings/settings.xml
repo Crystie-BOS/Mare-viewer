@@ -222,6 +222,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaPieMenuLayout</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Pie menu layout: 0 Kokua, 1 Imprudence (Imprudence's default pies, Kokua's extras in the submenus of their kind, and a pie of its own for HUDs). Needs restart</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
     <key>KokuaMenuCheckMarks</key>
     <map>
       <key>Comment</key>
