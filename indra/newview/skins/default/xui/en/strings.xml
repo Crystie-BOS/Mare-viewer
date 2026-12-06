@@ -4352,6 +4352,7 @@ Try enclosing path to the editor with double quotes.
   <string name="KokuaInventoryUndoSkipped">[SKIPPED] could not be, because they were changed, deleted or moved meanwhile.</string>
   <string name="KokuaPieAll">All</string>
   <string name="KokuaPieLayoutRestart">Restart the viewer to apply the new pie menu layout.</string>
+  <string name="KokuaSkinRestart">Restart the viewer to apply the new skin.</string>
   <string name="Command_HideUI_Label">Hide controls</string>
   <string name="Command_HUD_Label">HUD attachments</string>
 

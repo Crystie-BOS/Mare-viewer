@@ -7372,6 +7372,25 @@ void kokua_pie_layout_changed()
     LLNotificationsUtil::add("GenericAlert", args);
 }
 
+// <Kokua> Advanced > Skin: Kokua's colors or one of Imprudence's skins (skins/imprudence*/colors.xml), after a restart
+static void kokua_set_skin(const LLSD& param)
+{
+    gSavedSettings.setString("SkinCurrent", param.asString());
+}
+
+static bool kokua_check_skin(const LLSD& param)
+{
+    return gSavedSettings.getString("SkinCurrent") == param.asString();
+}
+
+void kokua_skin_changed()
+{
+    LLSD args;
+    args["MESSAGE"] = LLTrans::getString("KokuaSkinRestart");
+    LLNotificationsUtil::add("GenericAlert", args);
+}
+// </Kokua>
+
 // The pie of one's own attachment: the Imprudence layout has a pie of its own for HUDs
 PieMenu* kokua_attachment_self_pie(LLViewerObject* object)
 {
@@ -12075,6 +12094,8 @@ void initialize_menus()
     enable.add("Kokua.CheckMainMenuLayout", boost::bind(&kokua_check_menu_layout, _2));
     commit.add("Kokua.SetPieMenuLayout", boost::bind(&kokua_set_pie_layout, _2));
     enable.add("Kokua.CheckPieMenuLayout", boost::bind(&kokua_check_pie_layout, _2));
+    commit.add("Kokua.SetSkin", boost::bind(&kokua_set_skin, _2));   // <Kokua/>
+    enable.add("Kokua.CheckSkin", boost::bind(&kokua_check_skin, _2));   // <Kokua/>
     commit.add("Kokua.ToggleTeleportHistory", boost::bind(&kokua_toggle_teleport_history));
     enable.add("Kokua.CheckTeleportHistory", boost::bind(&kokua_check_teleport_history));
     // </Kokua>
