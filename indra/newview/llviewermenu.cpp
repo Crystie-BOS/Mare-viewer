@@ -130,6 +130,7 @@
 #include "lltoolcomp.h"
 #include "lltoolmgr.h"
 #include "lltoolpie.h"
+#include "qtoolalign.h"   // <Kokua/> Align, from Kokua-MKRLV
 #include "lltoolselectland.h"
 #include "lltrans.h"
 #include "llurlentry.h"
@@ -6855,6 +6856,47 @@ class LLToolsStopAllAnimations : public view_listener_t
     }
 };
 
+// <Kokua> From Kokua-MKRLV (Marine Kelley's), not specific to RLV
+class LLToolsRestartAllAnimations : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        for (S32 i = 0; i < gObjectList.getNumObjects(); ++i)
+        {
+            LLViewerObject* object = gObjectList.getObject(i);
+            if (object && object->isAvatar())
+            {
+                LLVOAvatar* avatarp = (LLVOAvatar*)object;
+                for (LLVOAvatar::AnimIterator anim_it = avatarp->mPlayingAnimations.begin();
+                     anim_it != avatarp->mPlayingAnimations.end(); ++anim_it)
+                {
+                    // restart this animation locally only, don't propagate to server
+                    avatarp->stopMotion(anim_it->first, true);
+                    avatarp->startMotion(anim_it->first);
+                }
+            }
+        }
+        return true;
+    }
+};
+
+class LLToolsRefreshVisibility : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        for (S32 i = 0; i < gObjectList.getNumObjects(); ++i)
+        {
+            LLViewerObject* object = gObjectList.getObject(i);
+            if (object)
+            {
+                object->setSelected(false);
+            }
+        }
+        return true;
+    }
+};
+// </Kokua>
+
 class LLToolsReleaseKeys : public view_listener_t
 {
     bool handleEvent(const LLSD& userdata)
@@ -10662,6 +10704,63 @@ class LLToolsUseSelectionForGrid : public view_listener_t
     }
 };
 
+// <Kokua> From Kokua-MKRLV (Marine Kelley's): Move, Select Face and Align in the Build menu
+class LLToolsSelectFace : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        bool can_edit = LLToolMgr::getInstance()->canEdit();
+#if 0
+//MK
+        can_edit &= (!gRRenabled || !gAgent.mRRInterface.mContainsEdit);
+//mk
+#endif
+        if (can_edit)
+        {
+            LLFloaterTools::setEditTool(LLToolFace::getInstance());
+        }
+        return true;
+    }
+};
+
+class LLToolsAlign : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        bool can_edit = LLToolMgr::getInstance()->canEdit();
+#if 0
+//MK
+        can_edit &= (!gRRenabled || !gAgent.mRRInterface.mContainsEdit);
+//mk
+#endif
+        if (can_edit)
+        {
+            LLFloaterTools::setEditTool(QToolAlign::getInstance());
+        }
+        return true;
+    }
+};
+
+class LLToolsTranslate : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        bool can_edit = LLToolMgr::getInstance()->canEdit();
+#if 0
+//MK
+        can_edit &= (!gRRenabled || !gAgent.mRRInterface.mContainsEdit);
+//mk
+#endif
+        if (can_edit)
+        {
+            LLFloaterTools::setEditTool(LLToolCompTranslate::getInstance());
+            LLSelectMgr::getInstance()->promoteSelectionToRoot();
+        }
+        return true;
+    }
+};
+// </Kokua>
+
 void handle_test_load_url()
 {
     LLWeb::loadURL("");
@@ -11820,6 +11919,13 @@ void initialize_menus()
     commit.add("Tools.Link", boost::bind(&handle_link_objects));
     commit.add("Tools.Unlink", boost::bind(&handle_unlink_objects));
     view_listener_t::addMenu(new LLToolsStopAllAnimations(), "Tools.StopAllAnimations");
+    // <Kokua> From Kokua-MKRLV
+    view_listener_t::addMenu(new LLToolsRestartAllAnimations(), "Tools.RestartAllAnimations");
+    view_listener_t::addMenu(new LLToolsRefreshVisibility(), "Tools.RefreshVisibility");
+    view_listener_t::addMenu(new LLToolsTranslate(), "Tools.Move");
+    view_listener_t::addMenu(new LLToolsSelectFace(), "Tools.SelectFace");
+    view_listener_t::addMenu(new LLToolsAlign(), "Tools.Align");
+    // </Kokua>
     view_listener_t::addMenu(new LLToolsReleaseKeys(), "Tools.ReleaseKeys");
     view_listener_t::addMenu(new LLToolsEnableReleaseKeys(), "Tools.EnableReleaseKeys");
     commit.add("Tools.LookAtSelection", boost::bind(&handle_look_at_selection, _2));
