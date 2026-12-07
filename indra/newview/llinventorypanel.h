@@ -422,6 +422,11 @@ protected:
     std::deque<LLUUID>          mBuildViewsQueue;
     std::deque<LLUUID>          mBuildRootQueue;
 
+    // <Kokua> changes that arrive while the views are still being built, applied once they are
+    // (otherwise a folder deleted meanwhile stays where it was in this panel)
+    void                        applyPendingChanges();
+    std::map<LLUUID, U32>       mPendingChanges;
+    // </Kokua>
 };
 
 
