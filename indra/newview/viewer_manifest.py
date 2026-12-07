@@ -1613,17 +1613,14 @@ class LinuxManifest(ViewerManifest):
         debpkgdir = os.path.join(pkgdir, "lib", "debug")
 
         self.path("licenses-linux.txt","licenses.txt")
+        # MARE: client-readme*.txt (base/voice/joystick) and launch_url.sh were removed upstream in 26.5
         with self.prefix("linux_tools", dst=""):
-            self.path("client-readme.txt","README-linux.txt")
-            self.path("client-readme-voice.txt","README-linux-voice.txt")
-            self.path("client-readme-joystick.txt","README-linux-joystick.txt")
             self.path("client-readme-streamingmedia.txt","README-linux-streamingmedia.txt")
             self.path("client-readme-install-setup.txt","README-linux-install-setup.txt")
             self.path("handle_secondlifeprotocol.sh", "etc/handle_secondlifeprotocol.sh")
             self.path("register_secondlifeprotocol.sh", "etc/register_secondlifeprotocol.sh")
             self.path("register_hopprotocol.sh", "etc/register_hopprotocol.sh")
             self.path("refresh_desktop_app_entry.sh", "etc/refresh_desktop_app_entry.sh")
-            self.path("launch_url.sh","etc/launch_url.sh")
             self.path("wrapper.sh","mare-viewer")
             with self.prefix(src="", dst="etc"):
                 self.path("handle_secondlifeprotocol.sh")
