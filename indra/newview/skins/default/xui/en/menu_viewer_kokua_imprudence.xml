@@ -3614,16 +3614,6 @@
                  function="Kokua.SetSkin"
                  parameter="imprudence_dark" />
             </menu_item_check>
-            <menu_item_check
-             label="Imprudence Silver"
-             name="Skin Imprudence Silver">
-                <menu_item_check.on_check
-                 function="Kokua.CheckSkin"
-                 parameter="imprudence_silver" />
-                <menu_item_check.on_click
-                 function="Kokua.SetSkin"
-                 parameter="imprudence_silver" />
-            </menu_item_check>
         </menu>
     </menu>
     <menu

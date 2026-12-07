@@ -55,6 +55,6 @@
   <texture name="TextField_Disabled" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
   <texture name="TextField_Highlight" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
   <texture name="TextField_Off" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
-  <texture name="Window_Background" file_name="white.tga" preload="true" />
-  <texture name="Window_Foreground" file_name="white.tga" preload="true" />
+  <texture name="Window_Background" file_name="window_background.png" preload="true" />
+  <texture name="Window_Foreground" file_name="window_foreground.png" preload="true" />
 </textures>
