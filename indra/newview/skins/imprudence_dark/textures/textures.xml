@@ -8,12 +8,12 @@
   <texture name="Checkbox_On_Disabled" file_name="checkbox_disabled_true.tga" preload="true" />
   <texture name="Checkbox_On_Press" file_name="checkbox_enabled_true.tga" preload="true" />
   <texture name="Checkbox_Press" file_name="checkbox_enabled_false.tga" preload="true" />
-  <texture name="ComboButton_Disabled" file_name="button_disabled_23x22.png" preload="true" scale.left="4" scale.top="19" scale.right="18" scale.bottom="4" />
-  <texture name="ComboButton_Off" file_name="button_enabled_23x22.png" preload="true" scale.left="4" scale.top="19" scale.right="18" scale.bottom="4" />
-  <texture name="ComboButton_On" file_name="button_enabled_selected_23x22.png" preload="true" scale.left="4" scale.top="19" scale.right="18" scale.bottom="4" />
-  <texture name="ComboButton_Selected" file_name="button_enabled_selected_23x22.png" preload="true" scale.left="4" scale.top="19" scale.right="18" scale.bottom="4" />
-  <texture name="ComboButton_UpOff" file_name="button_enabled_23x22.png" preload="true" scale.left="4" scale.top="19" scale.right="18" scale.bottom="4" />
-  <texture name="ComboButton_UpSelected" file_name="button_enabled_selected_23x22.png" preload="true" scale.left="4" scale.top="19" scale.right="18" scale.bottom="4" />
+  <texture name="ComboButton_Disabled" file_name="button_disabled_arrow_23x22.png" preload="true" scale.left="11" scale.top="12" scale.right="11" scale.bottom="11" />
+  <texture name="ComboButton_Off" file_name="button_enabled_arrow_23x22.png" preload="true" scale.left="11" scale.top="12" scale.right="11" scale.bottom="11" />
+  <texture name="ComboButton_On" file_name="button_enabled_selected_arrow_23x22.png" preload="true" scale.left="11" scale.top="12" scale.right="11" scale.bottom="11" />
+  <texture name="ComboButton_Selected" file_name="button_enabled_selected_arrow_23x22.png" preload="true" scale.left="11" scale.top="12" scale.right="11" scale.bottom="11" />
+  <texture name="ComboButton_UpOff" file_name="button_enabled_arrow_23x22.png" preload="true" scale.left="11" scale.top="12" scale.right="11" scale.bottom="11" />
+  <texture name="ComboButton_UpSelected" file_name="button_enabled_selected_arrow_23x22.png" preload="true" scale.left="11" scale.top="12" scale.right="11" scale.bottom="11" />
   <texture name="DropDown_Disabled" file_name="button_disabled_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
   <texture name="DropDown_Off" file_name="button_enabled_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
   <texture name="DropDown_On" file_name="button_enabled_selected_32x128.tga" preload="true" scale.left="16" scale.top="16" scale.right="112" scale.bottom="16" />
@@ -22,15 +22,15 @@
   <texture name="Icon_Close_Press" file_name="close_in_blue.tga" preload="true" />
   <texture name="Icon_Minimize_Foreground" file_name="minimize.tga" preload="true" />
   <texture name="Icon_Minimize_Press" file_name="minimize_pressed.tga" preload="true" />
-  <texture name="PushButton_Disabled" file_name="button_disabled_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
-  <texture name="PushButton_Off" file_name="button_enabled_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
-  <texture name="PushButton_On" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
-  <texture name="PushButton_On_Over" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
-  <texture name="PushButton_On_Selected" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
-  <texture name="PushButton_Over" file_name="button_enabled_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
-  <texture name="PushButton_Selected" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
-  <texture name="PushButton_Selected_Disabled" file_name="button_disabled_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
-  <texture name="PushButton_Selected_Press" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="4" scale.top="19" scale.right="28" scale.bottom="4" />
+  <texture name="PushButton_Disabled" file_name="button_disabled_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
+  <texture name="PushButton_Off" file_name="button_enabled_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
+  <texture name="PushButton_On" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
+  <texture name="PushButton_On_Over" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
+  <texture name="PushButton_On_Selected" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
+  <texture name="PushButton_Over" file_name="button_enabled_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
+  <texture name="PushButton_Selected" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
+  <texture name="PushButton_Selected_Disabled" file_name="button_disabled_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
+  <texture name="PushButton_Selected_Press" file_name="button_enabled_selected_23x32.png" preload="true" scale.left="11" scale.top="12" scale.right="21" scale.bottom="11" />
   <texture name="RadioButton_Disabled" file_name="radio_inactive_false.tga" preload="true" />
   <texture name="RadioButton_Off" file_name="radio_active_false.tga" preload="true" />
   <texture name="RadioButton_On" file_name="radio_active_true.tga" preload="true" />
@@ -45,25 +45,25 @@
   <texture name="ScrollThumb_Vert" file_name="icn_scrollbar_thumb.tga" preload="true" scale.left="4" scale.top="7" scale.right="4" scale.bottom="8" />
   <texture name="ScrollTrack_Horiz" file_name="icn_scrollbar_bg.tga" preload="true" scale.left="4" scale.top="7" scale.right="4" scale.bottom="8" />
   <texture name="ScrollTrack_Vert" file_name="icn_scrollbar_bg.tga" preload="true" scale.left="4" scale.top="7" scale.right="4" scale.bottom="8" />
-  <texture name="SegmentedBtn_Left_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Left_Off" file_name="button_enabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Left_Over" file_name="button_enabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Left_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Left_Selected" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Left_Selected_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Left_Selected_Over" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Left_Selected_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Middle_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Middle_Selected" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Middle_Selected_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Middle_Selected_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Right_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Right_Off" file_name="button_enabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Right_Over" file_name="button_enabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Right_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Right_Selected" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Right_Selected_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
-  <texture name="SegmentedBtn_Right_Selected_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="4" scale.top="19" scale.right="22" scale.bottom="4" />
+  <texture name="SegmentedBtn_Left_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Left_Off" file_name="button_enabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Left_Over" file_name="button_enabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Left_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Left_Selected" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Left_Selected_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Left_Selected_Over" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Left_Selected_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Middle_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Middle_Selected" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Middle_Selected_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Middle_Selected_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Right_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Right_Off" file_name="button_enabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Right_Over" file_name="button_enabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Right_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Right_Selected" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Right_Selected_Disabled" file_name="button_disabled_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
+  <texture name="SegmentedBtn_Right_Selected_Press" file_name="button_enabled_selected_23x26.png" preload="true" scale.left="11" scale.top="12" scale.right="15" scale.bottom="11" />
   <texture name="SliderThumb_Disabled" file_name="icn_slide-thumb_dark.tga" preload="true" />
   <texture name="SliderThumb_Off" file_name="icn_slide-thumb_dark.tga" preload="true" />
   <texture name="SliderThumb_Press" file_name="icn_slide-thumb_dark.tga" preload="true" />
@@ -80,18 +80,18 @@
   <texture name="TextField_Disabled" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
   <texture name="TextField_Highlight" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
   <texture name="TextField_Off" file_name="sm_rounded_corners_simple.tga" preload="true" scale.left="4" scale.top="12" scale.right="12" scale.bottom="4" />
-  <texture name="Toolbar_Left_Flash" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Left_Off" file_name="button_enabled_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Left_Over" file_name="button_enabled_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Left_Selected" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Middle_Flash" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Middle_Off" file_name="button_enabled_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Middle_Over" file_name="button_enabled_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Middle_Selected" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Right_Flash" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Right_Off" file_name="button_enabled_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Right_Over" file_name="button_enabled_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
-  <texture name="Toolbar_Right_Selected" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="4" scale.top="21" scale.right="27" scale.bottom="4" />
+  <texture name="Toolbar_Left_Flash" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Left_Off" file_name="button_enabled_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Left_Over" file_name="button_enabled_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Left_Selected" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Middle_Flash" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Middle_Off" file_name="button_enabled_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Middle_Over" file_name="button_enabled_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Middle_Selected" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Right_Flash" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Right_Off" file_name="button_enabled_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Right_Over" file_name="button_enabled_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
+  <texture name="Toolbar_Right_Selected" file_name="button_enabled_selected_25x31.png" preload="true" scale.left="12" scale.top="13" scale.right="19" scale.bottom="12" />
   <texture name="Window_Background" file_name="window_background.png" preload="true" />
   <texture name="Window_Foreground" file_name="window_foreground.png" preload="true" />
 </textures>
