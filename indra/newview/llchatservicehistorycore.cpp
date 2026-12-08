@@ -47,7 +47,12 @@ namespace
     // Occurrence checks and grouped lookup share the same clock tolerances.
     constexpr S64 MAX_LOCAL_CLOCK_SKEW = 59;
     constexpr S64 MAX_DELIVERY_DELAY = 60;
-    constexpr S64 MAX_SERVICE_LEAD = 5;
+    // <Kokua> A receipt is stamped with time_corrected(), whose server offset is taken at login and runs late by the
+    // login latency (6 to 10 s seen): with only 5 s, received IMs came back from the service as grey duplicates.
+    // The corrected clock gets the same tolerance as a local send.
+    //constexpr S64 MAX_SERVICE_LEAD = 5;
+    constexpr S64 MAX_SERVICE_LEAD = MAX_LOCAL_CLOCK_SKEW;
+    // </Kokua>
 
     bool cleanText(const std::string& value, size_t limit)
     {

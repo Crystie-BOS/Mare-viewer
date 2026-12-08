@@ -862,13 +862,27 @@ void LLInventoryPanel::modelChanged(U32 mask)
 {
     LL_PROFILE_ZONE_SCOPED;
 
-    if (mViewsInitialized != VIEWS_INITIALIZED) return; // todo: Store changes if building?
+    // <Kokua> store changes while building, see applyPendingChanges()
+    //if (mViewsInitialized != VIEWS_INITIALIZED) return; // todo: Store changes if building?
+    if (mViewsInitialized != VIEWS_INITIALIZED && mViewsInitialized != VIEWS_BUILDING) return;
+    // </Kokua>
 
     const LLInventoryModel* model = getModel();
     if (!model) return;
 
     const LLInventoryModel::changed_items_t& changed_items = model->getChangedIDs();
     if (changed_items.empty()) return;
+
+    // <Kokua> the views are still being built: apply the changes when they are
+    if (mViewsInitialized == VIEWS_BUILDING)
+    {
+        for (const LLUUID& item_id : changed_items)
+        {
+            mPendingChanges[item_id] |= mask;
+        }
+        return;
+    }
+    // </Kokua>
 
     for (LLInventoryModel::changed_items_t::const_iterator items_iter = changed_items.begin();
          items_iter != changed_items.end();
@@ -879,6 +893,28 @@ void LLInventoryPanel::modelChanged(U32 mask)
         itemChanged(item_id, mask, model_item);
     }
 }
+
+// <Kokua> apply the changes stored by modelChanged() while the views were being built
+void LLInventoryPanel::applyPendingChanges()
+{
+    if (mPendingChanges.empty())
+    {
+        return;
+    }
+    std::map<LLUUID, U32> pending_changes;
+    pending_changes.swap(mPendingChanges);
+
+    const LLInventoryModel* model = getModel();
+    if (!model)
+    {
+        return;
+    }
+    for (const auto& change : pending_changes)
+    {
+        itemChanged(change.first, change.second, model->getObject(change.first));
+    }
+}
+// </Kokua>
 
 LLUUID LLInventoryPanel::getRootFolderID()
 {
@@ -1023,12 +1059,14 @@ void LLInventoryPanel::idle(void* user_data)
         if (panel->mBuildViewsQueue.empty())
         {
             panel->mViewsInitialized = VIEWS_INITIALIZED;
+            panel->applyPendingChanges();   // <Kokua/>
         }
     }
     // in case panel is empty or only has 'roots'
     else if (panel->mViewsInitialized == VIEWS_BUILDING)
     {
         panel->mViewsInitialized = VIEWS_INITIALIZED;
+        panel->applyPendingChanges();   // <Kokua/>
     }
 
     // Take into account the fact that the root folder might be invalidated

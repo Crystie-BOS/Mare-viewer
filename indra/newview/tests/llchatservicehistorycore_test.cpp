@@ -748,13 +748,19 @@ template<> template<> void object_t::test<28>()
         history["timestamp"] = timestamp;
         LLSD delivered = repeatedDelivery(0);
         delivered["chat_service_time_source"] = "receipt";
-        for (S32 delay : {-5, -4, -2, -1, 0, 2, 5, 30, 60})
+        // <Kokua> the corrected clock may run late by the login latency
+        //for (S32 delay : {-5, -4, -2, -1, 0, 2, 5, 30, 60})
+        for (S32 delay : {-59, -10, -6, -5, -4, -2, -1, 0, 2, 5, 30, 60})
+        // </Kokua>
         {
             delivered["timestamp"] = timestamp + delay;
             ensure("receipt inside the rolling window reconciles",
                    filterDirectHistoryDuplicates({history}, {delivered}).empty());
         }
-        for (S32 delay : {-6, 61})
+        // <Kokua>
+        //for (S32 delay : {-6, 61})
+        for (S32 delay : {-60, 61})
+        // </Kokua>
         {
             delivered["timestamp"] = timestamp + delay;
             ensure_equals("receipt outside the rolling window remains",
@@ -2033,7 +2039,10 @@ template<> template<> void object_t::test<63>()
     const LLSD service = outgoingRepeat(1, base);
     for (bool named_only : {false, true})
     {
-        for (S32 delay : {-6, -5, 0, 60, 61})
+        // <Kokua> the corrected clock may run late by the login latency
+        //for (S32 delay : {-6, -5, 0, 60, 61})
+        for (S32 delay : {-60, -59, -6, -5, 0, 60, 61})
+        // </Kokua>
         {
             LLSD receipt = localEcho(service, delay);
             receipt["chat_service_time_source"] = "receipt";
@@ -2041,7 +2050,7 @@ template<> template<> void object_t::test<63>()
             if (named_only) receipt.erase("from_id");
             ensure_equals("receipt window includes only the permitted clock difference",
                           filterDirectHistoryDuplicates({service}, {receipt}).empty(),
-                          delay >= -5 && delay <= 60);
+                          delay >= -59 && delay <= 60);   // <Kokua/> was -5
         }
     }
 
