@@ -42,6 +42,7 @@
 #include "llparcel.h"
 #include "llviewermenu.h"           // for gMenuHolder
 #include "llconversationmodel.h"
+#include "llfloaterreg.h"            // <Kokua> for the attachment list
 #include "llviewerobjectlist.h"
 #include "llviewerparcelmgr.h"
 #include "llviewerregion.h"
@@ -75,6 +76,9 @@ LLContextMenu* PeopleContextMenu::createMenu()
         registrar.add("Avatar.Call",            boost::bind(&LLAvatarActions::startCall,                id));
         registrar.add("Avatar.OfferTeleport",   boost::bind(&PeopleContextMenu::offerTeleport,          this));
         registrar.add("Avatar.ZoomIn",          boost::bind(&kokua_zoom_to_object, id, std::string("KokuaZoomPeople"), true));
+        // <Kokua> the avatar's attachments, as in its own menu
+        registrar.add("Avatar.ShowAttachments", boost::bind(&LLFloaterReg::showInstance, std::string("avatar_attachments"), LLSD(id), false));
+        // </Kokua>
         registrar.add("Avatar.ShowOnMap",       boost::bind(&LLAvatarActions::showOnMap,                id));
         registrar.add("Avatar.Share",           boost::bind(&LLAvatarActions::share,                    id));
         registrar.add("Avatar.Pay",             boost::bind(&LLAvatarActions::pay,                      id));
@@ -265,6 +269,12 @@ bool PeopleContextMenu::enableContextMenuItem(const LLSD& userdata)
         // With Fast Zoom, avatars that aren't loaded can be zoomed to by their radar position
         return kokua_can_zoom_to_object(id, "KokuaZoomPeople", true);
     }
+    // <Kokua> the attachment list needs the avatar to be loaded
+    else if (item == std::string("can_show_attachments"))
+    {
+        return gObjectList.findObject(mUUIDs.front()) != NULL;
+    }
+    // </Kokua>
     else if (item == std::string("can_show_on_map"))
     {
         const LLUUID& id = mUUIDs.front();
@@ -511,6 +521,7 @@ void NearbyPeopleContextMenu::buildContextMenu(class LLMenuGL& menu, U32 flags)
         items.push_back(std::string("invite_to_group"));
         items.push_back(std::string("separator_invite_to_group"));
         items.push_back(std::string("zoom_in"));
+        items.push_back(std::string("attachment_list")); // <Kokua/>
         items.push_back(std::string("map"));
         items.push_back(std::string("share"));
         items.push_back(std::string("pay"));
