@@ -137,6 +137,7 @@ public:
                         can_sort; // whether user is allowed to sort
         Optional<bool>  persist_sort_order;     // <FS:Ansariel> Persists sort order of scroll lists
         Optional<bool>  primary_sort_only;      // <FS:Ansariel> Option to only sort by one column
+        Optional<bool>  border_shows_focus;     // <Kokua/> the border takes the focus color while the list has focus
 
         // colors
         Optional<LLUIColor> fg_unselected_color,
@@ -574,6 +575,7 @@ private:
     LLUIColor       mHighlightedColor;
 
     S32             mBorderThickness;
+    bool            mBorderShowsFocus; // <Kokua/>
     callback_t      mOnDoubleClickCallback;
     callback_t      mOnMaximumSelectCallback;
     callback_t      mOnSortChangedCallback;

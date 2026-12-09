@@ -96,6 +96,15 @@
      name="DefaultShadowLight"
      value="0 0 0 1" />
     <color
+     name="DropDownListBgColor"
+     value="1 1 1 1" />
+    <color
+     name="DropDownListBorderDark"
+     value="0.102 0.102 0.102 1" />
+    <color
+     name="DropDownListBorderLight"
+     value="0.451 0.518 0.608 1" />
+    <color
      name="FilterBackgroundColor"
      value="0 0 0.078 1" />
     <color
@@ -370,6 +379,9 @@
      value="0.502 0.502 0.502 0.8" />
     <color
      name="ScrollHighlightedColor"
+     value="0.718 0.722 0.737 0.502" />
+    <color
+     name="ScrollHoveredColor"
      value="0.718 0.722 0.737 0.502" />
     <color
      name="ScrollSelectedBGColor"

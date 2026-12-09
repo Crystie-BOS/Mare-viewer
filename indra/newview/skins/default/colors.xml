@@ -419,6 +419,17 @@
     <color
      name="ComboListBgColor"
      reference="DkGray" />
+    <!-- <Kokua> background and border of the location and gesture drop-down lists, so a skin can give them its own; no border in Kokua -->
+    <color
+     name="DropDownListBgColor"
+     reference="MenuDefaultBgColor" />
+    <color
+     name="DropDownListBorderDark"
+     reference="Transparent" />
+    <color
+     name="DropDownListBorderLight"
+     reference="Transparent" />
+    <!-- </Kokua> -->
     <color
      name="ConsoleBackground"
      reference="Black" />
