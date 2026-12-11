@@ -419,6 +419,11 @@
     <color
      name="ComboListBgColor"
      reference="DkGray" />
+    <!-- <Kokua> background of the World Map search results, so a skin with dark list text can make it light -->
+    <color
+     name="WorldMapSearchBgColor"
+     reference="MouseGray" />
+    <!-- </Kokua> -->
     <!-- <Kokua> background and border of the location and gesture drop-down lists, so a skin can give them its own; no border in Kokua -->
     <color
      name="DropDownListBgColor"
