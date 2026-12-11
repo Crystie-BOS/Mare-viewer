@@ -3590,7 +3590,11 @@ void LLIMMgr::addMessage(
     }
 }
 
-void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args)
+// <Kokua>
+//void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args)
+void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args,
+                               const LLSD& history_context)
+// </Kokua>
 {
     LLUIString message;
 
@@ -3613,7 +3617,15 @@ void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& mess
     {
         message = LLTrans::getString(message_name + "-im");
         message.setArgs(args);
-        if (hasSession(session_id))
+        // <Kokua> a message the chat service also keeps, e.g. an inventory offer, goes in with its pairing
+        //if (hasSession(session_id))
+        if (hasSession(session_id) && history_context.isDefined())
+        {
+            LLIMModel::getInstance()->addMessage(session_id, SYSTEM_FROM, LLUUID::null, message.getString(),
+                                                 true, false, false, false, 0, history_context);
+        }
+        else if (hasSession(session_id))
+        // </Kokua>
         {
             gIMMgr->addMessage(session_id, LLUUID::null, SYSTEM_FROM, message.getString());
         }
