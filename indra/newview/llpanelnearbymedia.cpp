@@ -541,7 +541,12 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item,
 
         // *TODO: Make these font styles/colors configurable via XUI
         U8 font_style = LLFontGL::NORMAL;
-        LLColor4 cell_color = LLColor4::white;
+        // <Kokua> the skin's color, so a light list background can have dark names
+        //LLColor4 cell_color = LLColor4::white;
+        static LLUIColor sTextColor = LLUIColorTable::instance().getColor("NearbyMediaTextColor", LLColor4::white);
+        static LLUIColor sDimTextColor = LLUIColorTable::instance().getColor("NearbyMediaDimTextColor", LLColor4(1.f, 1.f, 1.f, 0.25f));
+        LLColor4 cell_color = sTextColor.get();
+        // </Kokua>
 
         // Only colorize by class in debug
         if (mDebugInfoVisible)
@@ -570,13 +575,26 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item,
             }
             else {
                 // Dim it if it is disabled
-                cell_color.setAlpha(0.25);
+                // <Kokua> in the skin's dim color
+                //cell_color.setAlpha(0.25);
+                cell_color = sDimTextColor.get();
+                // </Kokua>
             }
         }
         // Dim it if it isn't "showing"
         else if (!has_media)
         {
-            cell_color.setAlpha(0.25);
+            // <Kokua> in the skin's dim color, except the debug class colors
+            //cell_color.setAlpha(0.25);
+            if (mDebugInfoVisible)
+            {
+                cell_color.setAlpha(0.25);
+            }
+            else
+            {
+                cell_color = sDimTextColor.get();
+            }
+            // </Kokua>
         }
         // Bold it if it is time-based media and it is playing
         else if (is_time_based_and_playing)

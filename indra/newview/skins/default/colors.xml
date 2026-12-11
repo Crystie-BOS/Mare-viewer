@@ -419,6 +419,14 @@
     <color
      name="ComboListBgColor"
      reference="DkGray" />
+    <!-- <Kokua> names in the Nearby Media list, dimmed when the media is not playing -->
+    <color
+     name="NearbyMediaTextColor"
+     reference="White" />
+    <color
+     name="NearbyMediaDimTextColor"
+     value="1 1 1 0.25" />
+    <!-- </Kokua> -->
     <!-- <Kokua> background of the World Map search results, so a skin with dark list text can make it light -->
     <color
      name="WorldMapSearchBgColor"

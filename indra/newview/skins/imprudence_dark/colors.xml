@@ -294,6 +294,12 @@
      name="MultiSliderTriangleColor"
      value="1 1 0.196 1" />
     <color
+     name="NearbyMediaDimTextColor"
+     value="0.502 0.502 0.502 0.8" />
+    <color
+     name="NearbyMediaTextColor"
+     value="0 0 0 0.8" />
+    <color
      name="NetMapBackgroundColor"
      value="0 0 0 0.302" />
     <color
