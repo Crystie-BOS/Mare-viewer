@@ -28,6 +28,17 @@
          function="TeleportHistory.GearMenu.Enable"
          parameter="collapse_all" />
     </menu_item_call>
+    <menu_item_separator />
+    <menu_item_check
+     label="Show dates of older visits"
+     name="Show dates">
+        <menu_item_check.on_click
+         function="TeleportHistory.GearMenu.Action"
+         parameter="show_dates" />
+        <menu_item_check.on_check
+         function="CheckControl"
+         parameter="KokuaVisitedShowDates" />
+    </menu_item_check>
     <menu_item_separator>
         <menu_item_separator.on_visible
          function="CheckControl"

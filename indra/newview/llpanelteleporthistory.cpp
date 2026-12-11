@@ -53,6 +53,7 @@
 static const U32 ADD_LIMIT = 50;
 
 static const std::string COLLAPSED_BY_USER = "collapsed_by_user";
+static const S32 KOKUA_DATE_WIDTH = 100; // <Kokua/> timestamp width with the dates of older visits
 
 class LLTeleportHistoryFlatItem : public LLPanel
 {
@@ -92,6 +93,7 @@ private:
     LLButton* mProfileBtn;
     LLTextBox* mTitle;
     LLTextBox* mTimeTextBox;
+    S32 mTimeWidth; // <Kokua/> timestamp width from the XML, used when the dates are off
 
     LLToggleableMenu *mMenu;
 
@@ -122,6 +124,8 @@ public:
     void removeItem(LLTeleportHistoryFlatItem* item);
 
     void purge();
+
+    void updateTimestamps(); // <Kokua/>
 
 private:
 
@@ -154,6 +158,7 @@ bool LLTeleportHistoryFlatItem::postBuild()
     mTitle = getChild<LLTextBox>("region");
 
     mTimeTextBox = getChild<LLTextBox>("timestamp");
+    mTimeWidth = mTimeTextBox->getRect().getWidth(); // <Kokua/>
 
     mProfileBtn = getChild<LLButton>("profile_btn");
 
@@ -200,6 +205,20 @@ void LLTeleportHistoryFlatItem::setDate(LLDate date)
     mDate = date;
 }
 
+// <Kokua> hour and minute in the user's 12 or 24 hour clock
+static std::string kokua_time_format()
+{
+    static LLCachedControl<bool> use_24h(gSavedSettings, "Use24HourClock", true);
+    if (use_24h)
+    {
+        return "[" + LLTrans::getString("TimeHour") + "]:["
+            + LLTrans::getString("TimeMin") + "]";
+    }
+    return "[" + LLTrans::getString("TimeHour12") + "]:["
+        + LLTrans::getString("TimeMin") + "] [" + LLTrans::getString("TimeAMPM") + "]";
+}
+// </Kokua>
+
 std::string LLTeleportHistoryFlatItem::getTimestamp()
 {
     const LLDate &date = mDate;
@@ -216,22 +235,45 @@ std::string LLTeleportHistoryFlatItem::getTimestamp()
     // Only show timestamp for today and yesterday
     if(time_diff < seconds_today + seconds_in_day)
     {
-        static bool use_24h = gSavedSettings.getBOOL("Use24HourClock");
-        if (use_24h)
+        // <Kokua> same format, shared with the older visits
+        //static bool use_24h = gSavedSettings.getBOOL("Use24HourClock");
+        //if (use_24h)
+        //{
+        //    timestamp = "[" + LLTrans::getString("TimeHour") + "]:["
+        //        + LLTrans::getString("TimeMin") + "]";
+        //}
+        //else
+        //{
+        //    timestamp = "[" + LLTrans::getString("TimeHour12") + "]:["
+        //        + LLTrans::getString("TimeMin") + "] [" + LLTrans::getString("TimeAMPM") + "]";
+        //}
+        timestamp = kokua_time_format();
+        // </Kokua>
+
+        LLSD substitution;
+        substitution["datetime"] = (S32) date.secondsSinceEpoch();
+        LLStringUtil::format(timestamp, substitution);
+    }
+    // <Kokua> older visits show their date and time, or the year instead of the time
+    // when they are from another year
+    else if (gSavedSettings.getBOOL("KokuaVisitedShowDates"))
+    {
+        S32 year, month, day, hour, min, sec;
+        date.split(&year, &month, &day, &hour, &min, &sec);
+        if (year == now_year)
         {
-            timestamp = "[" + LLTrans::getString("TimeHour") + "]:["
-                + LLTrans::getString("TimeMin") + "]";
+            timestamp = LLTrans::getString("KokuaVisitedDate") + " " + kokua_time_format();
         }
         else
         {
-            timestamp = "[" + LLTrans::getString("TimeHour12") + "]:["
-                + LLTrans::getString("TimeMin") + "] [" + LLTrans::getString("TimeAMPM") + "]";
+            timestamp = LLTrans::getString("KokuaVisitedDateYear");
         }
 
         LLSD substitution;
         substitution["datetime"] = (S32) date.secondsSinceEpoch();
         LLStringUtil::format(timestamp, substitution);
     }
+    // </Kokua>
 
     return timestamp;
 
@@ -257,6 +299,31 @@ void LLTeleportHistoryFlatItem::updateTimestamp()
         LLStyle::Params().color(sFgColor),
         getTimestamp(),
         mHighlight);
+
+    // <Kokua> with the dates on, the timestamp is wider and the full date is in its tooltip
+    bool show_dates = gSavedSettings.getBOOL("KokuaVisitedShowDates");
+    S32 width = show_dates ? KOKUA_DATE_WIDTH : mTimeWidth;
+    LLRect time_rect = mTimeTextBox->getRect();
+    if (time_rect.getWidth() != width)
+    {
+        S32 pad = time_rect.mLeft - mTitle->getRect().mRight;
+        time_rect.mLeft = time_rect.mRight - width;
+        mTimeTextBox->setShape(time_rect);
+        LLRect title_rect = mTitle->getRect();
+        title_rect.mRight = time_rect.mLeft - pad;
+        mTitle->setShape(title_rect);
+    }
+
+    std::string tooltip;
+    if (show_dates)
+    {
+        tooltip = LLTrans::getString("KokuaVisitedDateFull") + " " + kokua_time_format();
+        LLSD substitution;
+        substitution["datetime"] = (S32) mDate.secondsSinceEpoch();
+        LLStringUtil::format(tooltip, substitution);
+    }
+    mTimeTextBox->setToolTip(tooltip);
+    // </Kokua>
 }
 
 void LLTeleportHistoryFlatItem::onMouseEnter(S32 x, S32 y, MASK mask)
@@ -365,6 +432,19 @@ void LLTeleportHistoryFlatItemStorage::removeItem(LLTeleportHistoryFlatItem* ite
         }
     }
 }
+
+// <Kokua> when the dates are turned on or off
+void LLTeleportHistoryFlatItemStorage::updateTimestamps()
+{
+    for (LLHandle<LLTeleportHistoryFlatItem>& item_handle : mItems)
+    {
+        if (!item_handle.isDead())
+        {
+            item_handle.get()->updateTimestamp();
+        }
+    }
+}
+// </Kokua>
 
 void LLTeleportHistoryFlatItemStorage::purge()
 {
@@ -1219,6 +1299,13 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
         LLTeleportHistoryStorage::getInstance()->save();
         showTeleportHistory();
     }
+    // <Kokua>
+    else if ("show_dates" == command_name)
+    {
+        gSavedSettings.setBOOL("KokuaVisitedShowDates", !gSavedSettings.getBOOL("KokuaVisitedShowDates"));
+        LLTeleportHistoryFlatItemStorage::instance().updateTimestamps();
+    }
+    // </Kokua>
     else if ("clear_history" == command_name)
     {
         LLNotificationsUtil::add("ConfirmClearTeleportHistory", LLSD(), LLSD(), boost::bind(&LLTeleportHistoryPanel::onClearTeleportHistoryDialog, this, _1, _2));

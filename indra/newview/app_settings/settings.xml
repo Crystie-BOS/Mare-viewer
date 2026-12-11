@@ -90,6 +90,17 @@
       <key>Value</key>
       <integer>1</integer>
     </map>
+    <key>KokuaVisitedShowDates</key>
+    <map>
+      <key>Comment</key>
+      <string>In Places > Visited, places visited before yesterday show their date and time (or year) instead of nothing, with the full date in the tooltip</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaVisitedTrashRemovesSelected</key>
     <map>
       <key>Comment</key>
