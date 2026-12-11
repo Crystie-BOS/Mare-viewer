@@ -327,6 +327,12 @@ void inventory_offer_handler(LLOfferInfo* info)
         {
             // Inform user that there is a script floater via toast system
             payload["give_inventory_notification"] = true;
+            // <Kokua> the chat service keeps this offer as the bare item name: its IM log is paired with it
+            if (info->mIM == IM_INVENTORY_OFFERED)
+            {
+                payload["chat_service_offer_text"] = info->mDesc;
+            }
+            // </Kokua>
             p.payload = payload;
             LLPostponedNotification::add<LLPostponedOfferNotification>(p, info->mFromID, false);
         }
