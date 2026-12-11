@@ -804,6 +804,7 @@ set(viewer_SOURCE_FILES
 	  kokuafloateravatarattachments.cpp
 	  kokuafloatercomparefolders.cpp
 	  kokuahiddenuibutton.cpp
+	  kokuafloaterassetbrowser.cpp
 	  kokuafloaterbulkrename.cpp
 	  kokuafloaterimsound.cpp
 	  kokuaimsounds.cpp
@@ -1539,6 +1540,7 @@ set(viewer_HEADER_FILES
 	  kokuafloateravatarattachments.h
 	  kokuafloatercomparefolders.h
 	  kokuahiddenuibutton.h
+	  kokuafloaterassetbrowser.h
 	  kokuafloaterbulkrename.h
 	  kokuafloaterimsound.h
 	  kokuaimsounds.h

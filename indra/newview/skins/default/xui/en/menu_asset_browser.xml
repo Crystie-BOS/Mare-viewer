@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<!-- Kokua: a texture of the Asset Browser -->
+<context_menu
+ layout="topleft"
+ name="Asset Browser Menu">
+    <menu_item_call
+     label="Open"
+     layout="topleft"
+     name="open">
+        <menu_item_call.on_click
+         function="AssetBrowser.Action"
+         parameter="open" />
+        <menu_item_call.on_enable
+         function="AssetBrowser.Enable"
+         parameter="open" />
+    </menu_item_call>
+    <menu_item_call
+     label="Show in Inventory"
+     layout="topleft"
+     name="show">
+        <menu_item_call.on_click
+         function="AssetBrowser.Action"
+         parameter="show" />
+        <menu_item_call.on_enable
+         function="AssetBrowser.Enable"
+         parameter="show" />
+    </menu_item_call>
+    <menu_item_call
+     label="Copy Asset UUID"
+     layout="topleft"
+     name="copy_uuid">
+        <menu_item_call.on_click
+         function="AssetBrowser.Action"
+         parameter="copy_uuid" />
+        <menu_item_call.on_enable
+         function="AssetBrowser.Enable"
+         parameter="copy_uuid" />
+    </menu_item_call>
+</context_menu>

@@ -1690,6 +1690,16 @@
              parameter="area_search" />
         </menu_item_check>
         <menu_item_check
+         label="Asset Browser..."
+         name="asset_browser">
+          <menu_item_check.on_check
+           function="Floater.Visible"
+           parameter="asset_browser" />
+          <menu_item_check.on_click
+           function="Floater.Toggle"
+           parameter="asset_browser" />
+        </menu_item_check>
+        <menu_item_check
           label="Sound Explorer"
           name="Sound Explorer">
          <menu_item_check.on_check

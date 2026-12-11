@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<!-- Kokua: every texture of the inventory as pages of thumbnails, after Imprudence's Asset Browser -->
+<floater
+ can_resize="true"
+ height="620"
+ layout="topleft"
+ min_height="320"
+ min_width="460"
+ name="asset_browser"
+ save_rect="true"
+ title="ASSET BROWSER"
+ width="720">
+    <floater.string name="page_text">Page [PAGE] of [PAGES] - [COUNT] textures</floater.string>
+    <floater.string name="regex_too_complex">This filter is too complex, some textures were skipped; try a simpler pattern</floater.string>
+    <filter_editor
+     follows="left|top|right"
+     height="23"
+     label="Filter by name"
+     layout="topleft"
+     left="10"
+     max_length_chars="300"
+     name="filter"
+     tool_tip="Show the textures whose name contains this text, or matches it as a regular expression when Regex is on"
+     top="8"
+     width="300" />
+    <check_box
+     control_name="KokuaAssetBrowserRegex"
+     follows="right|top"
+     height="16"
+     label="Regex"
+     layout="topleft"
+     left_pad="10"
+     name="regex"
+     tool_tip="The filter is a regular expression, matched without case against the name"
+     top_delta="3"
+     width="60">
+        <check_box.commit_callback
+         function="AssetBrowser.Filter" />
+    </check_box>
+    <combo_box
+     control_name="KokuaAssetBrowserSort"
+     follows="right|top"
+     height="23"
+     layout="topleft"
+     left_pad="10"
+     name="sort"
+     tool_tip="Order of the textures"
+     top_delta="-3"
+     width="120">
+        <combo_box.item
+         label="By name"
+         name="by_name"
+         value="0" />
+        <combo_box.item
+         label="Newest first"
+         name="by_date"
+         value="1" />
+        <combo_box.commit_callback
+         function="AssetBrowser.Filter" />
+    </combo_box>
+    <check_box
+     control_name="KokuaAssetBrowserTrash"
+     follows="right|top"
+     height="16"
+     label="Trash"
+     layout="topleft"
+     left_pad="10"
+     name="trash"
+     tool_tip="Also show the textures in the Trash"
+     top_delta="3"
+     width="60">
+        <check_box.commit_callback
+         function="AssetBrowser.Refresh" />
+    </check_box>
+    <button
+     follows="right|top"
+     height="23"
+     label="Refresh"
+     layout="topleft"
+     left_pad="10"
+     name="refresh"
+     tool_tip="Read the inventory's textures again"
+     top_delta="-3"
+     width="90">
+        <button.commit_callback
+         function="AssetBrowser.Refresh" />
+    </button>
+    <panel
+     background_visible="false"
+     follows="all"
+     layout="topleft"
+     left="10"
+     name="grid"
+     right="-10"
+     top="40"
+     bottom="-40" />
+    <button
+     follows="left|bottom"
+     height="23"
+     label="&lt;&lt; Previous"
+     layout="topleft"
+     left="10"
+     name="previous"
+     bottom="-10"
+     width="100">
+        <button.commit_callback
+         function="AssetBrowser.Previous" />
+    </button>
+    <text
+     follows="left|right|bottom"
+     halign="center"
+     height="16"
+     layout="topleft"
+     left_pad="10"
+     name="page_text"
+     right="-120"
+     bottom="-14" />
+    <button
+     follows="right|bottom"
+     height="23"
+     label="Next &gt;&gt;"
+     layout="topleft"
+     name="next"
+     right="-10"
+     bottom="-10"
+     width="100">
+        <button.commit_callback
+         function="AssetBrowser.Next" />
+    </button>
+</floater>
