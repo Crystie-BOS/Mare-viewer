@@ -81,7 +81,7 @@
         <icon  
          follows="left|bottom|right"
          height="25"
-         image_name="Toolbar_Middle_Off"
+         image_name="Toolbar_Filler"
          left_pad="1"
          right="-80"
          name="rendering_spacer_icon" />
