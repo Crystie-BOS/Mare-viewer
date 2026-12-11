@@ -41,6 +41,7 @@
 #include "llhudeffecttrail.h"
 #include "llhudmanager.h"
 #include "llimview.h"
+#include "llchatservicehistorycore.h" // <Kokua/>
 #include "llinventory.h"
 #include "llinventoryfunctions.h"
 #include "llmutelist.h"
@@ -307,14 +308,23 @@ void LLGiveInventory::logInventoryOffer(const LLUUID& to_agent, const LLUUID &im
     args["user_id"] = to_agent;
     args["ITEM_NAME"] = item_name;
     std::string message_name = is_folder ? "inventory_folder_offered" : "inventory_item_offered";
+    // <Kokua> the chat service keeps this offer as the bare item name: the IM log is paired with it
+    const LLSD history_context = LLChatServiceHistoryCore::inventoryOfferContext(item_name, gAgentID);
+    // </Kokua>
     if (im_session_id.notNull())
     {
-        gIMMgr->addSystemMessage(im_session_id, message_name, args);
+        // <Kokua> only the IM with this avatar has the service's copy
+        //gIMMgr->addSystemMessage(im_session_id, message_name, args);
+        gIMMgr->addSystemMessage(im_session_id, message_name, args, im_session_id == session_id ? history_context : LLSD());
+        // </Kokua>
     }
     // If this item was given by drag-and-drop on avatar while IM panel was open, log this action in the IM panel chat.
     else if (LLIMModel::getInstance()->findIMSession(session_id))
     {
-        gIMMgr->addSystemMessage(session_id, message_name, args);
+        // <Kokua>
+        //gIMMgr->addSystemMessage(session_id, message_name, args);
+        gIMMgr->addSystemMessage(session_id, message_name, args, history_context);
+        // </Kokua>
     }
     // If this item was given by drag-and-drop on avatar while IM panel wasn't open, log this action to IM history.
     else
