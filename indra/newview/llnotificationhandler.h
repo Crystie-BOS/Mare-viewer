@@ -307,7 +307,10 @@ public:
     static void logToIM(const EInstantMessage& session_type,
             const std::string& session_name, const std::string& from_name,
             const std::string& message, const LLUUID& session_owner_id,
-            const LLUUID& from_id, const LLUUID& notification_id = LLUUID::null);
+            // <Kokua> history_context pairs the log with the chat service's copy
+            //const LLUUID& from_id, const LLUUID& notification_id = LLUUID::null);
+            const LLUUID& from_id, const LLUUID& notification_id = LLUUID::null, const LLSD& history_context = LLSD());
+            // </Kokua>
 
     /**
      * Writes notification message to IM  p2p session.
@@ -315,7 +318,10 @@ public:
     static void logToIMP2P(const LLNotificationPtr& notification, bool to_file_only = false,
                           const LLUUID& notification_id = LLUUID::null);
     static void logToIMP2P(const LLUUID& from_id, const std::string& message, bool to_file_only = false,
-                          const LLUUID& notification_id = LLUUID::null);
+                          // <Kokua>
+                          //const LLUUID& notification_id = LLUUID::null);
+                          const LLUUID& notification_id = LLUUID::null, const LLSD& history_context = LLSD());
+                          // </Kokua>
 
     /**
      * Writes group notice notification message to IM  group session.

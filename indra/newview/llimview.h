@@ -414,7 +414,11 @@ public:
                     std::string_view display_name = "",
                     const LLSD& original_text = LLSD());
 
-    void addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args);
+    // <Kokua> history_context pairs the message with the chat service's copy
+    //void addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args);
+    void addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args,
+                          const LLSD& history_context = LLSD());
+    // </Kokua>
 
     // This adds a session to the talk view. The name is the local
     // name of the session, dialog specifies the type of
