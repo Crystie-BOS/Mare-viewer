@@ -2372,6 +2372,15 @@ void AOEngine::onRegionChange()
         }
     }
 
+    // <Kokua> A teleport stands the avatar up: starting the ground sit again in the new region left an avatar
+    // that plays the ground sit (or the AO's stand over it) but can neither walk nor stand up.
+    if (mLastMotion == ANIM_AGENT_SIT_GROUND || mLastMotion == ANIM_AGENT_SIT_GROUND_CONSTRAINED)
+    {
+        LL_DEBUGS("AOEngine") << "Not restarting the ground sit after a region change." << LL_ENDL;
+        return;
+    }
+    // </Kokua>
+
     // restart current animation on region crossing
     gAgent.sendAnimationRequest(mLastMotion, ANIM_REQUEST_START);
 }
