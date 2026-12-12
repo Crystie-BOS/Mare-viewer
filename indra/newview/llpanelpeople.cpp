@@ -911,6 +911,28 @@ void LLPanelPeople::updateFriendList()
 }
 
 
+// <Kokua> RadarChatKeys, after Imprudence: the key of an avatar that enters the region goes to the agent's own
+// scripts on a private channel, sent as a script dialog reply so that it does not show in chat
+static void kokua_radar_chat_key(const LLUUID& agent_id)
+{
+    if (LLStartUp::getStartupState() < STATE_STARTED || !gSavedSettings.getBOOL("KokuaRadarChatKeys"))
+    {
+        return;
+    }
+    LLMessageSystem* msg = gMessageSystem;
+    msg->newMessageFast(_PREHASH_ScriptDialogReply);
+    msg->nextBlockFast(_PREHASH_AgentData);
+    msg->addUUIDFast(_PREHASH_AgentID, gAgent.getID());
+    msg->addUUIDFast(_PREHASH_SessionID, gAgent.getSessionID());
+    msg->nextBlockFast(_PREHASH_Data);
+    msg->addUUIDFast(_PREHASH_ObjectID, gAgent.getID());
+    msg->addS32Fast(_PREHASH_ChatChannel, gSavedSettings.getS32("KokuaRadarChatKeysChannel"));
+    msg->addS32Fast(_PREHASH_ButtonIndex, 1);
+    msg->addStringFast(_PREHASH_ButtonLabel, agent_id.asString());
+    gAgent.sendReliableMessage();
+}
+// </Kokua>
+
 // <Kokua> avatars to report when they come into the radar and leave it, kept per account
 //static
 bool LLPanelPeople::isRadarWatched(const LLUUID& agent_id)
@@ -1098,12 +1120,33 @@ void LLPanelPeople::updateNearbyList()
                 }
 //ca
             }
+            // <Kokua> RadarChatKeys: came into the region
+            if (gSavedSettings.getBOOL("KokuaRadarChatKeys") && lastRadarSweep[avId].lastRegion != regionSelf)
+            {
+                LLViewerRegion* av_region = world->getRegionFromPosGlobal(av->getPosition());
+                if (av_region && av_region->getRegionID() == regionSelf)
+                {
+                    kokua_radar_chat_key(avId);
+                }
+            }
+            // </Kokua>
             lastRadarSweep.erase(avId);
         }
         // Handle new entries
         else
         {
             av->setFirstSeen(time(NULL));
+
+            // <Kokua> RadarChatKeys: a new avatar in the region
+            if (gSavedSettings.getBOOL("KokuaRadarChatKeys"))
+            {
+                LLViewerRegion* av_region = world->getRegionFromPosGlobal(av->getPosition());
+                if (av_region && av_region->getRegionID() == regionSelf)
+                {
+                    kokua_radar_chat_key(avId);
+                }
+            }
+            // </Kokua>
 
             if ( 1 )
             {

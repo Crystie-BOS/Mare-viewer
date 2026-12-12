@@ -215,6 +215,19 @@
             function="ToggleControl"
             parameter="RadarReportSimRange" />
           </menu_item_check>
+          <!-- <Kokua> -->
+          <menu_item_separator/>
+          <menu_item_check
+            label="Send keys of arriving avatars to my scripts"
+            name="KokuaRadarChatKeys">
+           <menu_item_check.on_check
+            function="CheckControl"
+            parameter="KokuaRadarChatKeys" />
+           <menu_item_check.on_click
+            function="ToggleControl"
+            parameter="KokuaRadarChatKeys" />
+          </menu_item_check>
+          <!-- </Kokua> -->
     </menu>
   <menu_item_separator/>
   <menu_item_check name="show_blocked_list" label="Blocked Residents &amp; Objects...">
