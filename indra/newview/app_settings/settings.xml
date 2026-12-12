@@ -1445,6 +1445,17 @@
       <integer>1</integer>
     </map>
     <!-- Put all future KokuaPlay* controls alphabetically above here and below above comment -->
+    <key>KokuaRadarReportShoutRange</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Display a chat message when an avatar enters or leaves shout distance (100 m), as Imprudence's radar did</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>Boolean</string>
+        <key>Value</key>
+        <integer>0</integer>
+    </map>
     <key>RadarReportChatRange</key>
     <map>
         <key>Comment</key>

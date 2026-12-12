@@ -183,6 +183,18 @@
             function="ToggleControl"
             parameter="RadarReportChatRange" />
           </menu_item_check>
+          <!-- <Kokua> -->
+          <menu_item_check
+            label="Report avatar entering shout range"
+            name="KokuaRadarReportShoutRange">
+           <menu_item_check.on_check
+            function="CheckControl"
+            parameter="KokuaRadarReportShoutRange" />
+           <menu_item_check.on_click
+            function="ToggleControl"
+            parameter="KokuaRadarReportShoutRange" />
+          </menu_item_check>
+          <!-- </Kokua> -->
           <menu_item_check
             label="Report avatar entering draw range"
             name="RadarReportDrawRange">

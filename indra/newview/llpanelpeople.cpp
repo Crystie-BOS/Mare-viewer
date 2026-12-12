@@ -1016,6 +1016,21 @@ void LLPanelPeople::updateNearbyList()
                         messaged = true;
                     }
                 }
+                // <Kokua> shout range, between chat range and draw distance
+                if (!messaged && gSavedSettings.getBOOL("KokuaRadarReportShoutRange"))
+                {
+                    if ((r <= CHAT_SHOUT_RADIUS) && (lastRadarSweep[avId].lastDistance > CHAT_SHOUT_RADIUS))
+                    {
+                        LLAvatarNameCache::get(avId, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, "entered shout range"));
+                        messaged = true;
+                    }
+                    else if ((r > CHAT_SHOUT_RADIUS) && (lastRadarSweep[avId].lastDistance <= CHAT_SHOUT_RADIUS))
+                    {
+                        LLAvatarNameCache::get(avId, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, "left shout range"));
+                        messaged = true;
+                    }
+                }
+                // </Kokua>
                 if (! messaged && gSavedSettings.getBOOL("RadarReportDrawRange"))
                 {
                     if ((r <= drawRadius) && (lastRadarSweep[avId].lastDistance > drawRadius))
@@ -1065,6 +1080,13 @@ void LLPanelPeople::updateNearbyList()
                     LLAvatarNameCache::get(avId, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, llformat("entered chat range (%3.2f m)",r)));
                     messaged = true;
                 }
+                // <Kokua> shout range
+                if (!messaged && gSavedSettings.getBOOL("KokuaRadarReportShoutRange") && (r <= CHAT_SHOUT_RADIUS))
+                {
+                    LLAvatarNameCache::get(avId, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, llformat("entered shout range (%3.2f m)",r)));
+                    messaged = true;
+                }
+                // </Kokua>
                 if (!messaged && gSavedSettings.getBOOL("RadarReportDrawRange") && (r <= drawRadius))
                 {
                     LLAvatarNameCache::get(avId, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, llformat("entered draw distance (%3.2f m)",r)));
@@ -1115,6 +1137,13 @@ void LLPanelPeople::updateNearbyList()
                 LLAvatarNameCache::get(i->first, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, "left draw distance"));
                 messaged = true;
             }
+            // <Kokua> shout range
+            if (!messaged && gSavedSettings.getBOOL("KokuaRadarReportShoutRange") && (rf.lastDistance <= CHAT_SHOUT_RADIUS))
+            {
+                LLAvatarNameCache::get(i->first, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, "left shout range"));
+                messaged = true;
+            }
+            // </Kokua>
             if (!messaged && gSavedSettings.getBOOL("RadarReportChatRange") && (rf.lastDistance <= CHAT_NORMAL_RADIUS))
             {
                 LLAvatarNameCache::get(i->first, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, "left chat range"));
