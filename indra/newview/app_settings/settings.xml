@@ -24,6 +24,17 @@
       <key>Value</key>
       <integer>1</integer>
     </map>
+    <key>KokuaImportMedia</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Importing a backup restores the media on a prim (MOAP) that the backup kept: URLs, controls and permissions of each face</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaInventoryNoCopyHighlight</key>
     <map>
       <key>Comment</key>
