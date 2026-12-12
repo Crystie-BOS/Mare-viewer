@@ -239,6 +239,8 @@ bool FloaterAO::postBuild()
     mRandomizeCheckBox = mMainInterfacePanel->getChild<LLCheckBoxCtrl>("ao_randomize");
     mCycleTimeTextLabel = mMainInterfacePanel->getChild<LLTextBox>("ao_cycle_time_seconds_label");
     mCycleTimeSpinner = mMainInterfacePanel->getChild<LLSpinCtrl>("ao_cycle_time");
+    mHoverLabel = mMainInterfacePanel->getChild<LLTextBox>("ao_hover_label"); // <Kokua/>
+    mHoverSpinner = mMainInterfacePanel->getChild<LLSpinCtrl>("ao_hover"); // <Kokua/>
 
     mReloadButton = mMainInterfacePanel->getChild<LLButton>("ao_reload");
     mPreviousButton = mMainInterfacePanel->getChild<LLButton>("ao_previous");
@@ -274,6 +276,7 @@ bool FloaterAO::postBuild()
     mCycleCheckBox->setCommitCallback(boost::bind(&FloaterAO::onCheckCycle, this));
     mRandomizeCheckBox->setCommitCallback(boost::bind(&FloaterAO::onCheckRandomize, this));
     mCycleTimeSpinner->setCommitCallback(boost::bind(&FloaterAO::onChangeCycleTime, this));
+    mHoverSpinner->setCommitCallback(boost::bind(&FloaterAO::onChangeHover, this)); // <Kokua/>
 
     mReloadButton->setCommitCallback(boost::bind(&FloaterAO::onClickReload, this));
     mPreviousButton->setCommitCallback(boost::bind(&FloaterAO::onClickPrevious, this));
@@ -353,6 +356,7 @@ void FloaterAO::enableStateControls(bool enable)
     mRandomButton->setEnabled(enable);
     mRandomButtonSmall->setEnabled(enable);
     mCanDragAndDrop = enable;
+    updateHoverControls(); // <Kokua/>
 }
 
 void FloaterAO::onOpen(const LLSD& key)
@@ -671,7 +675,63 @@ void FloaterAO::onChangeAnimationSelection()
     mMoveDownButton->setEnabled(resortEnable);
     mMoveUpButton->setEnabled(resortEnable);
     mTrashButton->setEnabled(trashEnable);
+    updateHoverControls(); // <Kokua/>
 }
+
+// <Kokua> the height of the one selected animation, in the quiet states only
+void FloaterAO::updateHoverControls()
+{
+    if (!mHoverSpinner)
+    {
+        return;
+    }
+    bool enable = false;
+    F32 offset = 0.f;
+    static LLCachedControl<bool> per_animation(gSavedSettings, "KokuaAOHoverPerAnimation", true);
+    S32 index = getHoverAnimationIndex();
+    if (per_animation && mCanDragAndDrop && mSelectedSet && mSelectedState
+        && index >= 0 && index < (S32)mSelectedState->mAnimations.size()
+        && (mSelectedState == mSelectedSet->getState(AOSet::Standing)
+            || mSelectedState == mSelectedSet->getState(AOSet::Sitting)
+            || mSelectedState == mSelectedSet->getState(AOSet::SittingOnGround)))
+    {
+        enable = true;
+        offset = AOEngine::instance().getHoverOffset(mSelectedState->mAnimations[index].mAssetUUID);
+    }
+    mHoverSpinner->setValue(offset);
+    mHoverSpinner->setEnabled(enable);
+    mHoverLabel->setEnabled(enable);
+}
+
+// the one selected animation, or with nothing selected the one in use
+S32 FloaterAO::getHoverAnimationIndex()
+{
+    std::vector<LLScrollListItem*> selected = mAnimationList->getAllSelected();
+    if (selected.size() == 1)
+    {
+        return mAnimationList->getFirstSelectedIndex();
+    }
+    if (selected.empty() && mCurrentBoldItem)
+    {
+        return mAnimationList->getItemIndex(mCurrentBoldItem);
+    }
+    return -1;
+}
+
+void FloaterAO::onChangeHover()
+{
+    if (!mSelectedState)
+    {
+        return;
+    }
+    S32 index = getHoverAnimationIndex();
+    if (index < 0 || index >= (S32)mSelectedState->mAnimations.size())
+    {
+        return;
+    }
+    AOEngine::instance().setHoverOffset(mSelectedState->mAnimations[index].mAssetUUID, (F32)mHoverSpinner->getValue().asReal());
+}
+// </Kokua>
 
 void FloaterAO::onClickMoveUp()
 {
@@ -861,6 +921,13 @@ void FloaterAO::onAnimationChanged(const LLUUID& animation, const std::string st
         mLastUUID = animation;
     }
 
+    // <Kokua> a selection left on the animation that stops is dropped: with nothing selected, the height
+    // field shows the animation in use, and its row stays visible in bold
+    if (mCurrentBoldItem && mAnimationList->getFirstSelected() == mCurrentBoldItem)
+    {
+        mAnimationList->deselectAllItems(true);
+    }
+    // </Kokua>
     if (mCurrentBoldItem)
     {
         ((LLScrollListIcon*)mCurrentBoldItem->getColumn(0))->setValue("FSAO_Animation_Stopped");
@@ -889,6 +956,7 @@ void FloaterAO::onAnimationChanged(const LLUUID& animation, const std::string st
             ((LLScrollListIcon*)mCurrentBoldItem->getColumn(0))->setValue("FSAO_Animation_Playing");
             ((LLScrollListText*)mCurrentBoldItem->getColumn(1))->setFontStyle(LLFontGL::BOLD);
 
+            updateHoverControls(); // <Kokua/>
             return;
         }
     }
