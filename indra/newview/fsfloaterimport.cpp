@@ -1519,7 +1519,10 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
 
         boost::shared_ptr< LLResourceData> pData( data, resourceDeleter );
 
-        LLCoprocedureManager::instance().enqueueCoprocedure( "FSImporter", "Upload asset", boost::bind( uploadCoroutine, _1, url, body, new_asset_id, asset_type, pData ) );
+        // <Kokua> pools must be initialized before use now; "AssetStorage" is, as in Firestorm
+        //LLCoprocedureManager::instance().enqueueCoprocedure( "FSImporter", "Upload asset", boost::bind( uploadCoroutine, _1, url, body, new_asset_id, asset_type, pData ) );
+        LLCoprocedureManager::instance().enqueueCoprocedure( "AssetStorage", "Upload asset", boost::bind( uploadCoroutine, _1, url, body, new_asset_id, asset_type, pData ) );
+        // </Kokua>
 
         LL_DEBUGS("import") << "Asset upload via capability of " << new_asset_id.asString() << " to " << url << " of " << asset_id.asString() << LL_ENDL;
     }
