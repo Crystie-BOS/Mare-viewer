@@ -167,6 +167,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaAOHoverPerAnimation</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The AO sets the height (hover) of each animation of the quiet states that has one (KokuaAOHoverOffsets) when that animation starts</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaFindRegex</key>
     <map>
       <key>Comment</key>

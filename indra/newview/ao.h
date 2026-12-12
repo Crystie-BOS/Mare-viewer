@@ -85,6 +85,9 @@ class FloaterAO
         void onCheckCycle();
         void onCheckRandomize();
         void onChangeCycleTime();
+        void onChangeHover(); // <Kokua/>
+        void updateHoverControls(); // <Kokua/>
+        S32 getHoverAnimationIndex(); // <Kokua/>
         void onClickPrevious();
         void onClickNext();
         void onClickRandom();
@@ -140,6 +143,8 @@ class FloaterAO
         LLCheckBoxCtrl* mRandomizeCheckBox;
         LLTextBox* mCycleTimeTextLabel;
         LLSpinCtrl* mCycleTimeSpinner;
+        LLTextBox* mHoverLabel = nullptr; // <Kokua/>
+        LLSpinCtrl* mHoverSpinner = nullptr; // <Kokua/>
 
         LLButton* mReloadButton;
 
