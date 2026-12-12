@@ -86,6 +86,7 @@
 #include "llviewertexlayer.h"
 #include "llviewertexturelist.h"
 #include "llviewermenu.h"
+#include "llattachmentsmgr.h" // <Kokua/>
 #include "llviewerobjectlist.h"
 #include "llviewerparcelmgr.h"
 #include "llviewerregion.h"
@@ -10565,7 +10566,15 @@ void LLVOAvatar::processAvatarAppearance( LLMessageSystem* mesgsys )
     // making it consistent with what we see on the screen.
     if (isSelf())
     {
-        handle_rebake_textures(); // included in llviewermenu
+        // <Kokua> Only the local part of a rebake here. A full rebake asks the server for a new COF version and a new bake,
+        // whose appearance message comes back here: a rebake loop, once a second.
+        //handle_rebake_textures(); // included in llviewermenu
+        if (isAgentAvatarValid())
+        {
+            gAgentAvatarp->forceBakeAllTextures(true);
+            LLAttachmentsMgr::instance().refreshAttachments();
+        }
+        // </Kokua>
     }
 
     // We also need to reset the skeleton of this avatar because Bento-animated attachments
