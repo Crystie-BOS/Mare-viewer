@@ -4,7 +4,7 @@
 	left="0"
 	top="0"
 	width="200"
-	height="314"
+	height="334"
 	follows="all"
 	visible="true"
 	layout="topleft">
@@ -16,7 +16,7 @@
 		left="10"
 		top="4"
 		width="180"
-		height="306"
+		height="326"
 		follows="all"
 		visible="true"
 		layout="topleft">
@@ -238,6 +238,33 @@
 			follows="right|bottom"
 			layout="topleft" />
 
+		<!-- <Kokua> height of the selected animation -->
+		<text
+			name="ao_hover_label"
+			value="Height (meters):"
+			tool_tip="Height added to the avatar while the selected animation plays, for animations that float above or sink into the ground. Standing, sitting and sitting on the ground only."
+			left="0"
+			top_pad="10"
+			width="120"
+			follows="left|right|bottom"
+			layout="topleft" />
+
+		<spinner
+			name="ao_hover"
+			tool_tip="Height added to the avatar while the selected animation plays, for animations that float above or sink into the ground. Standing, sitting and sitting on the ground only."
+			top_delta="-6"
+			left_pad="8"
+			height="16"
+			right="-1"
+			decimal_digits="2"
+			initial_value="0"
+			min_val="-1"
+			max_val="1"
+			increment="0.01"
+			follows="right|bottom"
+			layout="topleft" />
+		<!-- </Kokua> -->
+
 		<button
 			name="ao_reload"
 			label="Reload"
@@ -340,7 +367,7 @@
 		left="0"
 		top="0"
 		width="200"
-		height="315"
+		height="335"
 		follows="all"
 		visible="false"
 		bg_alpha_color="Black_50"

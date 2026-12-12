@@ -35,6 +35,17 @@
         <key>Value</key>
             <integer>0</integer>
         </map>
+    <key>KokuaAOHoverOffsets</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Height added to the avatar's hover height while an AO animation of a quiet state (standing, sitting, sitting on the ground) plays: animation asset id to meters. Set in the AO window, Height</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>LLSD</string>
+        <key>Value</key>
+            <map />
+        </map>
     <key>KokuaIMSounds</key>
         <map>
         <key>Comment</key>
