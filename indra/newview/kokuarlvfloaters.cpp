@@ -568,6 +568,23 @@ void KokuaFloaterRLVDebugOutput::updateName(const std::string &user_name, const 
 // ---- RLV Console
 
 std::string sRLVprompt = "RLV>";
+// <Kokua> Help for the console: @help or ?
+static const char* RLV_CONSOLE_HELP =
+    "Commands start with @ and end with =<value>. Separate several with commas.\n"
+    "  @<behaviour>=n / =y     add / remove a restriction (e.g. @sendim=n)\n"
+    "  @<command>:<option>=force   do something now (e.g. @sit:<uuid>=force)\n"
+    "  @<getter>=0             ask; with channel 0 the answer shows here\n"
+    "Questions:\n"
+    "  @version=0, @versionnum=0          RLV version\n"
+    "  @getstatus=0, @getstatusall=0      restrictions in place\n"
+    "  @getblacklist=0                    blocked commands\n"
+    "  @getinv=0, @getinvworn=0, @getpath=0, @getoutfit=0, @getattach=0\n"
+    "  @getsitid=0, @getgroup=0, @getcam_zoom=0 ...\n"
+    "Force:\n"
+    "  sit, sitground, unsit, tpto, attach, detach, addoutfit, remoutfit,\n"
+    "  remattach, setgroup, setrot, adjustheight, setcam_fov, setenv_*\n"
+    "Other: @clear (remove all from the console), @help or ?";
+// </Kokua>
 
 KokuaFloaterRLVConsole::KokuaFloaterRLVConsole(const LLSD& sdKey)
     : LLFloater(sdKey), m_pOutputText(nullptr)
@@ -617,6 +634,12 @@ void KokuaFloaterRLVConsole::onInput(LLUICtrl* pCtrl, const LLSD& sdParam)
     {
         m_pOutputText->appendText("RLV is currently disabled", true);
     }
+    // <Kokua> Help
+    else if (strInput == "?" || LLStringUtil::compareInsensitive(strInput, "@help") == 0)
+    {
+        m_pOutputText->appendText(RLV_CONSOLE_HELP, true);
+    }
+    // </Kokua>
     else if ('@' != strInput[0])
     {
         m_pOutputText->appendText("Commands must begin with @", true);
