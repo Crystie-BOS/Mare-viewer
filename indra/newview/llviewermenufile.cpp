@@ -530,7 +530,10 @@ void upload_single_file(
     }
     if (type == LLFilePicker::FFLOAD_IMPORT)
     {
-       LLFloaterReg::showInstance("fs_import", args);
+       // <Kokua> the import floater takes the file name alone, not the upload args
+       //LLFloaterReg::showInstance("fs_import", args);
+       LLFloaterReg::showInstance("fs_import", LLSD(filename));
+       // </Kokua>
     }
 }
     return;
