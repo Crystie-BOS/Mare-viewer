@@ -31,6 +31,7 @@
 #endif
 
 #include "llviewermenu.h"
+#include "llpanelpeople.h" // <Kokua/> Alert When Nearby
 #include "kokuahiddenuibutton.h"
 #include "kokuainventoryundo.h"   // <Kokua/> Undo / Redo name the inventory step
 
@@ -10330,6 +10331,30 @@ class FSToolsUndeform : public view_listener_t
 };
 // </FS:CR> FIRE-4345: Undeform
 // <FS:CR> Add to contact set
+// <Kokua> Alert When Nearby, for the avatar of the pie
+class KokuaAvatarRadarWatch : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        LLVOAvatar* avatarp = find_avatar_from_object(LLSelectMgr::getInstance()->getSelection()->getPrimaryObject());
+        if (avatarp)
+        {
+            LLPanelPeople::toggleRadarWatch(avatarp->getID());
+        }
+        return true;
+    }
+};
+
+class KokuaAvatarCheckRadarWatch : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        LLVOAvatar* avatarp = find_avatar_from_object(LLSelectMgr::getInstance()->getSelection()->getPrimaryObject());
+        return avatarp && LLPanelPeople::isRadarWatched(avatarp->getID());
+    }
+};
+// </Kokua>
+
 class FSAddToContactSet : public view_listener_t
 {
     bool handleEvent(const LLSD& userdata)
@@ -12405,6 +12430,8 @@ void initialize_menus()
 
     // <FS:CR> Add to contact set
     view_listener_t::addMenu(new FSAddToContactSet(), "Avatar.AddToContactSet");
+    view_listener_t::addMenu(new KokuaAvatarRadarWatch(), "Avatar.ToggleRadarWatch"); // <Kokua/>
+    view_listener_t::addMenu(new KokuaAvatarCheckRadarWatch(), "Avatar.CheckRadarWatch"); // <Kokua/>
     // <FS:Techwolf Lupindo> export
     view_listener_t::addMenu(new FSObjectExport(), "Object.Export");
     view_listener_t::addMenu(new FSObjectExportCollada(), "Object.ExportCollada");

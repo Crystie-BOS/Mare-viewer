@@ -911,6 +911,39 @@ void LLPanelPeople::updateFriendList()
 }
 
 
+// <Kokua> avatars to report when they come into the radar and leave it, kept per account
+//static
+bool LLPanelPeople::isRadarWatched(const LLUUID& agent_id)
+{
+    return gSavedPerAccountSettings.getLLSD("KokuaRadarWatchList").has(agent_id.asString());
+}
+
+//static
+void LLPanelPeople::toggleRadarWatch(const LLUUID& agent_id)
+{
+    LLSD watched = gSavedPerAccountSettings.getLLSD("KokuaRadarWatchList");
+    if (watched.has(agent_id.asString()))
+    {
+        watched.erase(agent_id.asString());
+    }
+    else
+    {
+        watched[agent_id.asString()] = true;
+    }
+    gSavedPerAccountSettings.setLLSD("KokuaRadarWatchList", watched);
+}
+
+// The radar message, with a sound when a watched avatar arrives
+void LLPanelPeople::giveWatchMessage(const LLUUID& agent_id, const LLAvatarName& av_name, const std::string& postMsg)
+{
+    giveMessage(agent_id, av_name, postMsg);
+    if (LLStartUp::getStartupState() >= STATE_CLEANUP && gSavedSettings.getBOOL("KokuaRadarWatchSound"))
+    {
+        make_ui_sound("UISndKokuaRadarWatch");
+    }
+}
+// </Kokua>
+
 void LLPanelPeople::giveMessage(const LLUUID& agent_id, const LLAvatarName& av_name, const std::string& postMsg)
 {
     // Don't emit any messages until late in the startup process. Before this they're mostly wrong
@@ -1075,7 +1108,14 @@ void LLPanelPeople::updateNearbyList()
             if ( 1 )
             {
                 bool messaged = false;
-                if (gSavedSettings.getBOOL("RadarReportChatRange") && (r <= CHAT_NORMAL_RADIUS))
+                // <Kokua> a watched avatar comes into the radar: one message of its own, with a sound
+                if (isRadarWatched(avId))
+                {
+                    LLAvatarNameCache::get(avId, boost::bind(&LLPanelPeople::giveWatchMessage, this, _1, _2, llformat("is nearby (%.0f m)", r)));
+                    messaged = true;
+                }
+                // </Kokua>
+                if (!messaged && gSavedSettings.getBOOL("RadarReportChatRange") && (r <= CHAT_NORMAL_RADIUS))
                 {
                     LLAvatarNameCache::get(avId, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, llformat("entered chat range (%3.2f m)",r)));
                     messaged = true;
@@ -1120,11 +1160,18 @@ void LLPanelPeople::updateNearbyList()
         if ( 1 )
         {
             bool messaged = FALSE;
+            // <Kokua> a watched avatar leaves the radar
+            if (isRadarWatched(i->first))
+            {
+                LLAvatarNameCache::get(i->first, boost::bind(&LLPanelPeople::giveMessage, this, _1, _2, "is no longer nearby"));
+                messaged = true;
+            }
+            // </Kokua>
 //CA in the case of departures it makes more sense to prioritise these the other may around so if someone leaves
 //   the region you don't get chat and drawdistance too, or just chat as was the case before this change
 //CA add region alerts
 //CA add check that they were in the region (rather than disappearing from a neighbouring one)
-            if (gSavedSettings.getBOOL("RadarReportSimRange"))
+            if (!messaged && gSavedSettings.getBOOL("RadarReportSimRange")) // <Kokua/> after the watched message
             {
                 if (rf.lastRegion == regionSelf)
                 {
