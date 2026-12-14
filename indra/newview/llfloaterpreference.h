@@ -328,6 +328,12 @@ public:
     void savePreset(const LLSD& user_data);
     void loadPreset(const LLSD& user_data);
 
+    // <Kokua> Avatar Cloud: the texture picker and the reset button, the colors are bound to their settings
+    void onCloudTexture(LLUICtrl* ctrl);
+    void onCloudReset();
+    void refreshCloud();
+    // </Kokua>
+
     class Updater;
 
 protected:

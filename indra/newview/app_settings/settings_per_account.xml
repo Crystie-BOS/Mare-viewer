@@ -68,6 +68,49 @@
         <key>Value</key>
             <array />
         </map>
+    <key>KokuaCloudStartColor</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Color of the particles of the cloud shown for avatars still loading, when they appear (Preferences &gt; Kokua &gt; Avatar Cloud)</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>Color4</string>
+        <key>Value</key>
+            <array>
+                <real>0.9</real>
+                <real>0.0</real>
+                <real>0.8</real>
+                <real>0.7</real>
+            </array>
+        </map>
+    <key>KokuaCloudEndColor</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Color of the particles of the cloud shown for avatars still loading, when they fade away (Preferences &gt; Kokua &gt; Avatar Cloud)</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>Color4</string>
+        <key>Value</key>
+            <array>
+                <real>0.75</real>
+                <real>0.47</real>
+                <real>0.81</real>
+                <real>0.0</real>
+            </array>
+        </map>
+    <key>KokuaCloudTexture</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Texture of the particles of the cloud shown for avatars still loading; empty for the viewer's own cloud-particle texture (Preferences &gt; Kokua &gt; Avatar Cloud)</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>String</string>
+        <key>Value</key>
+            <string />
+        </map>
     <key>KokuaPieMenuCenterGoesBack</key>
         <map>
         <key>Comment</key>

@@ -103,6 +103,7 @@
 #include "llresmgr.h"
 #include "llspinctrl.h"
 #include "llstartup.h"
+#include "lltexturectrl.h"  // <Kokua/> Avatar Cloud texture
 #include "lltextbox.h"
 #include "fskeywords.h" // <Kokua/> keywords as regular expressions
 #include "lltexteditor.h" // <Kokua/>
@@ -2796,7 +2797,51 @@ LLPanelPreference::LLPanelPreference()
     mCommitCallbackRegistrar.add("Pref.PrefDelete", boost::bind(&LLPanelPreference::deletePreset, this, _2));
     mCommitCallbackRegistrar.add("Pref.PrefSave",   boost::bind(&LLPanelPreference::savePreset, this, _2));
     mCommitCallbackRegistrar.add("Pref.PrefLoad",   boost::bind(&LLPanelPreference::loadPreset, this, _2));
+    // <Kokua> Avatar Cloud
+    mCommitCallbackRegistrar.add("Pref.KokuaCloudTexture", boost::bind(&LLPanelPreference::onCloudTexture, this, _1));
+    mCommitCallbackRegistrar.add("Pref.KokuaCloudReset", boost::bind(&LLPanelPreference::onCloudReset, this));
+    // </Kokua>
 }
+
+// <Kokua> Avatar Cloud: the colors and the texture are kept for each account, so they can only change once logged in
+void LLPanelPreference::refreshCloud()
+{
+    LLTextureCtrl* texture_ctrl = findChild<LLTextureCtrl>("kokua_cloud_texture");
+    if (!texture_ctrl)
+    {
+        return;
+    }
+    bool logged_in = LLStartUp::getStartupState() == STATE_STARTED;
+    LLUUID texture_id;
+    texture_id.set(gSavedPerAccountSettings.getString("KokuaCloudTexture"), false);
+    texture_ctrl->setValue(texture_id);
+    texture_ctrl->setEnabled(logged_in);
+    for (const char* name : { "kokua_cloud_preview", "kokua_cloud_start_color", "kokua_cloud_end_color", "kokua_cloud_reset" })
+    {
+        getChildView(name)->setEnabled(logged_in);
+    }
+    getChildView("kokua_cloud_login_text")->setVisible(!logged_in);
+}
+
+void LLPanelPreference::onCloudTexture(LLUICtrl* ctrl)
+{
+    LLUUID texture_id = ctrl->getValue().asUUID();
+    gSavedPerAccountSettings.setString("KokuaCloudTexture", texture_id.notNull() ? texture_id.asString() : "");
+}
+
+// Back to the viewer's own cloud, the one of the accounts that did not choose
+void LLPanelPreference::onCloudReset()
+{
+    for (const char* name : { "KokuaCloudStartColor", "KokuaCloudEndColor", "KokuaCloudTexture" })
+    {
+        if (LLControlVariable* control = gSavedPerAccountSettings.getControl(name))
+        {
+            control->resetToDefault(true);
+        }
+    }
+    refreshCloud();
+}
+// </Kokua>
 
 //virtual
 // <Kokua> keywords as regular expressions: the label of the keywords turns red for an invalid one,
@@ -2990,7 +3035,17 @@ void LLPanelPreference::saveSettings()
         {
             mSavedValues[control] = control->getValue();
         }
+        // <Kokua> Avatar Cloud: the texture picker has no setting of its own, Cancel puts the texture back too
+        if (findChild<LLTextureCtrl>("kokua_cloud_texture"))
+        {
+            if (LLControlVariable* texture_control = gSavedPerAccountSettings.getControl("KokuaCloudTexture"))
+            {
+                mSavedValues[texture_control] = texture_control->getValue();
+            }
+        }
+        // </Kokua>
     }
+    refreshCloud(); // <Kokua/>
 }
 
 void LLPanelPreference::showMultipleViewersWarning(LLUICtrl* checkbox, const LLSD& value)
