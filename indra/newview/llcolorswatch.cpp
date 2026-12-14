@@ -230,7 +230,10 @@ void LLColorSwatchCtrl::draw()
             {
                 gGL.pushMatrix();
                 {
-                    mAlphaGradientImage->draw(interior, mColor % alpha);
+                    // <Kokua> the gradient shows the color opaque, also for a fully transparent one, as in Imprudence
+                    //mAlphaGradientImage->draw(interior, mColor % alpha);
+                    mAlphaGradientImage->draw(interior, opaque_color);
+                    // </Kokua>
                 }
                 gGL.popMatrix();
             }

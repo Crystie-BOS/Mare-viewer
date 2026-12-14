@@ -23,6 +23,9 @@
 
 #include "lluuid.h"
 
+class LLEditMenuHandler;
+class LLUICtrl;
+
 #include <deque>
 #include <string>
 #include <vector>
@@ -52,6 +55,12 @@ public:
     static void undo();
     static void redo();
 
+    // True when the edit menu handler is an inventory list, the one Edit > Undo / Redo reach
+    static bool handles(const LLEditMenuHandler* handler);
+    // Names the step in an Undo or Redo menu item ("Undo Rename Folder") when named is true,
+    // otherwise puts the item's own label back
+    static void labelMenuItem(LLUICtrl* ctrl, bool undo, bool named);
+
 private:
     enum EKind { MOVE, RENAME };
     struct Operation
@@ -68,6 +77,8 @@ private:
 
     static bool enabled();
     static void install();
+    // What the step did, for the menu: "Rename Folder", "Move 3 Items", "Delete Item"...
+    static std::string stepName(const step_t& step);
     static void pushStep(const step_t& step);
     // Puts the operations back (undo) or does them again (redo); counts what could not, because it changed meanwhile
     static void apply(const step_t& step, bool undo);

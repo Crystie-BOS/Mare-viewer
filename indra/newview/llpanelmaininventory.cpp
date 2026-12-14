@@ -27,6 +27,8 @@
 #include "llviewerprecompiledheaders.h"
 #include "llpanelmaininventory.h"
 
+#include "kokuainventoryundo.h"   // <Kokua/> Undo / Redo in the gear menu
+
 #include "llagent.h"
 #include "llagentbenefits.h"
 #include "llagentcamera.h"
@@ -3002,6 +3004,14 @@ void LLPanelMainInventory::initListCommandsHandlers()
     mEnableCallbackRegistrar.add("Inventory.GearDefault.Check", boost::bind(&LLPanelMainInventory::isActionChecked, this, _2));
     mEnableCallbackRegistrar.add("Inventory.GearDefault.Enable", boost::bind(&LLPanelMainInventory::isActionEnabled, this, _2));
     mEnableCallbackRegistrar.add("Inventory.GearDefault.Visible", boost::bind(&LLPanelMainInventory::isActionVisible, this, _2));
+    // <Kokua> Undo / Redo in the gear menu, named after the step
+    mEnableCallbackRegistrar.add("Inventory.GearDefault.EnableUndo", [](LLUICtrl* ctrl, const LLSD& param)
+        {
+            const bool undo = param.asString() == "undo";
+            KokuaInventoryUndo::labelMenuItem(ctrl, undo, true);
+            return undo ? KokuaInventoryUndo::canUndo() : KokuaInventoryUndo::canRedo();
+        });
+    // </Kokua>
     mMenuGearDefault = LLUICtrlFactory::getInstance()->createFromFile<LLToggleableMenu>("menu_inventory_gear_default.xml", gMenuHolder, LLViewerMenuHolderGL::child_registry_t::instance());
     mGearMenuButton->setMenu(mMenuGearDefault, LLMenuButton::MP_BOTTOM_LEFT, true);
     mMenuViewDefault = LLUICtrlFactory::getInstance()->createFromFile<LLToggleableMenu>("menu_inventory_view_default.xml", gMenuHolder, LLViewerMenuHolderGL::child_registry_t::instance());
@@ -3316,6 +3326,16 @@ void LLPanelMainInventory::onCustomAction(const LLSD& userdata)
     {
         newWindow();
     }
+    // <Kokua> inventory undo
+    if (command_name == "kokua_undo")
+    {
+        KokuaInventoryUndo::undo();
+    }
+    if (command_name == "kokua_redo")
+    {
+        KokuaInventoryUndo::redo();
+    }
+    // </Kokua>
     if (command_name == "sort_by_name")
     {
         const LLSD arg = "name";
@@ -3608,6 +3628,16 @@ bool LLPanelMainInventory::isSaveTextureEnabled(const LLSD& userdata)
 bool LLPanelMainInventory::isActionEnabled(const LLSD& userdata)
 {
     const std::string command_name = userdata.asString();
+    // <Kokua> inventory undo
+    if (command_name == "kokua_undo")
+    {
+        return KokuaInventoryUndo::canUndo();
+    }
+    if (command_name == "kokua_redo")
+    {
+        return KokuaInventoryUndo::canRedo();
+    }
+    // </Kokua>
     if (command_name == "not_empty")
     {
         bool status = false;
