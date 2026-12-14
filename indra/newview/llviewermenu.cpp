@@ -32,6 +32,7 @@
 
 #include "llviewermenu.h"
 #include "kokuahiddenuibutton.h"
+#include "kokuainventoryundo.h"   // <Kokua/> Undo / Redo name the inventory step
 
 // linden library includes
 #include "indra_constants.h"
@@ -12637,6 +12638,15 @@ static void register_agent_ui_callbacks()
     global_enable.add("Avatar.IsPicksTabOpen", boost::bind(&LLAvatarActions::myPicksTabVisible));
 }
 
+// <Kokua> Edit > Undo / Redo name what they do in the inventory ("Undo Rename Folder")
+static bool enable_edit_undo(LLUICtrl* ctrl, bool undo)
+{
+    LLEditMenuHandler* handler = LLEditMenuHandler::gEditMenuHandler;
+    KokuaInventoryUndo::labelMenuItem(ctrl, undo, KokuaInventoryUndo::handles(handler));
+    return handler && (undo ? handler->canUndo() : handler->canRedo());
+}
+// </Kokua>
+
 void initialize_edit_menu()
 {
     view_listener_t::addMenu(new LLEditUndo(), "Edit.Undo");
@@ -12648,8 +12658,13 @@ void initialize_edit_menu()
     view_listener_t::addMenu(new LLEditSelectAll(), "Edit.SelectAll");
     view_listener_t::addMenu(new LLEditDeselect(), "Edit.Deselect");
     view_listener_t::addMenu(new LLEditTakeOff(), "Edit.TakeOff");
-    view_listener_t::addMenu(new LLEditEnableUndo(), "Edit.EnableUndo");
-    view_listener_t::addMenu(new LLEditEnableRedo(), "Edit.EnableRedo");
+    // <Kokua> with the item, to name the inventory step
+    //view_listener_t::addMenu(new LLEditEnableUndo(), "Edit.EnableUndo");
+    //view_listener_t::addMenu(new LLEditEnableRedo(), "Edit.EnableRedo");
+    LLUICtrl::EnableCallbackRegistry::Registrar& enable = LLUICtrl::EnableCallbackRegistry::currentRegistrar();
+    enable.add("Edit.EnableUndo", boost::bind(&enable_edit_undo, _1, true));
+    enable.add("Edit.EnableRedo", boost::bind(&enable_edit_undo, _1, false));
+    // </Kokua>
     view_listener_t::addMenu(new LLEditEnableCut(), "Edit.EnableCut");
     view_listener_t::addMenu(new LLEditEnableCopy(), "Edit.EnableCopy");
     view_listener_t::addMenu(new LLEditEnablePaste(), "Edit.EnablePaste");

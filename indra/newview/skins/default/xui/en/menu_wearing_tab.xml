@@ -45,13 +45,6 @@
        <on_click
         function="Wearing.Favorite" />
     </menu_item_call>
-    <menu_item_call
-     label="Find Original"
-     layout="topleft"
-     name="show_original">
-        <on_click
-         function="Wearing.ShowOriginal" />
-    </menu_item_call>
     <menu_item_separator
      layout="topleft"
      name="edit_outfit_separator" />

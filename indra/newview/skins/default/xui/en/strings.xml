@@ -4344,6 +4344,15 @@ Try enclosing path to the editor with double quotes.
   <string name="KokuaRegexInvalid">Invalid regular expression: [ERROR]</string>
   <string name="KokuaInventoryUndone">Inventory undo: [DONE] change(s) put back.</string>
   <string name="KokuaInventoryRedone">Inventory redo: [DONE] change(s) made again.</string>
+  <string name="KokuaUndoRenameFolder">Rename Folder</string>
+  <string name="KokuaUndoRenameItem">Rename Item</string>
+  <string name="KokuaUndoMoveFolder">Move Folder</string>
+  <string name="KokuaUndoMoveItem">Move Item</string>
+  <string name="KokuaUndoMoveItems">Move [COUNT] Items</string>
+  <string name="KokuaUndoDeleteFolder">Delete Folder</string>
+  <string name="KokuaUndoDeleteItem">Delete Item</string>
+  <string name="KokuaUndoDeleteItems">Delete [COUNT] Items</string>
+  <string name="KokuaUndoChanges">[COUNT] Changes</string>
   <string name="KokuaInventoryUndoSkipped">[SKIPPED] could not be, because they were changed, deleted or moved meanwhile.</string>
   <string name="KokuaPieAll">All</string>
   <string name="KokuaPieLayoutRestart">Restart the viewer to apply the new pie menu layout.</string>
