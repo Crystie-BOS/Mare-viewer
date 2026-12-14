@@ -191,7 +191,6 @@ void KokuaFloaterAvatarAttachments::updateButtons()
 
     LLViewerObject* objectp = getSelectedAttachment();
     bool can_show = mAvatarID == gAgentID && objectp && objectp->getAttachmentItemID().notNull();
-#if 0
 //MK
     // @showinv keeps the inventory closed
     if (gRRenabled && gAgent.mRRInterface.mContainsShowinv)
@@ -199,7 +198,6 @@ void KokuaFloaterAvatarAttachments::updateButtons()
         can_show = false;
     }
 //mk
-#endif
     getChildView("show_in_inventory_btn")->setEnabled(can_show);
 }
 
