@@ -222,6 +222,17 @@
       <key>Value</key>
       <integer>1</integer>
     </map>
+    <key>KokuaInventoryFolderTabs</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] A folder dropped on the empty part of the inventory tab bar becomes a tab with that folder as its root. The tab follows the folder when it moves and closes when it is deleted</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaInventorySearchFilters</key>
     <map>
       <key>Comment</key>

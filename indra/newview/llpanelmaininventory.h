@@ -193,6 +193,12 @@ protected:
     void applySavedSearch(LLInventoryPanel* panel, const LLSD& search);
     void updateSavedSearchMode(bool reload = false);    // each saved search tab has its own text and criteria
     bool isSavedSearchPanel(const LLPanel* panel) const;
+    // Folder tabs (KokuaInventoryFolderTabs): a folder dropped on the empty part of the tab bar becomes a tab that
+    // shows that folder as its root. They are saved searches with a "folder": the tab follows the folder when it
+    // moves, and closes when it is deleted.
+    bool isOnEmptyTabBar(S32 x, S32 y);
+    void onFolderTabDrop(const LLUUID& folder_id);
+    void onFolderTabName(const LLUUID& folder_id, const LLSD& notification, const LLSD& response);
     // </Kokua>
 
     void updateWornItemsPanel();
@@ -275,6 +281,8 @@ private:
     LLButton*               mSaveSearchBtn = nullptr;               // Save, beside the + button while the criteria show
     std::map<std::string, std::pair<LLInventoryPanel*, LLSD> > mSavedSearchPanels;  // the saved search tabs and their searches, by name
     boost::signals2::scoped_connection mSavedSearchesConn;
+    boost::signals2::scoped_connection mFolderTabsEnabledConn;     // <Kokua/> KokuaInventoryFolderTabs on or off
+    LLInventoryObserver*    mFolderTabsObserver = nullptr;          // <Kokua/> closes the tabs of deleted folders
     LLHandle<LLContextMenu> mSavedSearchMenuHandle;
     std::string             mSavedSearchMenuName;                   // the tab the right-click menu is for
     std::string             mSavedSearchShown;                      // the saved search whose tab is the active one

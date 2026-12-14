@@ -60,7 +60,7 @@
     <key>KokuaSavedSearches</key>
         <map>
         <key>Comment</key>
-            <string>[Experimental] Inventory searches saved as tabs (Save beside the search criteria + button): an array of { name, text, search_type, rows, query }. Closing a tab removes it</string>
+            <string>[Experimental] Inventory searches saved as tabs (Save beside the search criteria + button): an array of { name, text, search_type, rows, query }, plus folder for the folder tabs (KokuaInventoryFolderTabs). Closing a tab removes it</string>
         <key>Persist</key>
             <integer>1</integer>
         <key>Type</key>
