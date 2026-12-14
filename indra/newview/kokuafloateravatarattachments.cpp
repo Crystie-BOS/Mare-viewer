@@ -24,6 +24,7 @@
 #include "llavataractions.h"
 #include "llavatarnamecache.h"
 #include "llfloaterreg.h"
+#include "llinventoryfunctions.h"
 #include "llscrolllistctrl.h"
 #include "llscrolllistitem.h"
 #include "llselectmgr.h"
@@ -59,6 +60,7 @@ bool KokuaFloaterAvatarAttachments::postBuild()
     childSetAction("creator_profile_btn", boost::bind(&KokuaFloaterAvatarAttachments::onClickCreatorProfile, this));
     childSetAction("object_profile_btn", boost::bind(&KokuaFloaterAvatarAttachments::onClickObjectProfile, this));
     childSetAction("touch_btn", boost::bind(&KokuaFloaterAvatarAttachments::onClickTouch, this));
+    childSetAction("show_in_inventory_btn", boost::bind(&KokuaFloaterAvatarAttachments::onClickShowInInventory, this));
 
     return true;
 }
@@ -66,6 +68,8 @@ bool KokuaFloaterAvatarAttachments::postBuild()
 void KokuaFloaterAvatarAttachments::onOpen(const LLSD& key)
 {
     mAvatarID = key.asUUID();
+    // Only our own attachments are in our inventory
+    getChildView("show_in_inventory_btn")->setVisible(mAvatarID == gAgentID);
     LLAvatarNameCache::get(mAvatarID, boost::bind(&KokuaFloaterAvatarAttachments::onAvatarNameCallback, getDerivedHandle<KokuaFloaterAvatarAttachments>(), _2));
     refreshList();
 }
@@ -175,6 +179,19 @@ void KokuaFloaterAvatarAttachments::updateButtons()
     getChildView("object_profile_btn")->setEnabled(found != mCreators.end());
 
     getChildView("touch_btn")->setEnabled(canTouchSelected());
+
+    LLViewerObject* objectp = getSelectedAttachment();
+    bool can_show = mAvatarID == gAgentID && objectp && objectp->getAttachmentItemID().notNull();
+#if 0
+//MK
+    // @showinv keeps the inventory closed
+    if (gRRenabled && gAgent.mRRInterface.mContainsShowinv)
+    {
+        can_show = false;
+    }
+//mk
+#endif
+    getChildView("show_in_inventory_btn")->setEnabled(can_show);
 }
 
 void KokuaFloaterAvatarAttachments::onClickCreatorProfile()
@@ -265,6 +282,16 @@ void KokuaFloaterAvatarAttachments::onClickTouch()
 
     send_ObjectGrab_message(objectp, pick, LLVector3::zero);
     send_ObjectDeGrab_message(objectp, pick);
+}
+
+// Selects the attachment's item in the inventory window, to detach it or do anything else the inventory does
+void KokuaFloaterAvatarAttachments::onClickShowInInventory()
+{
+    LLViewerObject* objectp = getSelectedAttachment();
+    if (objectp && mAvatarID == gAgentID && objectp->getAttachmentItemID().notNull())
+    {
+        show_item_original(objectp->getAttachmentItemID());
+    }
 }
 
 void KokuaFloaterAvatarAttachments::setCell(const LLUUID& object_id, S32 column, const std::string& value)

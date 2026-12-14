@@ -474,6 +474,15 @@
                     function="EnableMuteParticle" />
             </pie_slice>
         </pie_menu>
+        <pie_slice
+            label="Attachments"
+            name="Attachment List">
+            <pie_slice.on_click
+                function="Avatar.AttachmentList" />
+            <pie_slice.on_visible
+                function="CheckControl"
+                parameter="KokuaSelfAttachmentList" />
+        </pie_slice>
     </pie_menu>
     <pie_slice
         label="Gestures..."
