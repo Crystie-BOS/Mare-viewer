@@ -2814,18 +2814,40 @@ void LLPanelPreference::refreshCloud()
     bool logged_in = LLStartUp::getStartupState() == STATE_STARTED;
     LLUUID texture_id;
     texture_id.set(gSavedPerAccountSettings.getString("KokuaCloudTexture"), false);
-    texture_ctrl->setValue(texture_id);
+    // none chosen: the viewer's own cloud texture
+    texture_ctrl->setValue(texture_id.notNull() ? texture_id : LLViewerTextureManager::getFetchedTextureFromFile("cloud-particle.j2c")->getID());
     texture_ctrl->setEnabled(logged_in);
     for (const char* name : { "kokua_cloud_preview", "kokua_cloud_start_color", "kokua_cloud_end_color", "kokua_cloud_reset" })
     {
         getChildView(name)->setEnabled(logged_in);
     }
     getChildView("kokua_cloud_login_text")->setVisible(!logged_in);
+
+    // Preferences may have been opened before the login ended: enable the tab once it does
+    if (!logged_in && !mCloudLoginListener.connected())
+    {
+        LLHandle<LLPanel> handle = getHandle();
+        mCloudLoginListener = LLEventPumps::instance().obtain("StartupState").listen(LLEventPump::ANONYMOUS,
+            [handle](const LLSD& state)
+            {
+                LLPanelPreference* panel = static_cast<LLPanelPreference*>(handle.get());
+                if (panel && state["enum"].asInteger() == STATE_STARTED)
+                {
+                    panel->refreshCloud();
+                }
+                return false;
+            });
+    }
 }
 
 void LLPanelPreference::onCloudTexture(LLUICtrl* ctrl)
 {
     LLUUID texture_id = ctrl->getValue().asUUID();
+    // none, or the viewer's own cloud texture, is kept as empty
+    if (texture_id == LLViewerTextureManager::getFetchedTextureFromFile("cloud-particle.j2c")->getID())
+    {
+        texture_id.setNull();
+    }
     gSavedPerAccountSettings.setString("KokuaCloudTexture", texture_id.notNull() ? texture_id.asString() : "");
 }
 

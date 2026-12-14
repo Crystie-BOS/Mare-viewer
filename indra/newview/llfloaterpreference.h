@@ -34,6 +34,7 @@
 #define LL_LLFLOATERPREFERENCE_H
 
 #include "llfloater.h"
+#include "llevents.h"  // <Kokua/> LLTempBoundListener for the Avatar Cloud tab
 #include "llavatarpropertiesprocessor.h"
 #include "llconversationlog.h"
 #include "llgamecontrol.h"
@@ -332,6 +333,7 @@ public:
     void onCloudTexture(LLUICtrl* ctrl);
     void onCloudReset();
     void refreshCloud();
+    LLTempBoundListener mCloudLoginListener;   // the tab becomes usable when the login ends
     // </Kokua>
 
     class Updater;
