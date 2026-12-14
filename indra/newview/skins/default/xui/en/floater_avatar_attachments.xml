@@ -5,7 +5,7 @@
  height="300"
  layout="topleft"
  min_height="150"
- min_width="400"
+ min_width="520"
  name="avatar_attachments"
  save_rect="true"
  title="ATTACHMENTS"
@@ -89,4 +89,16 @@
      tool_tip="Touch the highlighted attachment, as if clicking it"
      top_delta="0"
      width="70" />
+    <button
+     enabled="false"
+     follows="left|bottom"
+     height="23"
+     label="Show in Inventory"
+     layout="topleft"
+     left_pad="5"
+     name="show_in_inventory_btn"
+     tool_tip="Show the highlighted attachment in your inventory, to detach it or do anything else with it"
+     top_delta="0"
+     visible="false"
+     width="120" />
 </floater>
