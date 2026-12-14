@@ -63,6 +63,16 @@ public:
     LLFontGL* getScriptFont();
     void onFontSizeChange();
 
+    // <Kokua> script autocomplete [Experimental]
+    bool    handleKeyHere(KEY key, MASK mask) override;
+    bool    handleUnicodeCharHere(llwchar uni_char) override;
+    bool    handleMouseDown(S32 x, S32 y, MASK mask) override;
+    // Replaces the word that starts at word_start and ends at the cursor; cursor is where it goes in text, -1 at its end.
+    // call_open is the "(" of a call in text whose parameters are written by name: the first one gets selected,
+    // and Tab / Shift+Tab go to the next / previous one.
+    void    kokuaApplyCompletion(S32 word_start, const LLWString& text, S32 cursor, S32 call_open = -1);
+    // </Kokua>
+
   protected:
     friend class LLUICtrlFactory;
     friend class LLScriptEditorSyntaxWorker;
@@ -76,6 +86,10 @@ private:
         Inserting
     };
     void    drawLineNumbers();
+    // <Kokua> script autocomplete: selects the next or previous parameter of the call being written, false when there is none
+    bool    kokuaSelectParameter(bool forward);
+    std::vector<S32> mKokuaCalls;   // the "(" of the calls whose parameters Tab goes through, the innermost last
+    // </Kokua>
     void  updateSegments() override;
     void  drawSelectionBackground() override;
     void    ensureSyntaxWorker();

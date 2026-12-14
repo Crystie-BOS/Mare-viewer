@@ -29,6 +29,7 @@
 #include "llscripteditor.h"
 
 #include "llsyntaxid.h"
+#include "kokuascriptcomplete.h"  // <Kokua/> script autocomplete
 #include "lllocalcliprect.h"
 #include "llviewercontrol.h"
 #include "llworkerthread.h"
@@ -635,3 +636,186 @@ void LLScriptEditor::onFontSizeChange()
         needsReflow();
     }
 }
+
+// <Kokua> script autocomplete [Experimental]
+bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
+{
+    // Up, Down, Tab, Return and Escape go to the list of suggestions while it is shown
+    if (KokuaFloaterScriptComplete::handleEditorKey(this, key, mask))
+    {
+        return true;
+    }
+    // Tab and Shift+Tab go through the parameters of a completed call
+    if (key == KEY_TAB && (mask == MASK_NONE || mask == MASK_SHIFT) && !mKokuaCalls.empty() && !mReadOnly
+        && kokuaSelectParameter(mask == MASK_NONE))
+    {
+        return true;
+    }
+    if (key == KEY_ESCAPE)
+    {
+        mKokuaCalls.clear();
+    }
+    const bool handled = LLTextEditor::handleKeyHere(key, mask);
+    if (handled && KokuaFloaterScriptComplete::isActive(this))
+    {
+        if (key == KEY_BACKSPACE || key == KEY_DELETE)
+        {
+            KokuaFloaterScriptComplete::update(this);
+        }
+        else
+        {
+            KokuaFloaterScriptComplete::hide(this);  // the cursor moved away
+        }
+    }
+    return handled;
+}
+
+bool LLScriptEditor::handleUnicodeCharHere(llwchar uni_char)
+{
+    const bool handled = LLTextEditor::handleUnicodeCharHere(uni_char);
+    if (handled)
+    {
+        const bool word_char = (uni_char >= 'a' && uni_char <= 'z') || (uni_char >= 'A' && uni_char <= 'Z')
+                            || (uni_char >= '0' && uni_char <= '9') || uni_char == '_';
+        if (word_char)
+        {
+            KokuaFloaterScriptComplete::update(this);
+        }
+        else
+        {
+            KokuaFloaterScriptComplete::hide(this);
+        }
+    }
+    return handled;
+}
+
+bool LLScriptEditor::handleMouseDown(S32 x, S32 y, MASK mask)
+{
+    KokuaFloaterScriptComplete::hide(this);
+    mKokuaCalls.clear();
+    return LLTextEditor::handleMouseDown(x, y, mask);
+}
+
+void LLScriptEditor::kokuaApplyCompletion(S32 word_start, const LLWString& text, S32 cursor, S32 call_open)
+{
+    const S32 word_end = mCursorPos;
+    if (mReadOnly || word_start < 0 || word_start > word_end)
+    {
+        return;
+    }
+    if (word_end > word_start)
+    {
+        mSelectionStart = word_start;
+        mSelectionEnd = word_end;
+        mIsSelecting = false;
+        deleteSelection(false);
+    }
+    LLWString insert_text = text;
+    insertText(insert_text);
+    setCursorPos(word_start + (cursor < 0 ? (S32)text.size() : cursor));
+    if (call_open >= 0 && call_open < (S32)text.size())
+    {
+        // The cursor goes into the parentheses, on the first parameter
+        mKokuaCalls.push_back(word_start + call_open);
+        setCursorPos(word_start + call_open + 1);
+        kokuaSelectParameter(true);
+    }
+}
+
+bool LLScriptEditor::kokuaSelectParameter(bool forward)
+{
+    const LLWString& text = getWText();
+    const S32 length = (S32)text.size();
+    while (!mKokuaCalls.empty())
+    {
+        const S32 open = mKokuaCalls.back();
+        // The parameters of the call, separated by the commas that are not inside other parentheses or strings
+        std::vector<std::pair<S32, S32>> parameters;
+        S32 close = -1;
+        if (open >= 0 && open < length && text[open] == '(')
+        {
+            S32 depth = 0;
+            S32 start = open + 1;
+            for (S32 i = open; i < length && close < 0; ++i)
+            {
+                const llwchar c = text[i];
+                if (c == '"')
+                {
+                    for (++i; i < length && text[i] != '"' && text[i] != '\n'; ++i)
+                    {
+                        if (text[i] == '\\') ++i;
+                    }
+                }
+                else if (c == '(' || c == '[' || c == '{')
+                {
+                    ++depth;
+                }
+                else if (c == ')' || c == ']' || c == '}')
+                {
+                    if (--depth == 0)
+                    {
+                        parameters.emplace_back(start, i);
+                        close = i;
+                    }
+                }
+                else if (c == ',' && depth == 1)
+                {
+                    parameters.emplace_back(start, i);
+                    start = i + 1;
+                }
+                else if (c == ';')
+                {
+                    break;  // the call was not closed
+                }
+            }
+        }
+        // The cursor is no longer in this call: go on with the call around it
+        if (close < 0 || mCursorPos <= open || mCursorPos > close)
+        {
+            mKokuaCalls.pop_back();
+            continue;
+        }
+        S32 current = 0;
+        for (S32 i = 0; i < (S32)parameters.size(); ++i)
+        {
+            if (mCursorPos >= parameters[i].first && mCursorPos <= parameters[i].second)
+            {
+                current = i;
+                break;
+            }
+        }
+        const S32 next = current + (forward ? 1 : -1);
+        if (next < 0)
+        {
+            return true;    // already on the first one
+        }
+        if (next >= (S32)parameters.size())
+        {
+            // After the last one: out of the call, on to the call around it
+            mKokuaCalls.pop_back();
+            deselect();
+            setCursorPos(close + 1);
+            return true;
+        }
+        S32 start = parameters[next].first;
+        S32 end = parameters[next].second;
+        while (start < end && (text[start] == ' ' || text[start] == '\t'))
+        {
+            ++start;
+        }
+        while (end > start && (text[end - 1] == ' ' || text[end - 1] == '\t'))
+        {
+            --end;
+        }
+        setCursorPos(end);
+        if (end > start)
+        {
+            mSelectionStart = start;
+            mSelectionEnd = end;
+            mIsSelecting = false;
+        }
+        return true;
+    }
+    return false;
+}
+// </Kokua>

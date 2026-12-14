@@ -79,6 +79,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaScriptAutocomplete</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] While a word is typed in an LSL script, a list under the cursor offers what completes it: the script structure, the types, the script's own names, the LSL functions and constants</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaSelfAttachmentList</key>
     <map>
       <key>Comment</key>
