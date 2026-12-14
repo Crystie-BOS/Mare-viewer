@@ -4653,4 +4653,5 @@ and report the problem.
   <string name="day">Day</string>
   <string name="KokuaCompactChatPersonalPronoun">(Me)</string>
   <string name="KokuaCloseTab">Close tab</string>
+  <string name="KokuaFolderTabDrop">Make a tab of this folder</string>
 </strings>

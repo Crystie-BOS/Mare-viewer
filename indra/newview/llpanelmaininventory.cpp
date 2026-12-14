@@ -48,6 +48,7 @@
 #include "llfloaterreg.h"
 #include "llmenubutton.h"
 #include "llnotificationsutil.h"    // <Kokua/> saved searches
+#include "llxuiparser.h"            // <Kokua/> folder tabs
 #include "lloutfitobserver.h"
 #include "llpanelmarketplaceinbox.h"
 #include "llpreviewtexture.h"
@@ -138,6 +139,78 @@ private:
 ///----------------------------------------------------------------------------
 /// LLPanelMainInventory
 ///----------------------------------------------------------------------------
+
+// <Kokua> Folder tabs
+// A folder of a tab is gone when it is no longer in the inventory, or is in the trash
+static bool kokua_folder_tab_gone(const LLUUID& folder_id)
+{
+    return !gInventory.getCategory(folder_id)
+           || gInventory.isObjectDescendentOf(folder_id, gInventory.findCategoryUUIDForType(LLFolderType::FT_TRASH));
+}
+
+// Closes the tabs of folders that were deleted, in every inventory window
+class KokuaFolderTabsObserver : public LLInventoryObserver
+{
+public:
+    void changed(U32 mask) override
+    {
+        if (!(mask & (LLInventoryObserver::REMOVE | LLInventoryObserver::STRUCTURE)) || !gInventory.isInventoryUsable())
+        {
+            return;
+        }
+        const LLSD searches = gSavedPerAccountSettings.getLLSD("KokuaSavedSearches");
+        if (!searches.isArray())
+        {
+            return;
+        }
+        LLSD kept = LLSD::emptyArray();
+        bool closed = false;
+        for (const LLSD& search : llsd::inArray(searches))
+        {
+            if (search.has("folder") && kokua_folder_tab_gone(search["folder"].asUUID()))
+            {
+                closed = true;
+            }
+            else
+            {
+                kept.append(search);
+            }
+        }
+        if (closed)
+        {
+            gSavedPerAccountSettings.setLLSD("KokuaSavedSearches", kept);
+        }
+    }
+};
+
+// The path of a folder, for the tooltip of its tab
+static std::string kokua_folder_tab_path(const LLUUID& folder_id)
+{
+    std::string path;
+    const LLUUID root_id = gInventory.getRootFolderID();
+    for (LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id); cat && cat->getUUID() != root_id;
+         cat = gInventory.getCategory(cat->getParentUUID()))
+    {
+        path = "/" + cat->getName() + path;
+    }
+    return path.empty() ? "/" : path;
+}
+
+// The tab of a folder: the same panel as a saved search, with that folder as its root
+static LLInventoryPanel* kokua_create_folder_tab_panel(const LLUUID& folder_id)
+{
+    static const std::string file = "panel_kokua_saved_search.xml";
+    LLInventoryPanel::Params params(LLUICtrlFactory::getDefaultParams<LLInventoryPanel>());
+    LLXMLNodePtr node;
+    if (LLUICtrlFactory::getLayeredXMLNode(file, node))
+    {
+        LLXUIParser parser;
+        parser.readXUI(node, params, file);
+    }
+    params.start_folder.id = folder_id;
+    return LLUICtrlFactory::create<LLInventoryPanel>(params);
+}
+// </Kokua>
 
 LLPanelMainInventory::LLPanelMainInventory(const LLPanel::Params& p)
     : LLPanel(p),
@@ -343,6 +416,11 @@ bool LLPanelMainInventory::postBuild()
     // Saved searches: one tab each, after Favorites, in every inventory window
     mSavedSearchesConn = gSavedPerAccountSettings.getControl("KokuaSavedSearches")->getSignal()->connect(
         [this](LLControlVariable*, const LLSD&, const LLSD&) { syncSavedSearchTabs(); });
+    // Folder tabs: saved searches with a folder, as their own tabs
+    mFolderTabsEnabledConn = gSavedSettings.getControl("KokuaInventoryFolderTabs")->getSignal()->connect(
+        [this](LLControlVariable*, const LLSD&, const LLSD&) { syncSavedSearchTabs(); });
+    mFolderTabsObserver = new KokuaFolderTabsObserver();
+    gInventory.addObserver(mFolderTabsObserver);
     syncSavedSearchTabs();
     // </Kokua>
     mCombinationGalleryLayoutPanel = getChild<LLLayoutPanel>("comb_gallery_layout");
@@ -397,6 +475,15 @@ LLPanelMainInventory::~LLPanelMainInventory( void )
     if (LLContextMenu* menu = mSavedSearchMenuHandle.get())
     {
         menu->die();
+    }
+    if (mFolderTabsObserver)
+    {
+        if (gInventory.containsObserver(mFolderTabsObserver))
+        {
+            gInventory.removeObserver(mFolderTabsObserver);
+        }
+        delete mFolderTabsObserver;
+        mFolderTabsObserver = nullptr;
     }
     // </Kokua>
     // Save the filters state.
@@ -1729,6 +1816,12 @@ void LLPanelMainInventory::onSaveSearchName(const LLSD& notification, const LLSD
     entry["search_type"] = (S32)mActivePanel->getSearchType();
     entry["rows"] = rows;
     entry["query"] = query_text;
+    // Saved again on a folder tab, under any name: the search stays in that folder
+    auto shown = mSavedSearchPanels.find(mSavedSearchShown);
+    if (shown != mSavedSearchPanels.end() && shown->second.second.has("folder"))
+    {
+        entry["folder"] = shown->second.second["folder"];
+    }
 
     LLSD searches = gSavedPerAccountSettings.getLLSD("KokuaSavedSearches");
     LLSD updated = LLSD::emptyArray();
@@ -1781,8 +1874,9 @@ void LLPanelMainInventory::onSaveSearchName(const LLSD& notification, const LLSD
 // criteria off, no tabs; the searches stay.
 void LLPanelMainInventory::syncSavedSearchTabs()
 {
-    const LLSD searches = gSavedSettings.getBOOL("KokuaInventorySearchFilters")
-                          ? gSavedPerAccountSettings.getLLSD("KokuaSavedSearches") : LLSD::emptyArray();
+    const LLSD searches = gSavedPerAccountSettings.getLLSD("KokuaSavedSearches");
+    const bool show_searches = gSavedSettings.getBOOL("KokuaInventorySearchFilters");
+    const bool show_folders = gSavedSettings.getBOOL("KokuaInventoryFolderTabs");
     std::set<std::string> names;
     bool reload = false;    // the search of the tab shown changed
     if (searches.isArray())
@@ -1790,7 +1884,8 @@ void LLPanelMainInventory::syncSavedSearchTabs()
         for (const LLSD& search : llsd::inArray(searches))
         {
             const std::string name = search["name"].asString();
-            if (name.empty() || !names.insert(name).second)
+            const bool is_folder = search.has("folder");
+            if (name.empty() || !(is_folder ? show_folders : show_searches) || !names.insert(name).second)
             {
                 continue;
             }
@@ -1799,6 +1894,19 @@ void LLPanelMainInventory::syncSavedSearchTabs()
             {
                 continue;   // unchanged: its tab keeps filtering as it was
             }
+            if (it != mSavedSearchPanels.end() && it->second.second["folder"].asUUID() != search["folder"].asUUID())
+            {
+                // another root: a new panel
+                LLInventoryPanel* old_panel = it->second.first;
+                mSavedSearchPanels.erase(it);
+                it = mSavedSearchPanels.end();
+                if (mFilterTabs->getCurrentPanel() == old_panel)
+                {
+                    mFilterTabs->selectTabPanel(mAllItemsPanel);
+                }
+                mFilterTabs->removeTabPanel(old_panel);
+                doOnIdleOneTime([old_panel]() { delete old_panel; });
+            }
             LLInventoryPanel* panel = nullptr;
             if (it != mSavedSearchPanels.end())
             {
@@ -1806,7 +1914,8 @@ void LLPanelMainInventory::syncSavedSearchTabs()
             }
             else
             {
-                panel = LLUICtrlFactory::getInstance()->createFromFile<LLInventoryPanel>("panel_kokua_saved_search.xml",
+                panel = is_folder ? kokua_create_folder_tab_panel(search["folder"].asUUID())
+                                  : LLUICtrlFactory::getInstance()->createFromFile<LLInventoryPanel>("panel_kokua_saved_search.xml",
                                                                                          nullptr, LLDefaultChildRegistry::instance());
                 if (!panel)
                 {
@@ -1857,7 +1966,12 @@ void LLPanelMainInventory::syncSavedSearchTabs()
             reload = reload || name == mSavedSearchShown;
             if (LLButton* tab_button = mFilterTabs->getTabButton(panel))
             {
-                tab_button->setToolTip(search["query"].asString());
+                std::string tooltip = search["query"].asString();
+                if (is_folder)
+                {
+                    tooltip = kokua_folder_tab_path(search["folder"].asUUID()) + (tooltip.empty() ? "" : "\n" + tooltip);
+                }
+                tab_button->setToolTip(tooltip);
             }
         }
     }
@@ -1945,6 +2059,109 @@ void LLPanelMainInventory::showSavedSearchMenu(const std::string& name, LLUICtrl
     menu->buildDrawLabels();
     menu->updateParent(LLMenuGL::sMenuContainer);
     LLMenuGL::showPopup(tab_button, menu, x, y);
+}
+
+// The tab bar is as high as its tabs: the point is at that height, past the tabs
+bool LLPanelMainInventory::isOnEmptyTabBar(S32 x, S32 y)
+{
+    if (!mFilterTabs || !mFilterTabs->getVisible() || mFilterTabs->getTabCount() == 0)
+    {
+        return false;
+    }
+    bool in_bar = false;
+    for (S32 index = 0; index < mFilterTabs->getTabCount(); ++index)
+    {
+        LLButton* button = mFilterTabs->getTabButton(mFilterTabs->getPanelByIndex(index));
+        if (!button || !button->getVisible())
+        {
+            continue;
+        }
+        S32 local_x, local_y;
+        localPointToOtherView(x, y, &local_x, &local_y, button);
+        if (button->pointInView(local_x, local_y))
+        {
+            return false;   // on a tab: LL's drop, which opens it
+        }
+        in_bar = in_bar || (local_y >= 0 && local_y < button->getRect().getHeight());
+    }
+    S32 tabs_x, tabs_y;
+    localPointToOtherView(x, y, &tabs_x, &tabs_y, mFilterTabs);
+    return in_bar && mFilterTabs->pointInView(tabs_x, tabs_y);
+}
+
+// Asks for the name of the tab, the folder's to start with
+void LLPanelMainInventory::onFolderTabDrop(const LLUUID& folder_id)
+{
+    LLViewerInventoryCategory* cat = gInventory.getCategory(folder_id);
+    if (!cat)
+    {
+        return;
+    }
+    LLSD args;
+    args["NAME"] = utf8str_truncate(cat->getName(), 16);
+    LLHandle<LLPanel> handle = getHandle();
+    LLNotificationsUtil::add("KokuaFolderTab", args, LLSD(), [handle, folder_id](const LLSD& notification, const LLSD& response)
+        {
+            if (LLPanelMainInventory* self = dynamic_cast<LLPanelMainInventory*>(handle.get()))
+            {
+                self->onFolderTabName(folder_id, notification, response);
+            }
+        });
+}
+
+// The folder's tab under that name; the same name, in any case, replaces a tab
+void LLPanelMainInventory::onFolderTabName(const LLUUID& folder_id, const LLSD& notification, const LLSD& response)
+{
+    if (LLNotificationsUtil::getSelectedOption(notification, response) != 0 || kokua_folder_tab_gone(folder_id))
+    {
+        return;
+    }
+    std::string name = response["message"].asString();
+    LLStringUtil::trim(name);
+    if (name.empty())
+    {
+        return;
+    }
+    LLSD entry;
+    entry["name"] = name;
+    entry["folder"] = folder_id;
+    entry["text"] = std::string();
+    entry["search_type"] = (S32)LLInventoryFilter::SEARCHTYPE_NAME;
+    entry["rows"] = LLSD::emptyArray();
+    entry["query"] = std::string();
+
+    LLSD searches = gSavedPerAccountSettings.getLLSD("KokuaSavedSearches");
+    LLSD updated = LLSD::emptyArray();
+    bool replaced = false;
+    if (searches.isArray())
+    {
+        for (const LLSD& search : llsd::inArray(searches))
+        {
+            if (LLStringUtil::compareInsensitive(search["name"].asString(), name) == 0)
+            {
+                if (!replaced)
+                {
+                    updated.append(entry);
+                }
+                replaced = true;
+            }
+            else
+            {
+                updated.append(search);
+            }
+        }
+    }
+    if (!replaced)
+    {
+        updated.append(entry);
+    }
+    gSavedPerAccountSettings.setLLSD("KokuaSavedSearches", updated);    // every inventory window updates its tabs
+
+    auto it = mSavedSearchPanels.find(name);
+    if (it != mSavedSearchPanels.end())
+    {
+        mFilterTabs->selectTabPanel(it->second.first);
+    }
 }
 
 bool LLPanelMainInventory::isSavedSearchPanel(const LLPanel* panel) const
@@ -2050,6 +2267,28 @@ bool LLPanelMainInventory::handleDragAndDrop(S32 x, S32 y, MASK mask, bool drop,
             }
             return true;
         }
+    }
+    // </Kokua>
+
+    // <Kokua> A folder dropped on the empty part of the tab bar becomes a tab with that folder as its root
+    if (cargo_type == DAD_CATEGORY && cargo_data && gSavedSettings.getBOOL("KokuaInventoryFolderTabs")
+        && !mSingleFolderMode && isOnEmptyTabBar(x, y))
+    {
+        const LLUUID folder_id = static_cast<LLInventoryObject*>(cargo_data)->getUUID();
+        if (gInventory.getCategory(folder_id) && !kokua_folder_tab_gone(folder_id))
+        {
+            *accept = ACCEPT_YES_SINGLE;
+            tooltip_msg = LLTrans::getString("KokuaFolderTabDrop");
+            if (drop)
+            {
+                onFolderTabDrop(folder_id);
+            }
+        }
+        else
+        {
+            *accept = ACCEPT_NO;
+        }
+        return true;
     }
     // </Kokua>
 
