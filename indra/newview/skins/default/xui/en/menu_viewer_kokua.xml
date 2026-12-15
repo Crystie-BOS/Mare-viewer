@@ -40,7 +40,8 @@
       </menu_item_call>
       <menu_item_check
        label="Asset Browser..."
-       name="asset_browser">
+       name="asset_browser"
+       shortcut="control|alt|A">
         <menu_item_check.on_check
          function="Floater.Visible"
          parameter="asset_browser" />
