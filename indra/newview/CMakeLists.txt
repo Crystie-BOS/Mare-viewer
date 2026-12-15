@@ -808,6 +808,7 @@ set(viewer_SOURCE_FILES
 	  kokuafloaterimsound.cpp
 	  kokuaimsounds.cpp
 	  kokuainventoryundo.cpp
+	  kokuascriptcomplete.cpp
 	  kokuatime.cpp
 	  kokuafontpreview.cpp
 	  kokuafloaterstreaminfo.cpp
@@ -1542,6 +1543,7 @@ set(viewer_HEADER_FILES
 	  kokuafloaterimsound.h
 	  kokuaimsounds.h
 	  kokuainventoryundo.h
+	  kokuascriptcomplete.h
 	  kokuatime.h
 	  kokuafontpreview.h
 	  kokuafloaterstreaminfo.h
