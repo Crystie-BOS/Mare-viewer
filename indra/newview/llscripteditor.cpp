@@ -657,6 +657,14 @@ bool LLScriptEditor::handleKeyHere(KEY key, MASK mask)
     {
         mKokuaCalls.clear();
     }
+    // Return after a statement that has no ";" puts it [Experimental]
+    static LLCachedControl<bool> auto_semicolon(gSavedSettings, "KokuaScriptAutoSemicolon", true);
+    if (key == KEY_RETURN && mask == MASK_NONE && auto_semicolon && !mReadOnly && !mLuauLanguage && !hasSelection()
+        && KokuaScriptCompleter::needsSemicolon(getWText(), mCursorPos))
+    {
+        LLWString semicolon = utf8str_to_wstring(";");
+        insertText(semicolon);
+    }
     const bool handled = LLTextEditor::handleKeyHere(key, mask);
     if (handled && KokuaFloaterScriptComplete::isActive(this))
     {

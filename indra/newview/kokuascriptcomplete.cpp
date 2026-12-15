@@ -85,6 +85,7 @@ namespace
             }
             if (c == '"')
             {
+                const S32 start = i;
                 ++i;
                 while (i < (S32)text.size() && text[i] != '"' && text[i] != '\n')
                 {
@@ -93,6 +94,7 @@ namespace
                 }
                 if (i >= end) return false;
                 ++i;
+                tokens.push_back({ "\"\"", start, false });  // a string, as a whole
                 continue;
             }
             if (is_word_char(c))
@@ -217,6 +219,40 @@ namespace
         return params;
     }
 
+    // The blocks open at the end of tokens: a state body, or code (an event, a function, an if...)
+    enum EBlock { BLOCK_STATE, BLOCK_CODE };
+    std::vector<EBlock> open_blocks(const std::vector<Token>& tokens)
+    {
+        std::vector<EBlock> blocks;
+        std::vector<std::string> header;    // the words since the last ; { or }
+        for (const Token& token : tokens)
+        {
+            if (token.mText == "{")
+            {
+                const bool state = blocks.empty() && !header.empty() && (header.front() == "default" || header.front() == "state");
+                blocks.push_back(state ? BLOCK_STATE : BLOCK_CODE);
+                header.clear();
+            }
+            else if (token.mText == "}")
+            {
+                if (!blocks.empty())
+                {
+                    blocks.pop_back();
+                }
+                header.clear();
+            }
+            else if (token.mText == ";")
+            {
+                header.clear();
+            }
+            else
+            {
+                header.push_back(token.mText);
+            }
+        }
+        return blocks;
+    }
+
     // The variables, functions and states the script defines, but the word being typed
     void collect_names(const LLWString& text, S32 word_start,
                        std::map<std::string, KokuaScriptCompleter::Suggestion>& variables,
@@ -311,34 +347,7 @@ bool KokuaScriptCompleter::suggest(const LLWString& text, S32 pos, const LLKeywo
     {
         return false;   // inside a comment or a string
     }
-    enum EBlock { BLOCK_STATE, BLOCK_CODE };
-    std::vector<EBlock> blocks;
-    std::vector<std::string> header;    // the words since the last ; { or }
-    for (const Token& token : tokens)
-    {
-        if (token.mText == "{")
-        {
-            const bool state = blocks.empty() && !header.empty() && (header.front() == "default" || header.front() == "state");
-            blocks.push_back(state ? BLOCK_STATE : BLOCK_CODE);
-            header.clear();
-        }
-        else if (token.mText == "}")
-        {
-            if (!blocks.empty())
-            {
-                blocks.pop_back();
-            }
-            header.clear();
-        }
-        else if (token.mText == ";")
-        {
-            header.clear();
-        }
-        else
-        {
-            header.push_back(token.mText);
-        }
-    }
+    const std::vector<EBlock> blocks = open_blocks(tokens);
     const std::string previous = tokens.empty() ? std::string() : tokens.back().mText;
     if (previous == "." || is_type(previous) || previous == "jump" || previous == "@")
     {
@@ -545,6 +554,120 @@ bool KokuaScriptCompleter::suggest(const LLWString& text, S32 pos, const LLKeywo
         suggestions.resize(MAX_SUGGESTIONS);
     }
     return !suggestions.empty();
+}
+
+//static
+bool KokuaScriptCompleter::needsSemicolon(const LLWString& text, S32 pos)
+{
+    if (pos <= 0 || pos > (S32)text.size())
+    {
+        return false;
+    }
+    // Only at the end of the line
+    for (S32 i = pos; i < (S32)text.size() && text[i] != '\n'; ++i)
+    {
+        if (text[i] != ' ' && text[i] != '\t' && text[i] != '\r')
+        {
+            return false;
+        }
+    }
+    std::vector<Token> tokens;
+    if (!tokenize(text, pos, tokens) || tokens.empty())
+    {
+        return false;   // in a comment or a string
+    }
+    // Something of the statement must be on this line
+    S32 line_start = pos;
+    while (line_start > 0 && text[line_start - 1] != '\n')
+    {
+        --line_start;
+    }
+    if (tokens.back().mStart < line_start)
+    {
+        return false;   // nothing on the line, or only a comment
+    }
+    // The whole statement, maybe on several lines: from the last ; { or } that is not inside parentheses
+    // (the ones of a for), with nothing left open
+    size_t first = tokens.size();
+    S32 depth = 0;
+    while (first > 0)
+    {
+        const std::string& t = tokens[first - 1].mText;
+        if (t == ")" || t == "]")
+        {
+            ++depth;
+        }
+        else if (t == "(" || t == "[")
+        {
+            if (--depth < 0)
+            {
+                return false;   // a call or a list still open
+            }
+        }
+        else if (depth == 0 && (t == ";" || t == "{" || t == "}"))
+        {
+            break;
+        }
+        --first;
+    }
+    if (first == tokens.size() || depth != 0)
+    {
+        return false;
+    }
+
+    const std::string head = tokens[first].mText;   // what the statement starts with
+    const Token last = tokens.back();
+    const bool increment = tokens.size() - first >= 2 && !last.mWord && (last.mText == "+" || last.mText == "-")
+                        && tokens[tokens.size() - 2].mText == last.mText && tokens[tokens.size() - 2].mStart + 1 == last.mStart;
+    const bool ends_value = last.mWord || last.mText == ")" || last.mText == "]" || last.mText == "\"\"" || last.mText == ">" || increment;
+    if (!ends_value)
+    {
+        return false;   // an operator or a comma: the statement goes on
+    }
+
+    const std::vector<Token> statement(tokens.begin() + first, tokens.end());
+    tokens.resize(first);
+    const std::vector<EBlock> blocks = open_blocks(tokens);
+    if (blocks.empty())
+    {
+        // A global variable: a type, a name and maybe a value; not the head of a function
+        return is_type(head) && last.mText != ")";
+    }
+    if (blocks.back() == BLOCK_STATE)
+    {
+        return false;   // between events
+    }
+    // In code: a statement, not only the head of an if, else, for, while or do;
+    // "if (x) llSay(0, s)" and "else llOwnerSay(s)" are statements after their head
+    size_t i = 0;
+    while (i < statement.size())
+    {
+        const std::string& word = statement[i].mText;
+        if (word == "else")
+        {
+            ++i;
+        }
+        else if (word == "if" || word == "while" || word == "for")
+        {
+            // past the parentheses of the condition
+            if (i + 1 >= statement.size() || statement[i + 1].mText != "(")
+            {
+                return false;
+            }
+            S32 parens = 0;
+            for (++i; i < statement.size(); ++i)
+            {
+                if (statement[i].mText == "(") ++parens;
+                else if (statement[i].mText == ")" && --parens == 0) break;
+            }
+            ++i;
+        }
+        else
+        {
+            break;
+        }
+    }
+    return i < statement.size() && statement[i].mText != "do" && statement[i].mText != "@" && statement[i].mText != "default";
 }
 
 KokuaFloaterScriptComplete::KokuaFloaterScriptComplete(const LLSD& key)

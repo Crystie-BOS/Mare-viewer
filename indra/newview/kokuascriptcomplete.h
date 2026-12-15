@@ -64,6 +64,10 @@ public:
     // a word too short, inside a comment or a string, a new name being declared...
     static bool suggest(const LLWString& text, S32 pos, const LLKeywords& keywords,
                         S32& word_start, suggestions_t& suggestions);
+
+    // True when Return at pos ends a statement that has no ";" yet: a line of code that ends a value,
+    // a call, an assignment, a return... and not the head of an if, a for, a function or a state
+    static bool needsSemicolon(const LLWString& text, S32 pos);
 };
 
 // The list of suggestions, under the cursor of the script editor that has the focus

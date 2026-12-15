@@ -79,6 +79,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaScriptAutoSemicolon</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Return at the end of a line of LSL code that ends a statement without ";" puts it: a call, an assignment, a return, a global variable; not the head of an if, a for, a function or a state</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaScriptAutocomplete</key>
     <map>
       <key>Comment</key>
