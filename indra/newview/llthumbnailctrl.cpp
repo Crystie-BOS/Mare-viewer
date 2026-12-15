@@ -103,7 +103,14 @@ void LLThumbnailCtrl::draw()
     const F32 alpha = getTransparencyType() == TT_ACTIVE ? 1.0f : getCurrentTransparency();
     if( mTexturep )
     {
-        if( mTexturep->getComponents() == 4 )
+        // <Kokua> or over a checkerboard, as Imprudence's Asset Browser shows them
+        //if( mTexturep->getComponents() == 4 )
+        if (mTexturep->getComponents() == 4 && mCheckerboard)
+        {
+            gl_rect_2d_checkerboard(draw_rect, alpha);
+        }
+        else if (mTexturep->getComponents() == 4)
+        // </Kokua>
         {
             const LLColor4 color(.098f, .098f, .098f);
             gl_rect_2d( draw_rect, color, true);

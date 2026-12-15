@@ -35,6 +35,8 @@
 #include "llinventorybridge.h"
 #include "llinventoryfunctions.h"
 #include "llinventorymodel.h"
+#include "llinventorypanel.h"
+#include "llfolderview.h"
 #include "lllineeditor.h"
 #include "llmenugl.h"
 #include "llpanel.h"
@@ -113,6 +115,7 @@ KokuaAssetBrowserCell::KokuaAssetBrowserCell(KokuaFloaterAssetBrowser* floater, 
     thumbnail.mouse_opaque(false);
     mThumbnail = LLUICtrlFactory::create<LLThumbnailCtrl>(thumbnail);
     mThumbnail->setInitImmediately(true);
+    mThumbnail->setCheckerboard(true);
     addChild(mThumbnail);
 
     LLTextBox::Params text;
@@ -228,6 +231,8 @@ KokuaFloaterAssetBrowser::KokuaFloaterAssetBrowser(const LLSD& key)
         showPage();
     });
     mCommitCallbackRegistrar.add("AssetBrowser.Filter", boost::bind(&KokuaFloaterAssetBrowser::onFilterChanged, this));
+    mCommitCallbackRegistrar.add("AssetBrowser.Folders", boost::bind(&KokuaFloaterAssetBrowser::showFolders, this));
+    mCommitCallbackRegistrar.add("AssetBrowser.UpFolder", boost::bind(&KokuaFloaterAssetBrowser::onClickUpFolder, this));
 }
 
 KokuaFloaterAssetBrowser::~KokuaFloaterAssetBrowser()
@@ -244,6 +249,11 @@ bool KokuaFloaterAssetBrowser::postBuild()
     mFilterEditor->setCommitCallback(boost::bind(&KokuaFloaterAssetBrowser::onFilterChanged, this));
     mGrid = getChild<LLPanel>("grid");
     mPageText = getChild<LLTextBox>("page_text");
+    mFolders = getChild<LLInventoryPanel>("folders");
+    mFolders->setShowFolderState(LLInventoryFilter::SHOW_NON_EMPTY_FOLDERS);
+    mFolders->getRootFolder()->setAutoSelectOverride(true);
+    mFolders->setSelectCallback(boost::bind(&KokuaFloaterAssetBrowser::onFolderSelected, this, _1, _2));
+    showFolders();
     return true;
 }
 
@@ -253,6 +263,18 @@ void KokuaFloaterAssetBrowser::onOpen(const LLSD& key)
     applyFilter();
     layoutCells();
     showPage();
+}
+
+void KokuaFloaterAssetBrowser::draw()
+{
+    // The bar between the folders and the thumbnails, or the Folders button, changed the grid's size
+    if (mGrid && mGrid->getRect().getWidth() != mGridWidth)
+    {
+        mGridWidth = mGrid->getRect().getWidth();
+        layoutCells();
+        showPage();
+    }
+    LLFloater::draw();
 }
 
 void KokuaFloaterAssetBrowser::reshape(S32 width, S32 height, bool called_from_parent)
@@ -319,6 +341,10 @@ void KokuaFloaterAssetBrowser::applyFilter()
     mShown.clear();
     for (const Asset& asset : mAll)
     {
+        if (mFolder.notNull() && !gInventory.isObjectDescendentOf(asset.mItemID, mFolder))
+        {
+            continue;
+        }
         bool shown = true;
         if (by_regex)
         {
@@ -430,8 +456,14 @@ void KokuaFloaterAssetBrowser::showPage()
     args["[PAGE]"] = llformat("%d", mPage + 1);
     args["[PAGES]"] = llformat("%d", pages);
     args["[COUNT]"] = llformat("%d", (S32)mShown.size());
-    mPageText->setText(getString("page_text", args));
+    const LLViewerInventoryCategory* folder = mFolder.notNull() ? gInventory.getCategory(mFolder) : nullptr;
+    if (folder)
+    {
+        args["[FOLDER]"] = folder->getName();
+    }
+    mPageText->setText(getString(folder ? "page_text_folder" : "page_text", args));
     getChildView("previous")->setEnabled(mPage > 0);
+    getChildView("up_folder")->setEnabled(mFolder.notNull());
     getChildView("next")->setEnabled(mPage < pages - 1);
 }
 
@@ -450,8 +482,92 @@ void KokuaFloaterAssetBrowser::updateRegexState(KokuaRegex::EState state, const 
 
 void KokuaFloaterAssetBrowser::onFilterChanged()
 {
+    // The folders show those with matching textures; a regular expression is for the thumbnails only
+    static LLCachedControl<bool> use_regex(gSavedSettings, "KokuaAssetBrowserRegex", false);
+    mFolders->setFilterSubString(use_regex ? LLStringUtil::null : mFilterEditor->getText());
     mPage = 0;
     applyFilter();
+    showPage();
+}
+
+void KokuaFloaterAssetBrowser::showFolders()
+{
+    static LLCachedControl<bool> show_folders(gSavedSettings, "KokuaAssetBrowserFolders", true);
+    getChildView("folders_panel")->setVisible(show_folders);
+    // The folders need room; without them the window gets as narrow as the top row allows
+    static const S32 MIN_WIDTH_FOLDERS = 700;
+    static const S32 MIN_WIDTH_GRID_ONLY = 590;
+    setResizeLimits(show_folders ? MIN_WIDTH_FOLDERS : MIN_WIDTH_GRID_ONLY, getMinHeight());
+    if (getRect().getWidth() < getMinWidth())
+    {
+        reshape(getMinWidth(), getRect().getHeight());
+    }
+}
+
+// The folder above, or every texture from a top folder; the folders follow, shown or not
+void KokuaFloaterAssetBrowser::onClickUpFolder()
+{
+    const LLViewerInventoryCategory* folder = mFolder.notNull() ? gInventory.getCategory(mFolder) : nullptr;
+    LLUUID parent = folder ? folder->getParentUUID() : LLUUID::null;
+    if (parent == gInventory.getRootFolderID())
+    {
+        parent.setNull();
+    }
+    mFolder = parent;
+    mPage = 0;
+    if (mFolder.notNull())
+    {
+        mFolders->setSelection(mFolder, TAKE_FOCUS_NO);
+    }
+    else
+    {
+        mFolders->getRootFolder()->clearSelection();
+    }
+    applyFilter();
+    showPage();
+}
+
+// A folder shows only its textures; a texture shows its folder, with it selected; nothing shows them all
+void KokuaFloaterAssetBrowser::onFolderSelected(const std::deque<LLFolderViewItem*>& items, bool user_action)
+{
+    LLUUID folder;
+    LLUUID item;
+    if (!items.empty())
+    {
+        const LLUUID id = static_cast<LLFolderViewModelItemInventory*>(items.front()->getViewModelItem())->getUUID();
+        if (id == gInventory.getRootFolderID())
+        {
+            // My Inventory: every texture
+        }
+        else if (gInventory.getCategory(id))
+        {
+            folder = id;
+        }
+        else if (const LLViewerInventoryItem* inv_item = gInventory.getItem(id))
+        {
+            folder = inv_item->getParentUUID();
+            item = id;
+        }
+    }
+    if (folder == mFolder && item.isNull())
+    {
+        return;
+    }
+    mFolder = folder;
+    mPage = 0;
+    applyFilter();
+    if (item.notNull())
+    {
+        mSelectedItem = item;
+        for (size_t i = 0; i < mShown.size(); ++i)
+        {
+            if (mShown[i]->mItemID == item && !mCells.empty())
+            {
+                mPage = (S32)(i / mCells.size());
+                break;
+            }
+        }
+    }
     showPage();
 }
 

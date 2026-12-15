@@ -5,24 +5,53 @@
  height="620"
  layout="topleft"
  min_height="320"
- min_width="460"
+ min_width="590"
  name="asset_browser"
  save_rect="true"
  title="ASSET BROWSER"
  width="720">
     <floater.string name="page_text">Page [PAGE] of [PAGES] - [COUNT] textures</floater.string>
+    <floater.string name="page_text_folder">Page [PAGE] of [PAGES] - [COUNT] textures in [FOLDER]</floater.string>
     <floater.string name="regex_too_complex">This filter is too complex, some textures were skipped; try a simpler pattern</floater.string>
+    <button
+     control_name="KokuaAssetBrowserFolders"
+     follows="left|top"
+     height="23"
+     is_toggle="true"
+     label="Folders"
+     layout="topleft"
+     left="10"
+     name="folders_button"
+     tool_tip="Show the folders with textures; a folder shows only its textures"
+     top="8"
+     width="70">
+        <button.commit_callback
+         function="AssetBrowser.Folders" />
+    </button>
+    <button
+     follows="left|top"
+     height="23"
+     image_overlay="Arrow_Up"
+     layout="topleft"
+     left_pad="3"
+     name="up_folder"
+     tool_tip="Go to the folder above; from a top folder, back to every texture"
+     top_delta="0"
+     width="23">
+        <button.commit_callback
+         function="AssetBrowser.UpFolder" />
+    </button>
     <filter_editor
      follows="left|top|right"
      height="23"
      label="Filter by name"
      layout="topleft"
-     left="10"
+     left_pad="10"
      max_length_chars="300"
      name="filter"
      tool_tip="Show the textures whose name contains this text, or matches it as a regular expression when Regex is on"
      top="8"
-     width="300" />
+     width="220" />
     <check_box
      control_name="KokuaAssetBrowserRegex"
      follows="right|top"
@@ -85,15 +114,53 @@
         <button.commit_callback
          function="AssetBrowser.Refresh" />
     </button>
-    <panel
-     background_visible="false"
+    <!-- The folders with textures, as in Imprudence, next to the thumbnails; the bar between them resizes them -->
+    <layout_stack
      follows="all"
      layout="topleft"
      left="10"
-     name="grid"
+     name="stack"
+     orientation="horizontal"
      right="-10"
+     save_sizes="true"
      top="40"
-     bottom="-40" />
+     bottom="-40">
+        <layout_panel
+         auto_resize="false"
+         expanded_min_dim="120"
+         name="folders_panel"
+         user_resize="true"
+         width="231">
+            <asset_filtered_inv_panel
+             allow_multi_select="false"
+             bg_visible="true"
+             bg_alpha_color="DkGray2"
+             border="true"
+             follows="all"
+             layout="topleft"
+             left="0"
+             name="folders"
+             right="-1"
+             top="0"
+             bottom="-1"
+             tool_tip="Click a folder to see only its textures, or My Inventory to see them all"
+             filter_asset_types="texture" />
+        </layout_panel>
+        <layout_panel
+         auto_resize="true"
+         name="grid_panel"
+         user_resize="false">
+            <panel
+             background_visible="false"
+             follows="all"
+             layout="topleft"
+             left="5"
+             name="grid"
+             right="-1"
+             top="0"
+             bottom="-1" />
+        </layout_panel>
+    </layout_stack>
     <button
      follows="left|bottom"
      height="23"

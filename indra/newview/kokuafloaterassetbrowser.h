@@ -35,6 +35,8 @@
 class KokuaAssetBrowserCell;
 class LLContextMenu;
 class LLFilterEditor;
+class LLFolderViewItem;
+class LLInventoryPanel;
 class LLPanel;
 class LLTextBox;
 
@@ -44,6 +46,7 @@ class KokuaFloaterAssetBrowser : public LLFloater
 public:
     bool postBuild() override;
     void onOpen(const LLSD& key) override;
+    void draw() override;   // the thumbnails follow the size of the grid
     void reshape(S32 width, S32 height, bool called_from_parent = true) override;
 
     // Called by the cells
@@ -71,6 +74,9 @@ private:
     void updateRegexState(KokuaRegex::EState state, const std::string& error);
 
     void onFilterChanged();
+    void showFolders();     // the folders on the left, or the grid alone over the whole width
+    void onClickUpFolder(); // the folder above, or every texture
+    void onFolderSelected(const std::deque<LLFolderViewItem*>& items, bool user_action);
     void onClickPrevious();
     void onClickNext();
     void onMenuAction(const LLSD& param);
@@ -83,9 +89,12 @@ private:
     S32                                 mColumns = 0;
     S32                                 mRows = 0;
     LLUUID                              mSelectedItem;
+    LLUUID                              mFolder;    // only the textures in this folder, or all when null
 
     LLFilterEditor*                     mFilterEditor = nullptr;
     LLPanel*                            mGrid = nullptr;
+    LLInventoryPanel*                   mFolders = nullptr;
+    S32                                 mGridWidth = 0;   // to lay out the thumbnails again when it changes
     LLTextBox*                          mPageText = nullptr;
     LLHandle<LLContextMenu>             mContextMenu;
 };
