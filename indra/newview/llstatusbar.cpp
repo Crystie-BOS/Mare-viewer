@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llstatusbar.h"
+#include "kokuatime.h"   // <Kokua/> the zone of the clock
 
 // viewer includes
 #include "llagent.h"
@@ -189,6 +190,7 @@ bool LLStatusBar::postBuild()
     gMenuBarView->setRightMouseDownCallback(boost::bind(&show_navbar_context_menu, _1, _2, _3));
 
     mTextTime = getChild<LLTextBox>("TimeText" );
+    mTextTime->setClickedCallback(boost::bind(&KokuaTime::nextZone));   // <Kokua/> SLT, UTC, the computer's time
     mPurchasePanel = getChild<LLLayoutPanel>("balance_bg");
 
     getChild<LLUICtrl>("buyL")->setCommitCallback(
@@ -385,9 +387,17 @@ void LLStatusBar::refresh()
     mFPSPanel->setVisible(fps_stats_visible);
 
     // update clock every 10 seconds
-    if(mClockUpdateTimer.getElapsedTimeF32() > 10.f)
+    // <Kokua> and at once when its zone or formats change [Experimental]
+    static LLCachedControl<U32> clock_zone(gSavedSettings, "KokuaClockTimeZone", 0);
+    static LLCachedControl<std::string> clock_format(gSavedSettings, "KokuaClockFormat", "");
+    static LLCachedControl<std::string> clock_tooltip_format(gSavedSettings, "KokuaClockTooltipFormat", "");
+    const std::string clock_key = llformat("%u|", (U32)clock_zone) + clock_format() + "|" + clock_tooltip_format();
+    //if(mClockUpdateTimer.getElapsedTimeF32() > 10.f)
+    if (mClockUpdateTimer.getElapsedTimeF32() > 10.f || clock_key != mKokuaClockKey)
+    // </Kokua>
     {
         mClockUpdateTimer.reset();
+        mKokuaClockKey = clock_key;   // <Kokua/>
 
         // Get current UTC time, adjusted for the user's clock
         // being off.
@@ -397,14 +407,28 @@ void LLStatusBar::refresh()
         static bool use_24h = gSavedSettings.getBOOL("Use24HourClock");
         std::string timeStr = use_24h ? getString("time") : getString("time_ampm");
 
-        LLSD substitution;
-        substitution["datetime"] = (S32) utc_time;
-        LLStringUtil::format (timeStr, substitution);
+        // <Kokua> in the chosen zone, or in the user's own formats
+        //LLSD substitution;
+        //substitution["datetime"] = (S32) utc_time;
+        //LLStringUtil::format (timeStr, substitution);
+        timeStr = clock_format().empty() ? KokuaTime::format(timeStr, (S32)utc_time)
+                                         : KokuaTime::formatCustom(clock_format, (S32)utc_time);
+        const std::string zone_label = KokuaTime::zoneLabel((S32)utc_time);
+        if (!zone_label.empty())
+        {
+            timeStr += " " + zone_label;
+        }
+        // </Kokua>
         mTextTime->setText(timeStr);
 
         // set the tooltip to have the date
         std::string dtStr = getString("timeTooltip");
-        LLStringUtil::format (dtStr, substitution);
+        // <Kokua>
+        //LLStringUtil::format (dtStr, substitution);
+        dtStr = clock_tooltip_format().empty() ? KokuaTime::format(dtStr, (S32)utc_time)
+                                               : KokuaTime::formatCustom(clock_tooltip_format, (S32)utc_time);
+        dtStr += "\n" + getString("zone_click_hint");
+        // </Kokua>
         mTextTime->setToolTip (dtStr);
     }
 

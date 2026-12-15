@@ -21818,6 +21818,39 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaClockFormat</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The status bar clock in your own strftime() format, e.g. %H:%M:%S; empty for the Time Format of Preferences &gt; General</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string />
+    </map>
+    <key>KokuaClockTimeZone</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The zone of the status bar clock and of the dates in Places &gt; Visited: 0 Second Life time (SLT), 1 UTC, 2 the computer's time. A click on the clock changes it; chat logs keep Second Life time</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaClockTooltipFormat</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The date in the tooltip of the status bar clock in your own strftime() format, e.g. %A %d %B %Y; empty for the usual one</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string />
+    </map>
     <key>KokuaCloseChatBarOnReturn</key>
     <map>
       <key>Comment</key>
