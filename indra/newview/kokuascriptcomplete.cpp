@@ -393,6 +393,16 @@ bool KokuaScriptCompleter::suggest(const LLWString& text, S32 pos, const LLKeywo
         suggestion.mCursor = (S32)utf8str_to_wstring(before).size();
     };
     const std::string indent = line_indent(text, word_start);
+    // After the "=" of a global variable: its value
+    bool global_value = false;
+    for (auto it = tokens.rbegin(); it != tokens.rend() && it->mText != ";" && it->mText != "{" && it->mText != "}"; ++it)
+    {
+        if (it->mText == "=")
+        {
+            global_value = true;
+            break;
+        }
+    }
 
     if (previous == "state")
     {
@@ -406,6 +416,29 @@ bool KokuaScriptCompleter::suggest(const LLWString& text, S32 pos, const LLKeywo
         {
             entry.second.mKind = KIND_USER;
             entry.second.mKindText = "state";
+            add(entry.second);
+        }
+    }
+    else if (blocks.empty() && global_value)
+    {
+        // The value of a global variable: the LSL constants and the other global variables
+        for (LLKeywords::keyword_iterator_t it = keywords.begin(); it != keywords.end(); ++it)
+        {
+            const LLKeywordToken* token = it->second;
+            if (token->getType() != LLKeywordToken::TT_CONSTANT)
+            {
+                continue;
+            }
+            Suggestion suggestion;
+            suggestion.mLabel = wstring_to_utf8str(token->getToken());
+            suggestion.mDetail = wstring_to_utf8str(token->getToolTip());
+            suggestion.mKind = KIND_CONSTANT;
+            suggestion.mKindText = "constant";
+            add(suggestion);
+        }
+        for (auto& entry : variables)
+        {
+            entry.second.mKind = KIND_USER;
             add(entry.second);
         }
     }
