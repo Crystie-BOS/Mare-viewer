@@ -919,6 +919,13 @@ static void kokua_radar_chat_key(const LLUUID& agent_id)
     {
         return;
     }
+//MK
+    // RLV: the keys would let a script name the avatars, as the radar messages would
+    if (gRRenabled && (gAgent.mRRInterface.mContainsShownames || gAgent.mRRInterface.mContainsShownametags || gAgent.mRRInterface.mContainsShowNearby))
+    {
+        return;
+    }
+//mk
     LLMessageSystem* msg = gMessageSystem;
     msg->newMessageFast(_PREHASH_ScriptDialogReply);
     msg->nextBlockFast(_PREHASH_AgentData);
