@@ -39,6 +39,7 @@ class LLTextBox;
 class LLToggleableMenu;
 class LLComboBox;
 class LLViewerMediaImpl;
+class LLVOVolume; // <Kokua/>
 
 class LLPanelNearByMedia : public LLPanelPulldown
 {
@@ -71,7 +72,8 @@ private:
         VISIBILITY_COLUMN = 2,
         CLASS_COLUMN = 3,
         NAME_COLUMN = 4,
-        DEBUG_COLUMN = 5
+        DEBUG_COLUMN = 5,
+        DISTANCE_COLUMN = 6 // <Kokua/>
     };
 
     // Media "class" enumeration
@@ -179,6 +181,14 @@ private:
     LLScrollListItem*   mParcelMediaItem;
 //  LLScrollListItem*   mParcelAudioItem;   // ## Zi: Media/Stream separation
     LLToggleableMenu*   mContextMenu;
+
+    // <Kokua> MOAP radar
+    LLVOVolume* getSelectedObject();
+    std::string getRadarTooltip(LLViewerMediaImpl* impl);
+
+    static LLUUID       sTrackedMediaID;
+    static LLVector3d   sTrackedPosition;
+    // </Kokua>
 };
 
 

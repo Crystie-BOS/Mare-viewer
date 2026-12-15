@@ -4663,4 +4663,7 @@ and report the problem.
   <string name="KokuaCompactChatPersonalPronoun">(Me)</string>
   <string name="KokuaCloseTab">Close tab</string>
   <string name="KokuaFolderTabDrop">Make a tab of this folder</string>
+  <string name="KokuaVisitedDate">[mth,datetime,slt] [day,datetime,slt]</string>
+  <string name="KokuaVisitedDateYear">[mth,datetime,slt] [day,datetime,slt] [year,datetime,slt]</string>
+  <string name="KokuaVisitedDateFull">[weekday,datetime,slt] [mth,datetime,slt] [day,datetime,slt] [year,datetime,slt]</string>
 </strings>
