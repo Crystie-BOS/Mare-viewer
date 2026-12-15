@@ -64,6 +64,16 @@
             <pie_slice.on_click
                 function="Avatar.AddToContactSet" />
         </pie_slice>
+        <!-- <Kokua> -->
+        <pie_slice
+            label="Alert Nearby"
+            name="Radar Watch">
+            <pie_slice.on_click
+                function="Avatar.ToggleRadarWatch" />
+            <pie_slice.on_check
+                function="Avatar.CheckRadarWatch" />
+        </pie_slice>
+        <!-- </Kokua> -->
     </pie_menu>
     <pie_slice
         enabled="false"
