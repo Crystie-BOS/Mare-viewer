@@ -32,6 +32,9 @@
 #include "llfloaterworldmap.h"
 #include "llpanelteleporthistory.h"
 
+//MK
+#include "llagent.h" // RLV @showloc
+//mk
 // <Kokua>
 #include "kokuatime.h"
 #include "llviewerregion.h"
@@ -88,6 +91,7 @@ public:
     void updateTitle();
     void updateTimestamp();
     void kokuaLayout(); // <Kokua/> the columns, as wide as the widest of all the places
+    /*virtual*/ void draw(); //MK the names follow RLV @showloc //mk
     std::string getTimestamp();
 
     /*virtual*/ void setValue(const LLSD& value);
@@ -118,6 +122,7 @@ private:
     std::string mHighlight;
     LLDate      mDate;
     LLVector3d  mGlobalPos; // <Kokua/> where the visit arrived, for its position
+    bool        mKokuaLocationHidden = false; //MK RLV @showloc when the title was made //mk
     LLRootHandle<LLTeleportHistoryFlatItem> mItemHandle;
 };
 
@@ -359,12 +364,21 @@ void LLTeleportHistoryFlatItem::updateTitle()
         parcel = mRegionName.substr(0, comma);
         region = mRegionName.substr(comma + 2);
     }
+//MK
+    // RLV @showloc: the places, the current one first, would tell where the avatar is
+    mKokuaLocationHidden = gRRenabled && gAgent.mRRInterface.mContainsShowloc;
+    if (mKokuaLocationHidden)
+    {
+        parcel = "(Parcel hidden)";
+        region = "(Region hidden)";
+    }
+//mk
     const bool show_parcel = gSavedSettings.getBOOL("KokuaVisitedShowParcel");
     const bool show_region = gSavedSettings.getBOOL("KokuaVisitedShowRegion");
     const bool show_position = gSavedSettings.getBOOL("KokuaVisitedShowPosition");
     // As LL shows it while the parcel and region are both on and there are no columns after them
     const bool together = show_parcel && show_region && !show_position;
-    std::string name = together ? mRegionName : (show_parcel ? parcel : region);
+    std::string name = together ? (mKokuaLocationHidden ? region : mRegionName) : (show_parcel ? parcel : region); //MK/mk
     LLTextUtil::textboxSetHighlightedVal(
         mTitle,
         LLStyle::Params().color(sFgColor),
@@ -377,8 +391,15 @@ void LLTeleportHistoryFlatItem::updateTitle()
         mHighlight);
     mRegionTextBox->setVisible(show_parcel && show_region && !together);
     const std::string position = kokua_region_position(mGlobalPos);
-    mPositionTextBox->setText(mGlobalPos.isExactlyZero() ? LLStringUtil::null : position);
+    mPositionTextBox->setText(mGlobalPos.isExactlyZero() || mKokuaLocationHidden ? LLStringUtil::null : position); //MK/mk
     mPositionTextBox->setVisible(show_position);
+//MK
+    if (mKokuaLocationHidden)
+    {
+        mTitle->setToolTip(region);
+        return;
+    }
+//mk
     mTitle->setToolTip(mGlobalPos.isExactlyZero() ? mRegionName : mRegionName + " (" + position + ")");
     // </Kokua>
 }
@@ -434,6 +455,19 @@ void LLTeleportHistoryFlatItem::updateTimestamp()
     mTimeTextBox->setToolTip(tooltip);
     // </Kokua>
 }
+
+//MK
+void LLTeleportHistoryFlatItem::draw()
+{
+    // RLV @showloc came or went since the names were shown
+    if (mKokuaLocationHidden != (gRRenabled && gAgent.mRRInterface.mContainsShowloc))
+    {
+        updateTitle();
+        kokuaLayout();
+    }
+    LLPanel::draw();
+}
+//mk
 
 // <Kokua> from the right: time, position, region, then the name takes the rest
 void LLTeleportHistoryFlatItem::kokuaLayout()
