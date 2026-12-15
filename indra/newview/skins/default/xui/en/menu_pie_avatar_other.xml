@@ -75,6 +75,8 @@
                 function="Avatar.ToggleRadarWatch" />
             <pie_slice.on_check
                 function="Avatar.CheckRadarWatch" />
+            <pie_slice.on_enable
+                function="RLV.CanShowName" />
         </pie_slice>
         <!-- </Kokua> -->
     </pie_menu>
