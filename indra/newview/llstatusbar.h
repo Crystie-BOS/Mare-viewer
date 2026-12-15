@@ -162,6 +162,7 @@ private:
     LLView      *mScriptOut;
     LLFrameTimer    mStatusBarUpdateTimer;
     LLFrameTimer    mClockUpdateTimer;
+    std::string     mKokuaClockKey;     // <Kokua/> the zone and formats the clock shows
 
     bool                mInMouselookMode;
     S32             mBalance;

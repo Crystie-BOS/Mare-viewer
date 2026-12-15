@@ -22,4 +22,36 @@
          function="SelectedMediaCtrl.Visible"
          parameter="copy_data" />
     </menu_item_call>
+    <!-- <Kokua> MOAP radar -->
+    <menu_item_call
+     label="Open in Browser"
+     name="open_url">
+        <menu_item_call.on_click
+         function="SelectedMediaCtrl.Action"
+         parameter="open_url" />
+        <menu_item_call.on_visible
+         function="SelectedMediaCtrl.Visible"
+         parameter="open_url" />
+    </menu_item_call>
+    <menu_item_call
+     label="Track"
+     name="track">
+        <menu_item_call.on_click
+         function="SelectedMediaCtrl.Action"
+         parameter="track" />
+        <menu_item_call.on_visible
+         function="SelectedMediaCtrl.Visible"
+         parameter="track" />
+    </menu_item_call>
+    <menu_item_call
+     label="Stop Tracking"
+     name="stop_tracking">
+        <menu_item_call.on_click
+         function="SelectedMediaCtrl.Action"
+         parameter="stop_tracking" />
+        <menu_item_call.on_visible
+         function="SelectedMediaCtrl.Visible"
+         parameter="stop_tracking" />
+    </menu_item_call>
+    <!-- </Kokua> -->
 </toggleable_menu>

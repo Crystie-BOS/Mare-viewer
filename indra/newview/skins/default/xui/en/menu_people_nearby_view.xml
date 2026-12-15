@@ -183,6 +183,18 @@
             function="ToggleControl"
             parameter="RadarReportChatRange" />
           </menu_item_check>
+          <!-- <Kokua> -->
+          <menu_item_check
+            label="Report avatar entering shout range"
+            name="KokuaRadarReportShoutRange">
+           <menu_item_check.on_check
+            function="CheckControl"
+            parameter="KokuaRadarReportShoutRange" />
+           <menu_item_check.on_click
+            function="ToggleControl"
+            parameter="KokuaRadarReportShoutRange" />
+          </menu_item_check>
+          <!-- </Kokua> -->
           <menu_item_check
             label="Report avatar entering draw range"
             name="RadarReportDrawRange">
@@ -203,6 +215,19 @@
             function="ToggleControl"
             parameter="RadarReportSimRange" />
           </menu_item_check>
+          <!-- <Kokua> -->
+          <menu_item_separator/>
+          <menu_item_check
+            label="Send keys of arriving avatars to my scripts"
+            name="KokuaRadarChatKeys">
+           <menu_item_check.on_check
+            function="CheckControl"
+            parameter="KokuaRadarChatKeys" />
+           <menu_item_check.on_click
+            function="ToggleControl"
+            parameter="KokuaRadarChatKeys" />
+          </menu_item_check>
+          <!-- </Kokua> -->
     </menu>
   <menu_item_separator/>
   <menu_item_check name="show_blocked_list" label="Blocked Residents &amp; Objects...">
