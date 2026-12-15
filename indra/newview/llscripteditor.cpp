@@ -235,7 +235,8 @@ LLScriptEditor::LLScriptEditor(const Params& p)
     mPendingApplyTextGeneration(-1),
     mPendingApplyKeywordsGeneration(0),
     mPendingApplyDisableHighlight(false),
-    mPendingApplyKeywords(nullptr)
+    mPendingApplyKeywords(nullptr),
+    mKokuaBracketsGeneration(-1)    // <Kokua/>
 {
     if (mShowLineNumbers)
     {
@@ -612,6 +613,7 @@ void LLScriptEditor::drawSelectionBackground()
             gl_rect_2d(selection_rect, selection_color);
         }
     }
+    kokuaDrawMatchingBrackets();    // <Kokua/>
 }
 
 std::string LLScriptEditor::getScriptFontSize()
@@ -817,5 +819,153 @@ bool LLScriptEditor::kokuaSelectParameter(bool forward)
         return true;
     }
     return false;
+}
+// </Kokua>
+
+// <Kokua> the bracket next to the cursor and the one that matches it, like emacs [Experimental]
+void LLScriptEditor::kokuaDrawMatchingBrackets()
+{
+    static LLCachedControl<bool> match_brackets(gSavedSettings, "KokuaScriptMatchBrackets", true);
+    if (!match_brackets || !hasFocus() || mLuauLanguage || mLineInfoList.empty())
+    {
+        return;
+    }
+    const LLWString& text = getWText();
+    const S32 length = (S32)text.size();
+    auto is_bracket = [](llwchar c) { return c == '(' || c == ')' || c == '[' || c == ']' || c == '{' || c == '}' || c == '<' || c == '>'; };
+
+    // The bracket just before the cursor, or else the one just after it
+    S32 pos = -1;
+    if (mCursorPos > 0 && mCursorPos <= length && is_bracket(text[mCursorPos - 1]))
+    {
+        pos = mCursorPos - 1;
+    }
+    else if (mCursorPos < length && is_bracket(text[mCursorPos]))
+    {
+        pos = mCursorPos;
+    }
+    if (pos < 0)
+    {
+        return;
+    }
+
+    // Every bracket of the script with its match, again only when the text changed; comments and strings do not count
+    if (mKokuaBracketsGeneration != getTextGeneration())
+    {
+        mKokuaBracketsGeneration = getTextGeneration();
+        mKokuaBrackets.clear();
+        std::vector<S32> open;
+        for (S32 i = 0; i < length; ++i)
+        {
+            const llwchar c = text[i];
+            if (c == '/' && i + 1 < length && text[i + 1] == '/')
+            {
+                while (i < length && text[i] != '\n') ++i;
+            }
+            else if (c == '/' && i + 1 < length && text[i + 1] == '*')
+            {
+                for (i += 2; i < length && !(text[i] == '*' && i + 1 < length && text[i + 1] == '/'); ++i);
+                ++i;
+            }
+            else if (c == '"')
+            {
+                for (++i; i < length && text[i] != '"' && text[i] != '\n'; ++i)
+                {
+                    if (text[i] == '\\') ++i;
+                }
+            }
+            else if (c == '<')
+            {
+                // A vector or a rotation, <x, y, z> or <x, y, z, s>, and not a comparison or a shift:
+                // the "<" comes where a value starts, and its ">" follows on the same level with 2 or 3 commas between
+                S32 before = i - 1;
+                while (before >= 0 && (text[before] == ' ' || text[before] == '\t' || text[before] == '\n' || text[before] == '\r'))
+                {
+                    --before;
+                }
+                bool starts_value = before < 0 || wcschr(L"=(,[{;!+-*/%&|^~?:<>", (wchar_t)text[before]) != nullptr;
+                if (!starts_value && before >= 5 && text.compare(before - 5, 6, utf8str_to_wstring("return")) == 0
+                    && (before < 6 || !LLStringOps::isAlnum((char)text[before - 6])))
+                {
+                    starts_value = true;
+                }
+                if (starts_value && i + 1 < length && text[i + 1] != '<' && text[i + 1] != '=')
+                {
+                    S32 depth = 0;
+                    S32 commas = 0;
+                    for (S32 j = i + 1; j < length; ++j)
+                    {
+                        const llwchar d = text[j];
+                        if (d == '"')
+                        {
+                            for (++j; j < length && text[j] != '"' && text[j] != '\n'; ++j)
+                            {
+                                if (text[j] == '\\') ++j;
+                            }
+                        }
+                        else if (d == '(' || d == '[') ++depth;
+                        else if (d == ')' || d == ']')
+                        {
+                            if (--depth < 0) break;
+                        }
+                        else if (d == ';' || d == '{' || d == '}') break;
+                        else if (depth == 0 && d == ',') ++commas;
+                        else if (depth == 0 && d == '>' && (commas == 2 || commas == 3))
+                        {
+                            mKokuaBrackets[i] = j;
+                            mKokuaBrackets[j] = i;
+                            break;
+                        }
+                    }
+                }
+            }
+            else if (c == '(' || c == '[' || c == '{')
+            {
+                open.push_back(i);
+                mKokuaBrackets[i] = -1;
+            }
+            else if (c == ')' || c == ']' || c == '}')
+            {
+                const llwchar opener = c == ')' ? '(' : (c == ']' ? '[' : '{');
+                if (!open.empty() && text[open.back()] == opener)
+                {
+                    mKokuaBrackets[open.back()] = i;
+                    mKokuaBrackets[i] = open.back();
+                    open.pop_back();
+                }
+                else
+                {
+                    mKokuaBrackets[i] = -1;     // closes nothing, or not what is open
+                }
+            }
+        }
+    }
+    auto found = mKokuaBrackets.find(pos);
+    if (found == mKokuaBrackets.end())
+    {
+        return;     // in a comment or a string
+    }
+
+    // A box behind each bracket: the pair, or only this one in red when it has no match
+    static LLUIColor match_color = LLUIColorTable::instance().getColor("KokuaScriptBracketMatch", LLColor4(0.55f, 0.8f, 1.f, 0.6f));
+    static LLUIColor mismatch_color = LLUIColorTable::instance().getColor("KokuaScriptBracketMismatch", LLColor4(1.f, 0.45f, 0.45f, 0.6f));
+    const LLColor4 color = (found->second >= 0 ? match_color.get() : mismatch_color.get()) % getDrawContext().mAlpha;
+    gGL.getTexUnit(0)->unbind(LLTexUnit::TT_TEXTURE);
+    for (S32 bracket : { pos, found->second })
+    {
+        if (bracket < 0)
+        {
+            continue;
+        }
+        LLRect rect = getLocalRectFromDocIndex(bracket);
+        const LLRect next = getLocalRectFromDocIndex(bracket + 1);
+        rect.mRight = next.mBottom == rect.mBottom && next.mLeft > rect.mLeft
+                    ? next.mLeft
+                    : rect.mLeft + getScriptFont()->getWidth(text.c_str(), bracket, 1);
+        if (rect.overlaps(mVisibleTextRect))
+        {
+            gl_rect_2d(rect, color);
+        }
+    }
 }
 // </Kokua>

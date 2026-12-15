@@ -30,6 +30,7 @@
 
 #include "lltexteditor.h"
 #include <cstddef>
+#include <unordered_map>    // <Kokua/>
 
 class LLScriptEditor : public LLTextEditor
 {
@@ -89,6 +90,10 @@ private:
     // <Kokua> script autocomplete: selects the next or previous parameter of the call being written, false when there is none
     bool    kokuaSelectParameter(bool forward);
     std::vector<S32> mKokuaCalls;   // the "(" of the calls whose parameters Tab goes through, the innermost last
+    // <Kokua> the bracket next to the cursor and the one that matches it, like emacs [Experimental]
+    void    kokuaDrawMatchingBrackets();
+    S32     mKokuaBracketsGeneration;
+    std::unordered_map<S32, S32> mKokuaBrackets;    // each bracket of the script and its match, -1 for none
     // </Kokua>
     void  updateSegments() override;
     void  drawSelectionBackground() override;
