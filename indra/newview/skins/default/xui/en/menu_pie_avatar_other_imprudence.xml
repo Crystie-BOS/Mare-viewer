@@ -34,6 +34,10 @@
             <pie_slice.on_click function="Avatar.AddToContactSet" />
             <pie_slice.on_enable function="RLV.CanShowName" />
         </pie_slice>
+        <pie_slice label="Alert Nearby" name="Radar Watch">
+            <pie_slice.on_click function="Avatar.ToggleRadarWatch" />
+            <pie_slice.on_check function="Avatar.CheckRadarWatch" />
+        </pie_slice>
     </pie_menu>
     <pie_slice enabled="false" label="Pay..." name="Pay...">
         <pie_slice.on_click function="PayObject" />

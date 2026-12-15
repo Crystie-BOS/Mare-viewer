@@ -26,6 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llpanelprofile.h"
+#include "llpanelpeople.h" // <Kokua/> Alert When Nearby
 
 // Common
 #include "llavatarnamecache.h"
@@ -1537,6 +1538,12 @@ void LLPanelProfileSecondLife::onCommitMenu(const LLSD& userdata)
     {
         LLAvatarActions::toggleBlock(agent_id);
     }
+    // <Kokua>
+    else if (item_name == "toggle_radar_watch")
+    {
+        LLPanelPeople::toggleRadarWatch(agent_id);
+    }
+    // </Kokua>
     else if (item_name == "copy_user_id")
     {
         LLWString wstr = utf8str_to_wstring(getAvatarId().asString());
@@ -1686,6 +1693,12 @@ bool LLPanelProfileSecondLife::onCheckMenu(const LLSD& userdata)
     {
         return LLAvatarActions::isBlocked(agent_id);
     }
+    // <Kokua>
+    if (item_name == "toggle_radar_watch")
+    {
+        return LLPanelPeople::isRadarWatched(agent_id);
+    }
+    // </Kokua>
     return false;
 }
 

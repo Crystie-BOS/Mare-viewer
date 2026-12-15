@@ -1159,6 +1159,14 @@
     value="0.208 0.208 0.208 1"/>
 
   <!-- syntax highlighting (LSL Scripts) -->
+  <!-- <Kokua> the matching brackets in the script editor -->
+  <color
+    name="KokuaScriptBracketMatch"
+    value="0.55 0.8 1 0.6" />
+  <color
+    name="KokuaScriptBracketMismatch"
+    value="1 0.45 0.45 0.6" />
+  <!-- </Kokua> -->
   <color
     name="ScriptText"
     reference="Black" />

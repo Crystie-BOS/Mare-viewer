@@ -74,6 +74,17 @@
         <key>Value</key>
             <map />
         </map>
+    <key>KokuaRadarWatchList</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Avatars to report when they come into the radar and leave it, avatar id to true. Set from the avatar's right-click menu in People > Nearby, Alert When Nearby</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>LLSD</string>
+        <key>Value</key>
+            <map />
+        </map>
     <key>KokuaSavedSearches</key>
         <map>
         <key>Comment</key>

@@ -79,10 +79,98 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaScriptAutoSemicolon</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Return at the end of a line of LSL code that ends a statement without ";" puts it: a call, an assignment, a return, a global variable; not the head of an if, a for, a function or a state</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaScriptAutocomplete</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] While a word is typed in an LSL script, a list under the cursor offers what completes it: the script structure, the types, the script's own names, the LSL functions and constants</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaScriptMatchBrackets</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The script editor marks the bracket next to the cursor and the one that matches it, or shows it in red when nothing matches it</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaSelfAttachmentList</key>
     <map>
       <key>Comment</key>
       <string>The menus of your own avatar and attachments offer Attachment List, the list of your attachments with Touch and Show in Inventory. Off hides it, Now Wearing is still there</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedDates</key>
+    <map>
+      <key>Comment</key>
+      <string>The times in Places &gt; Visited: 0 only the time of today's and yesterday's visits, 1 also the date and time (or year) of older visits with the full date in the tooltip, 2 every visit with its full date, seconds and time zone</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedShowParcel</key>
+    <map>
+      <key>Comment</key>
+      <string>Places &gt; Visited shows the parcel of each place</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedShowPosition</key>
+    <map>
+      <key>Comment</key>
+      <string>Places &gt; Visited shows the position in the region after each place</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaVisitedShowRegion</key>
+    <map>
+      <key>Comment</key>
+      <string>Places &gt; Visited shows the region of each place, in its own column when the parcel and the position are shown too</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedShowTime</key>
+    <map>
+      <key>Comment</key>
+      <string>Places &gt; Visited shows the time of each visit</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -408,6 +496,17 @@
       <string>U32</string>
       <key>Value</key>
       <integer>0</integer>
+    </map>
+    <key>KokuaNearbyMediaRadar</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Nearby Media as a MOAP radar: distance column, position and faces in the tooltip, Open in Browser and Track in the context menu</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
     </map>
     <key>KokuaNearbyPeopleDoubleClickAction</key>
     <map>
@@ -1612,6 +1711,61 @@
       <integer>1</integer>
     </map>
     <!-- Put all future KokuaPlay* controls alphabetically above here and below above comment -->
+    <key>KokuaRadarWatchSound</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Play UISndKokuaRadarWatch when an avatar marked "Alert When Nearby" arrives</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>Boolean</string>
+        <key>Value</key>
+        <integer>1</integer>
+    </map>
+    <key>UISndKokuaRadarWatch</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Sound played when an avatar marked "Alert When Nearby" arrives (uuid for sound asset)</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>String</string>
+        <key>Value</key>
+        <string>ed124764-705d-d497-167a-182cd9fa2e6c</string>
+    </map>
+    <key>KokuaRadarChatKeys</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Say the key of each avatar that enters the region on the private channel KokuaRadarChatKeysChannel, for the agent's own scripts, as Imprudence's RadarChatKeys</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>Boolean</string>
+        <key>Value</key>
+        <integer>0</integer>
+    </map>
+    <key>KokuaRadarChatKeysChannel</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Private channel of KokuaRadarChatKeys (Imprudence's default)</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>S32</string>
+        <key>Value</key>
+        <integer>-8888888</integer>
+    </map>
+    <key>KokuaRadarReportShoutRange</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Display a chat message when an avatar enters or leaves shout distance (100 m), as Imprudence's radar did</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>Boolean</string>
+        <key>Value</key>
+        <integer>0</integer>
+    </map>
     <key>KokuaRLVNoBlindStartup</key>
     <map>
       <key>Comment</key>
@@ -22674,6 +22828,39 @@
       <string>Boolean</string>
       <key>Value</key>
       <integer>0</integer>
+    </map>
+    <key>KokuaClockFormat</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The status bar clock in your own strftime() format, e.g. %H:%M:%S; empty for the Time Format of Preferences &gt; General</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string />
+    </map>
+    <key>KokuaClockTimeZone</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The zone of the status bar clock and of the dates in Places &gt; Visited: 0 Second Life time (SLT), 1 UTC, 2 the computer's time. A click on the clock changes it; chat logs keep Second Life time</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaClockTooltipFormat</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The date in the tooltip of the status bar clock in your own strftime() format, e.g. %A %d %B %Y; empty for the usual one</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string />
     </map>
     <key>KokuaCloseChatBarOnReturn</key>
     <map>

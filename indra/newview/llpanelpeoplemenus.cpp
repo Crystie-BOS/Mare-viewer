@@ -31,6 +31,7 @@
 #include "lluictrlfactory.h"
 
 #include "llpanelpeoplemenus.h"
+#include "llpanelpeople.h" // <Kokua/>
 
 // newview
 #include "llagent.h"
@@ -98,6 +99,7 @@ LLContextMenu* PeopleContextMenu::createMenu()
         registrar.add("Avatar.Mark", boost::bind(&PeopleContextMenu::handleMark, this, _2));
         registrar.add("Avatar.ClearMark", boost::bind(&PeopleContextMenu::handleClearMark, this));
         registrar.add("Avatar.ClearMarks", boost::bind(&PeopleContextMenu::handleClearMarks, this));
+        registrar.add("Avatar.RadarWatch", boost::bind(&LLPanelPeople::toggleRadarWatch, id)); // <Kokua/>
 
         enable_registrar.add("Avatar.EnableItem", boost::bind(&PeopleContextMenu::enableContextMenuItem, this, _2));
         enable_registrar.add("Avatar.CheckItem",  boost::bind(&PeopleContextMenu::checkContextMenuItem, this, _2));
@@ -311,6 +313,13 @@ bool PeopleContextMenu::checkContextMenuItem(const LLSD& userdata)
         return LLAvatarActions::isBlocked(id);
     }
 
+    // <Kokua>
+    if (item == std::string("radar_watch"))
+    {
+        return LLPanelPeople::isRadarWatched(id);
+    }
+    // </Kokua>
+
     const LLRelationship *relationship = LLAvatarTracker::instance().getBuddyInfo(id);
 
     if (relationship) {
@@ -513,6 +522,7 @@ void NearbyPeopleContextMenu::buildContextMenu(class LLMenuGL& menu, U32 flags)
         items.push_back(std::string("add_friend"));
         items.push_back(std::string("Add to Set"));
         items.push_back(std::string("MarkAvatar"));
+        items.push_back(std::string("radar_watch")); // <Kokua/>
         items.push_back(std::string("remove_friend"));
         items.push_back(std::string("copy_to_clipboard"));
         items.push_back(std::string("copy_name"));

@@ -21,6 +21,9 @@
         [hour, datetime, slt]:[min, datetime, slt] [timezone,datetime, slt]
     </panel.string>
 
+    <!-- <Kokua> -->
+    <panel.string name="zone_click_hint">Click: Second Life time, UTC or your computer's time</panel.string>
+    <!-- </Kokua> -->
     <panel.string name="timeTooltip">
         [weekday, datetime, slt], [day, datetime, slt] [month, datetime, slt] [year, datetime, slt]
     </panel.string>
@@ -147,7 +150,7 @@
             <text
                 name="TimeText"
                 type="string"
-                tool_tip="Current time (Pacific)"
+                tool_tip="Current time"
                 follows="top|left"
                 layout="topleft"
                 top="0"

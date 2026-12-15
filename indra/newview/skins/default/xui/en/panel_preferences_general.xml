@@ -126,6 +126,31 @@
          name="24H"
          value="1" />
     </combo_box>
+    <!-- <Kokua> the zone of the clock [Experimental] -->
+    <combo_box
+     control_name="KokuaClockTimeZone"
+     follows="left|top"
+     height="23"
+     layout="topleft"
+     left_pad="5"
+     name="kokua_clock_zone_combobox"
+     tool_tip="[Experimental] The zone of the status bar clock and of the dates in Places &gt; Visited. A click on the clock changes it too. Chat logs keep Second Life time."
+     width="70">
+        <combo_box.drop_down_button pad_right="22" />
+        <combo_box.item
+         label="SLT"
+         name="SLT"
+         value="0" />
+        <combo_box.item
+         label="UTC"
+         name="UTC"
+         value="1" />
+        <combo_box.item
+         label="Local"
+         name="Local"
+         value="2" />
+    </combo_box>
+    <!-- </Kokua> -->
     <text
 	 font="SansSerifSmall"
      type="string"
