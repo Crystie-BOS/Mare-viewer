@@ -497,6 +497,17 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaNearbyMediaRadar</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Nearby Media as a MOAP radar: distance column, position and faces in the tooltip, Open in Browser and Track in the context menu</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaNearbyPeopleDoubleClickAction</key>
     <map>
       <key>Comment</key>
