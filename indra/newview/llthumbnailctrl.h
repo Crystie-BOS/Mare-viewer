@@ -68,6 +68,7 @@ public:
 
     virtual void setValue(const LLSD& value ) override;
     void setInitImmediately(bool val) { mInitImmediately = val; }
+    void setCheckerboard(bool val) { mCheckerboard = val; } // <Kokua/> transparent textures over a checkerboard
     void clearTexture();
 
     virtual bool handleHover(S32 x, S32 y, MASK mask) override;
@@ -80,6 +81,7 @@ private:
     bool mBorderVisible;
     bool mInteractable;
     bool mShowLoadingPlaceholder;
+    bool mCheckerboard = false; // <Kokua/>
     bool mInited;
     bool mInitImmediately;
     std::string mLoadingPlaceholderString;

@@ -384,7 +384,7 @@ It is calculated as border_size + 2*UIResizeBarOverlap
         <icon
                 follows="bottom|left|right"
                 height="25"
-                image_name="Toolbar_Middle_Off"
+                image_name="Toolbar_Filler"
                 layout="topleft"
                 left_pad="1"
                 name="dummy_right_icon"
@@ -473,7 +473,7 @@ It is calculated as border_size + 2*UIResizeBarOverlap
         <icon
                 follows="bottom|left|right"
                 height="25"
-                image_name="Toolbar_Middle_Off"
+                image_name="Toolbar_Filler"
                 layout="topleft"
                 left_pad="1"
                 name="dummy_right_icon"

@@ -39,6 +39,17 @@
          parameter="" />
       </menu_item_call>
       <menu_item_check
+       label="Asset Browser..."
+       name="asset_browser"
+       shortcut="control|alt|A">
+        <menu_item_check.on_check
+         function="Floater.Visible"
+         parameter="asset_browser" />
+        <menu_item_check.on_click
+         function="Floater.Toggle"
+         parameter="asset_browser" />
+      </menu_item_check>
+      <menu_item_check
        label="Places..."
        name="Places"
        shortcut="alt|shift|P">
@@ -3757,6 +3768,40 @@
                 <menu_item_check.on_click
                  function="Kokua.SetPieMenuLayout"
                  parameter="1" />
+            </menu_item_check>
+        </menu>
+        <menu
+         label="Skin"
+         name="Skin">
+            <menu_item_check
+             label="Kokua"
+             name="Skin Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="default" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="default" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Skin Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="imprudence" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="imprudence" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence Dark"
+             name="Skin Imprudence Dark">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="imprudence_dark" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="imprudence_dark" />
             </menu_item_check>
         </menu>    
     </menu>

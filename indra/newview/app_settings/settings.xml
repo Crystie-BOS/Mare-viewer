@@ -442,6 +442,50 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaAssetBrowserFolders</key>
+    <map>
+      <key>Comment</key>
+      <string>The Asset Browser shows the folders with textures on its left, as in Imprudence; a folder shows only its textures</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaAssetBrowserRegex</key>
+    <map>
+      <key>Comment</key>
+      <string>The Asset Browser filter is a regular expression, matched without case against the texture name</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaAssetBrowserSort</key>
+    <map>
+      <key>Comment</key>
+      <string>Order of the Asset Browser textures: 0 by name, 1 newest first</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaAssetBrowserTrash</key>
+    <map>
+      <key>Comment</key>
+      <string>The Asset Browser also shows the textures in the Trash</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
     <key>KokuaBlockLeftClickSit</key>
     <map>
       <key>Comment</key>
