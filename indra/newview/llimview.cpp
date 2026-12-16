@@ -255,7 +255,7 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
 
     // <Kokua> a sound of its own for the IMs of a chosen avatar or group
     const bool kokua_no_usual_sound = !is_dnd_msg && session && session_id.notNull()
-        && KokuaIMSounds::handleMessage(msg, session->isP2PSessionType() ? session->mOtherParticipantID : session_id);
+        && KokuaIMSounds::hasSound(session->isP2PSessionType() ? session->mOtherParticipantID : session_id);
     // </Kokua>
 
     //  determine user prefs for this session
@@ -3542,7 +3542,12 @@ void LLIMMgr::addMessage(
             }
 
             //Play sound for new conversations
-            if (!skip_message && !gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNewConversation")))
+            // <Kokua> a sound of its own for the IMs of a chosen avatar or group, in place of this one
+            //if (!skip_message && !gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNewConversation")))
+            const bool kokua_own_sound = !skip_message
+                && KokuaIMSounds::playForNewSession(session->isP2PSessionType() ? other_participant_id : new_session_id);
+            if (!skip_message && !kokua_own_sound && !gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNewConversation")))
+            // </Kokua>
             {
                 static LLCachedControl<bool> play_snd_mention_pref(gSavedSettings, "PlaySoundChatMention", false);
                 if (!play_snd_mention_pref || !LLUrlRegistry::getInstance()->containsAgentMention(msg))
@@ -3585,7 +3590,11 @@ void LLIMMgr::addMessage(
     }
 }
 
-void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args)
+// <Kokua>
+//void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args)
+void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args,
+                               const LLSD& history_context)
+// </Kokua>
 {
     LLUIString message;
 
@@ -3608,7 +3617,15 @@ void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& mess
     {
         message = LLTrans::getString(message_name + "-im");
         message.setArgs(args);
-        if (hasSession(session_id))
+        // <Kokua> a message the chat service also keeps, e.g. an inventory offer, goes in with its pairing
+        //if (hasSession(session_id))
+        if (hasSession(session_id) && history_context.isDefined())
+        {
+            LLIMModel::getInstance()->addMessage(session_id, SYSTEM_FROM, LLUUID::null, message.getString(),
+                                                 true, false, false, false, 0, history_context);
+        }
+        else if (hasSession(session_id))
+        // </Kokua>
         {
             gIMMgr->addMessage(session_id, LLUUID::null, SYSTEM_FROM, message.getString());
         }

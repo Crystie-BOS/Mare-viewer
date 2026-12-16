@@ -808,10 +808,13 @@ set(viewer_SOURCE_FILES
     kokuafloateravatarattachments.cpp
     kokuafloatercomparefolders.cpp
     kokuahiddenuibutton.cpp
+    kokuafloaterassetbrowser.cpp
     kokuafloaterbulkrename.cpp
 	  kokuafloaterimsound.cpp
 	  kokuaimsounds.cpp
 	  kokuainventoryundo.cpp
+	  kokuascriptcomplete.cpp
+	  kokuatime.cpp
     kokuafontpreview.cpp
     kokuafloaterstreaminfo.cpp
     kokuafloaterwind.cpp
@@ -1548,10 +1551,13 @@ set(viewer_HEADER_FILES
     kokuafloateravatarattachments.h
     kokuafloatercomparefolders.h
     kokuahiddenuibutton.h
+    kokuafloaterassetbrowser.h
     kokuafloaterbulkrename.h
 	  kokuafloaterimsound.h
 	  kokuaimsounds.h
 	  kokuainventoryundo.h
+	  kokuascriptcomplete.h
+	  kokuatime.h
     kokuafontpreview.h
     kokuafloaterstreaminfo.h
     kokuafloaterwind.h

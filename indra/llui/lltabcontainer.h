@@ -197,6 +197,7 @@ public:
     void        setCurrentTabName(const std::string& name);
     // <Kokua> the button of a tab, for a close button, a tooltip or a right-click menu of its own
     LLButton*   getTabButton(LLPanel* panel);
+    void        fitTabToLabel(LLPanel* panel, S32 extra_width);  // <Kokua/> a tab as wide as its label and some more
     // </Kokua>
 
     void        selectFirstTab();

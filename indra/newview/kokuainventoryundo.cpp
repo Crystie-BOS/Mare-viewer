@@ -26,6 +26,7 @@
 #include "llinventoryfunctions.h"
 #include "llinventorymodel.h"
 #include "llinventorypanel.h"
+#include "llmenugl.h"
 #include "llnotificationsutil.h"
 #include "lltrans.h"
 #include "llviewercontrol.h"
@@ -67,8 +68,7 @@ void KokuaInventoryUndo::install()
         LLFolderView::sUndoHandler = [](const LLFolderView* folder_view, LLFolderView::EUndoAction action) -> bool
         {
             // Only an inventory list: not the conversations, not an object's contents
-            const LLInventoryPanel* panel = folder_view ? folder_view->getParentByType<LLInventoryPanel>() : nullptr;
-            if (!panel)
+            if (!handles(folder_view))
             {
                 return false;
             }
@@ -81,6 +81,83 @@ void KokuaInventoryUndo::install()
             }
             return false;
         };
+    }
+}
+
+//static
+bool KokuaInventoryUndo::handles(const LLEditMenuHandler* handler)
+{
+    const LLFolderView* folder_view = dynamic_cast<const LLFolderView*>(handler);
+    return folder_view && folder_view->getParentByType<LLInventoryPanel>();
+}
+
+//static
+std::string KokuaInventoryUndo::stepName(const step_t& step)
+{
+    if (step.empty())
+    {
+        return std::string();
+    }
+    const LLUUID trash_id = gInventory.findCategoryUUIDForType(LLFolderType::FT_TRASH);
+    bool all_renames = true;
+    bool all_moves = true;
+    bool all_to_trash = true;
+    for (const Operation& operation : step)
+    {
+        all_renames = all_renames && operation.mKind == RENAME;
+        all_moves = all_moves && operation.mKind == MOVE;
+        all_to_trash = all_to_trash && operation.mKind == MOVE && operation.mToParent == trash_id;
+    }
+    LLStringUtil::format_map_t args;
+    args["[COUNT]"] = llformat("%d", (S32)step.size());
+    if (step.size() == 1)
+    {
+        const Operation& operation = step.front();
+        const char* name = all_renames ? (operation.mIsCategory ? "KokuaUndoRenameFolder" : "KokuaUndoRenameItem")
+                         : all_to_trash ? (operation.mIsCategory ? "KokuaUndoDeleteFolder" : "KokuaUndoDeleteItem")
+                         : (operation.mIsCategory ? "KokuaUndoMoveFolder" : "KokuaUndoMoveItem");
+        return LLTrans::getString(name);
+    }
+    if (all_to_trash)
+    {
+        return LLTrans::getString("KokuaUndoDeleteItems", args);
+    }
+    if (all_moves)
+    {
+        return LLTrans::getString("KokuaUndoMoveItems", args);
+    }
+    return LLTrans::getString("KokuaUndoChanges", args);
+}
+
+//static
+void KokuaInventoryUndo::labelMenuItem(LLUICtrl* ctrl, bool undo, bool named)
+{
+    LLMenuItemGL* item = dynamic_cast<LLMenuItemGL*>(ctrl);
+    if (!item)
+    {
+        return;
+    }
+    // The label the item was built with, before it was named the first time
+    static std::map<std::string, std::string> own_labels;
+    auto own = own_labels.emplace(item->getName(), item->getLabel()).first;
+
+    std::string label = own->second;
+    const std::deque<step_t>& steps = undo ? sUndoSteps : sRedoSteps;
+    if (named && enabled() && !steps.empty())
+    {
+        const std::string name = stepName(steps.back());
+        if (!name.empty())
+        {
+            label += " " + name;
+        }
+    }
+    if (label != item->getLabel())
+    {
+        item->setLabel(label);
+        if (item->getMenu())
+        {
+            item->getMenu()->needsArrange();   // the menu may have to be wider
+        }
     }
 }
 

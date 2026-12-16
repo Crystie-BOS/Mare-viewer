@@ -947,6 +947,150 @@
              (Requires restart)
           </text>
         </panel>
+        <!--Avatar Cloud: the cloud shown for avatars still loading, as Imprudence's -->
+        <panel
+            border="true"
+            follows="all"
+            height="408"
+            label="Avatar Cloud"
+            left="1"
+            mouse_opaque="true"
+            name="kokua_cloud"
+            width="517">
+            <text
+             follows="left|top"
+             height="30"
+             layout="topleft"
+             left="15"
+             name="kokua_cloud_intro"
+             top="10"
+             width="480"
+             wrap="true">
+[Experimental] The cloud of particles shown for avatars that are still loading. Kept for this account; the accounts that did not choose see Imprudence's magenta one.
+            </text>
+            <check_box
+             control_name="KokuaPreviewAvatarCloud"
+             height="16"
+             label="Preview: show the cloud around my avatar"
+             layout="topleft"
+             left="15"
+             name="kokua_cloud_preview"
+             tool_tip="Shows the cloud around your own avatar, to see the colors as you choose them. Off again when you log out"
+             top_pad="8"
+             width="300" />
+            <text
+             follows="left|top"
+             height="16"
+             layout="topleft"
+             left="15"
+             name="kokua_cloud_start_label"
+             top_pad="15"
+             width="90">
+Start color:
+            </text>
+            <color_swatch
+             control_name="KokuaCloudStartColor"
+             can_apply_immediately="true"
+             follows="left|top"
+             height="50"
+             label_height="0"
+             layout="topleft"
+             left_pad="5"
+             name="kokua_cloud_start_color"
+             tool_tip="The color of the particles when they appear"
+             top_delta="0"
+             width="50" />
+            <text
+             follows="left|top"
+             height="16"
+             layout="topleft"
+             left="15"
+             name="kokua_cloud_end_label"
+             top_pad="10"
+             width="90">
+End color:
+            </text>
+            <color_swatch
+             control_name="KokuaCloudEndColor"
+             can_apply_immediately="true"
+             follows="left|top"
+             height="50"
+             label_height="0"
+             layout="topleft"
+             left_pad="5"
+             name="kokua_cloud_end_color"
+             tool_tip="The color the particles fade into"
+             top_delta="0"
+             width="50" />
+            <text
+             follows="left|top"
+             height="16"
+             layout="topleft"
+             left="15"
+             name="kokua_cloud_texture_label"
+             top_pad="10"
+             width="90">
+Texture:
+            </text>
+            <texture_picker
+             allow_no_texture="true"
+             can_apply_immediately="true"
+             follows="left|top"
+             height="65"
+             label=""
+             layout="topleft"
+             left_pad="5"
+             name="kokua_cloud_texture"
+             tool_tip="The texture of the particles; none for the viewer's own"
+             top_delta="0"
+             width="50">
+                <texture_picker.commit_callback
+                 function="Pref.KokuaCloudTexture" />
+            </texture_picker>
+            <slider
+             can_edit_text="true"
+             control_name="KokuaCloudBrightness"
+             decimal_digits="2"
+             follows="left|top"
+             height="16"
+             increment="0.05"
+             initial_value="1"
+             label="Brightness:"
+             label_width="90"
+             layout="topleft"
+             left="15"
+             max_val="1"
+             min_val="0.1"
+             name="kokua_cloud_brightness"
+             tool_tip="How bright the cloud glows: lower is dimmer; 1 shows the colors as chosen, as in Imprudence"
+             top_pad="10"
+             width="300" />
+            <button
+             follows="left|top"
+             height="23"
+             label="Reset"
+             layout="topleft"
+             left="15"
+             name="kokua_cloud_reset"
+             tool_tip="Back to Imprudence's magenta cloud, the one of the accounts that did not choose"
+             top_pad="15"
+             width="120">
+                <button.commit_callback
+                 function="Pref.KokuaCloudReset" />
+            </button>
+            <text
+             follows="left|top"
+             height="16"
+             layout="topleft"
+             left="15"
+             name="kokua_cloud_login_text"
+             text_color="Orange"
+             top_pad="10"
+             visible="false"
+             width="480">
+Log in to choose the cloud of your account.
+            </text>
+        </panel>
         <!--Scpipting-->
         <panel
             border="true"

@@ -52,6 +52,17 @@
         <key>Value</key>
             <integer>0</integer>
         </map>
+    <key>KokuaAOHoverOffsets</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Height added to the avatar's hover height while an AO animation of a quiet state (standing, sitting, sitting on the ground) plays: animation asset id to meters. Set in the AO window, Height</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>LLSD</string>
+        <key>Value</key>
+            <map />
+        </map>
     <key>KokuaIMSounds</key>
         <map>
         <key>Comment</key>
@@ -63,16 +74,81 @@
         <key>Value</key>
             <map />
         </map>
+    <key>KokuaRadarWatchList</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Avatars to report when they come into the radar and leave it, avatar id to true. Set from the avatar's right-click menu in People > Nearby, Alert When Nearby</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>LLSD</string>
+        <key>Value</key>
+            <map />
+        </map>
     <key>KokuaSavedSearches</key>
         <map>
         <key>Comment</key>
-            <string>[Experimental] Inventory searches saved as tabs (Save beside the search criteria + button): an array of { name, text, search_type, rows, query }. Closing a tab removes it</string>
+            <string>[Experimental] Inventory searches saved as tabs (Save beside the search criteria + button): an array of { name, text, search_type, rows, query }, plus folder for the folder tabs (KokuaInventoryFolderTabs). Closing a tab removes it</string>
         <key>Persist</key>
             <integer>1</integer>
         <key>Type</key>
             <string>LLSD</string>
         <key>Value</key>
             <array />
+        </map>
+    <key>KokuaCloudStartColor</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Color of the particles of the cloud shown for avatars still loading, when they appear (Preferences &gt; Kokua &gt; Avatar Cloud)</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>Color4</string>
+        <key>Value</key>
+            <array>
+                <real>0.9</real>
+                <real>0.0</real>
+                <real>0.8</real>
+                <real>0.7</real>
+            </array>
+        </map>
+    <key>KokuaCloudEndColor</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Color of the particles of the cloud shown for avatars still loading, when they fade away (Preferences &gt; Kokua &gt; Avatar Cloud)</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>Color4</string>
+        <key>Value</key>
+            <array>
+                <real>0.75</real>
+                <real>0.47</real>
+                <real>0.81</real>
+                <real>0.0</real>
+            </array>
+        </map>
+    <key>KokuaCloudTexture</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Texture of the particles of the cloud shown for avatars still loading; empty for the viewer's own cloud-particle texture (Preferences &gt; Kokua &gt; Avatar Cloud)</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>String</string>
+        <key>Value</key>
+            <string />
+        </map>
+    <key>KokuaCloudBrightness</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Brightness of the particles of the cloud shown for avatars still loading, from 0.1 (dim) to 1 (the colors as chosen) (Preferences &gt; Kokua &gt; Avatar Cloud)</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>F32</string>
+        <key>Value</key>
+            <real>1.0</real>
         </map>
     <key>KokuaPieMenuCenterGoesBack</key>
         <map>

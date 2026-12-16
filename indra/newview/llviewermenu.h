@@ -48,6 +48,7 @@ void cleanup_menus();
 
 void show_debug_menus(); // checks for if menus should be shown first.
 void kokua_menus();
+void kokua_update_build_menu(bool building);   // <Kokua/> the Imprudence layout shows Tools only while building
 void toggle_debug_menus();
 void show_navbar_context_menu(LLView* ctrl, S32 x, S32 y);
 void show_topinfobar_context_menu(LLView* ctrl, S32 x, S32 y);
@@ -215,6 +216,9 @@ extern PieMenu          *gPieMenuObject;
 extern PieMenu          *gPieMenuAttachmentSelf;
 extern PieMenu          *gPieMenuAttachmentOther;
 extern PieMenu          *gPieMenuLand;
+extern PieMenu          *gPieMenuHUD;   // <Kokua/> only in the Imprudence pie layout
+PieMenu* kokua_attachment_self_pie(LLViewerObject* object);   // <Kokua/>
+void kokua_pie_layout_changed();   // <Kokua/>
 // Needed to build pie menus when attachment site list available
 extern PieMenu* gPieAttachScreenMenu;
 extern PieMenu* gPieDetachScreenMenu;

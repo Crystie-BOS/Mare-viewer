@@ -925,6 +925,17 @@
          parameter="" />
       </menu_item_call>
       <menu_item_check
+       label="Asset Browser..."
+       name="asset_browser"
+       shortcut="control|alt|A">
+        <menu_item_check.on_check
+         function="Floater.Visible"
+         parameter="asset_browser" />
+        <menu_item_check.on_click
+         function="Floater.Toggle"
+         parameter="asset_browser" />
+      </menu_item_check>
+      <menu_item_check
        label="Places..."
        name="Places"
        shortcut="alt|shift|P">
@@ -1659,7 +1670,6 @@
              label="Sunrise"
              name="Sunrise"
              shortcut="control|shift|O">
-             name="Sunrise">
              		<menu_item_check.on_enable
              			function="World.AllowEnvSettings" />
                 <menu_item_check.on_click
@@ -1710,7 +1720,6 @@
              label="Midnight"
              name="Midnight"
              shortcut="control|shift|Z">
-             name="Midnight">
              		<menu_item_check.on_enable
              			function="World.AllowEnvSettings" />
                 <menu_item_check.on_click
@@ -4256,16 +4265,64 @@
              function="ToggleControl"
              parameter="QAMode" />
         </menu_item_check>
-        <menu_item_check
-         label="Classic Kokua Menus"
-         name="Classic Kokua Menus">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="KokuaClassicMainMenu" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="KokuaClassicMainMenu" />
-        </menu_item_check>      
+        <menu
+         label="Main Menu Layout"
+         name="Main Menu Layout">
+            <menu_item_check
+             label="Kokua"
+             name="Menu Layout Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="0" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="0" />
+            </menu_item_check>
+            <menu_item_check
+             label="Classic (File / Edit / View)"
+             name="Menu Layout Classic">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="1" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="1" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Menu Layout Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="2" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="2" />
+            </menu_item_check>
+        </menu>
+        <menu
+         label="Pie Menu Layout"
+         name="Pie Menu Layout">
+            <menu_item_check
+             label="Kokua"
+             name="Pie Layout Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckPieMenuLayout"
+                 parameter="0" />
+                <menu_item_check.on_click
+                 function="Kokua.SetPieMenuLayout"
+                 parameter="0" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Pie Layout Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckPieMenuLayout"
+                 parameter="1" />
+                <menu_item_check.on_click
+                 function="Kokua.SetPieMenuLayout"
+                 parameter="1" />
+            </menu_item_check>
+        </menu>      
     </menu>
 <!-- END OF ADVANCED MENU -->     
     

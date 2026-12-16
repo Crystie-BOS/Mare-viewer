@@ -31,6 +31,15 @@
 
 #include "llfloaterworldmap.h"
 #include "llpanelteleporthistory.h"
+
+//MK
+#include "llagent.h" // RLV @showloc
+//mk
+// <Kokua>
+#include "kokuatime.h"
+#include "llviewerregion.h"
+#include "llworld.h"
+// </Kokua>
 #include "llworldmap.h"
 #include "llteleporthistorystorage.h"
 #include "lltextutil.h"
@@ -53,6 +62,13 @@
 static const U32 ADD_LIMIT = 50;
 
 static const std::string COLLAPSED_BY_USER = "collapsed_by_user";
+// <Kokua> the columns of all the places fit their widest text
+static const S32 KOKUA_REGION_MAX_WIDTH = 200; // the parcel keeps some room
+static S32 sKokuaRegionWidth = 0;
+static S32 sKokuaPositionWidth = 0;
+static S32 sKokuaTimeWidth = 0;
+static bool sKokuaMeasuring = false; // while all the places are updated, they are laid out once at the end
+// </Kokua>
 
 class LLTeleportHistoryFlatItem : public LLPanel
 {
@@ -70,9 +86,12 @@ public:
     const std::string& getRegionName() { return mRegionName;}
     void setRegionName(const std::string& name);
     void setDate(LLDate date);
+    void setGlobalPos(const LLVector3d& pos) { mGlobalPos = pos; } // <Kokua/>
     void setHighlightedText(const std::string& text);
     void updateTitle();
     void updateTimestamp();
+    void kokuaLayout(); // <Kokua/> the columns, as wide as the widest of all the places
+    /*virtual*/ void draw(); //MK the names follow RLV @showloc //mk
     std::string getTimestamp();
 
     /*virtual*/ void setValue(const LLSD& value);
@@ -92,6 +111,9 @@ private:
     LLButton* mProfileBtn;
     LLTextBox* mTitle;
     LLTextBox* mTimeTextBox;
+    LLTextBox* mPositionTextBox; // <Kokua/> the position column
+    LLTextBox* mRegionTextBox; // <Kokua/> the region column
+    S32 mTimeWidth; // <Kokua/> timestamp width from the XML, used when the dates are off
 
     LLToggleableMenu *mMenu;
 
@@ -99,6 +121,8 @@ private:
     std::string mRegionName;
     std::string mHighlight;
     LLDate      mDate;
+    LLVector3d  mGlobalPos; // <Kokua/> where the visit arrived, for its position
+    bool        mKokuaLocationHidden = false; //MK RLV @showloc when the title was made //mk
     LLRootHandle<LLTeleportHistoryFlatItem> mItemHandle;
 };
 
@@ -122,6 +146,9 @@ public:
     void removeItem(LLTeleportHistoryFlatItem* item);
 
     void purge();
+
+    void updateTimestamps(); // <Kokua/>
+    void kokuaLayout(); // <Kokua/>
 
 private:
 
@@ -154,6 +181,9 @@ bool LLTeleportHistoryFlatItem::postBuild()
     mTitle = getChild<LLTextBox>("region");
 
     mTimeTextBox = getChild<LLTextBox>("timestamp");
+    mTimeWidth = mTimeTextBox->getRect().getWidth(); // <Kokua/>
+    mPositionTextBox = getChild<LLTextBox>("kokua_position"); // <Kokua/>
+    mRegionTextBox = getChild<LLTextBox>("kokua_region"); // <Kokua/>
 
     mProfileBtn = getChild<LLButton>("profile_btn");
 
@@ -200,6 +230,52 @@ void LLTeleportHistoryFlatItem::setDate(LLDate date)
     mDate = date;
 }
 
+// <Kokua> hour and minute in the user's 12 or 24 hour clock, and the seconds with the full dates
+static std::string kokua_time_format(bool seconds = false)
+{
+    static LLCachedControl<bool> use_24h(gSavedSettings, "Use24HourClock", true);
+    const std::string sec = seconds ? ":[" + LLTrans::getString("TimeSec") + "]" : "";
+    if (use_24h)
+    {
+        return "[" + LLTrans::getString("TimeHour") + "]:["
+            + LLTrans::getString("TimeMin") + "]" + sec;
+    }
+    return "[" + LLTrans::getString("TimeHour12") + "]:["
+        + LLTrans::getString("TimeMin") + "]" + sec + " [" + LLTrans::getString("TimeAMPM") + "]";
+}
+
+// The date and time with its seconds and zone: Dec 12 2026 16:27:47 SLT
+static std::string kokua_full_date(const LLDate& date)
+{
+    const S32 seconds = (S32)date.secondsSinceEpoch();
+    std::string text = KokuaTime::format(LLTrans::getString("KokuaVisitedDateYear") + " " + kokua_time_format(true), seconds);
+    const std::string zone = KokuaTime::zoneLabel(seconds);
+    return zone.empty() ? text : text + " " + zone;
+}
+
+// The position inside its region, like the navigation bar shows it
+static std::string kokua_region_position(const LLVector3d& pos_global)
+{
+    LLVector3d origin;
+    if (LLViewerRegion* region = LLWorld::getInstance()->getRegionFromPosGlobal(pos_global))
+    {
+        origin = region->getOriginGlobal();
+    }
+    else if (LLSimInfo* info = LLWorldMap::getInstance()->simInfoFromPosGlobal(pos_global))
+    {
+        origin = info->getGlobalOrigin();
+    }
+    else
+    {
+        // Regions start on the 256 m grid
+        origin.mdV[VX] = pos_global.mdV[VX] - fmod(pos_global.mdV[VX], (F64)REGION_WIDTH_METERS);
+        origin.mdV[VY] = pos_global.mdV[VY] - fmod(pos_global.mdV[VY], (F64)REGION_WIDTH_METERS);
+    }
+    return llformat("%d, %d, %d", ll_round((F32)(pos_global.mdV[VX] - origin.mdV[VX])),
+                    ll_round((F32)(pos_global.mdV[VY] - origin.mdV[VY])), ll_round((F32)pos_global.mdV[VZ]));
+}
+// </Kokua>
+
 std::string LLTeleportHistoryFlatItem::getTimestamp()
 {
     const LLDate &date = mDate;
@@ -213,25 +289,57 @@ std::string LLTeleportHistoryFlatItem::getTimestamp()
     S32 seconds_today = now_hour * 60 * 60 + now_min * 60 + now_sec;
     S32 time_diff = (S32) now.secondsSinceEpoch() - (S32) date.secondsSinceEpoch();
 
+    // <Kokua> every visit with its full date, seconds and zone
+    static LLCachedControl<U32> dates(gSavedSettings, "KokuaVisitedDates", 1);
+    if (dates == 2)
+    {
+        timestamp = kokua_full_date(date);
+    }
+    else
+    // </Kokua>
     // Only show timestamp for today and yesterday
     if(time_diff < seconds_today + seconds_in_day)
     {
-        static bool use_24h = gSavedSettings.getBOOL("Use24HourClock");
-        if (use_24h)
+        // <Kokua> same format, shared with the older visits
+        //static bool use_24h = gSavedSettings.getBOOL("Use24HourClock");
+        //if (use_24h)
+        //{
+        //    timestamp = "[" + LLTrans::getString("TimeHour") + "]:["
+        //        + LLTrans::getString("TimeMin") + "]";
+        //}
+        //else
+        //{
+        //    timestamp = "[" + LLTrans::getString("TimeHour12") + "]:["
+        //        + LLTrans::getString("TimeMin") + "] [" + LLTrans::getString("TimeAMPM") + "]";
+        //}
+        timestamp = kokua_time_format();
+        // </Kokua>
+
+        // <Kokua> in the zone of the clock
+        //LLSD substitution;
+        //substitution["datetime"] = (S32) date.secondsSinceEpoch();
+        //LLStringUtil::format(timestamp, substitution);
+        timestamp = KokuaTime::format(timestamp, (S32)date.secondsSinceEpoch());
+        // </Kokua>
+    }
+    // <Kokua> older visits show their date and time, or the year instead of the time
+    // when they are from another year
+    else if (dates == 1)
+    {
+        S32 year, month, day, hour, min, sec;
+        date.split(&year, &month, &day, &hour, &min, &sec);
+        if (year == now_year)
         {
-            timestamp = "[" + LLTrans::getString("TimeHour") + "]:["
-                + LLTrans::getString("TimeMin") + "]";
+            timestamp = LLTrans::getString("KokuaVisitedDate") + " " + kokua_time_format();
         }
         else
         {
-            timestamp = "[" + LLTrans::getString("TimeHour12") + "]:["
-                + LLTrans::getString("TimeMin") + "] [" + LLTrans::getString("TimeAMPM") + "]";
+            timestamp = LLTrans::getString("KokuaVisitedDateYear");
         }
 
-        LLSD substitution;
-        substitution["datetime"] = (S32) date.secondsSinceEpoch();
-        LLStringUtil::format(timestamp, substitution);
+        timestamp = KokuaTime::format(timestamp, (S32)date.secondsSinceEpoch());
     }
+    // </Kokua>
 
     return timestamp;
 
@@ -241,11 +349,59 @@ void LLTeleportHistoryFlatItem::updateTitle()
 {
     static LLUIColor sFgColor = LLUIColorTable::instance().getColor("MenuItemEnabledColor", LLColor4U(255, 255, 255));
 
+    // <Kokua> with its position in the region
+    //LLTextUtil::textboxSetHighlightedVal(
+    //    mTitle,
+    //    LLStyle::Params().color(sFgColor),
+    //    mRegionName,
+    //    mHighlight);
+    // The title is "Parcel, Region", or only the region when the parcel has no name
+    std::string parcel;
+    std::string region = mRegionName;
+    const size_t comma = mRegionName.rfind(", ");
+    if (comma != std::string::npos)
+    {
+        parcel = mRegionName.substr(0, comma);
+        region = mRegionName.substr(comma + 2);
+    }
+//MK
+    // RLV @showloc: the places, the current one first, would tell where the avatar is
+    mKokuaLocationHidden = gRRenabled && gAgent.mRRInterface.mContainsShowloc;
+    if (mKokuaLocationHidden)
+    {
+        parcel = "(Parcel hidden)";
+        region = "(Region hidden)";
+    }
+//mk
+    const bool show_parcel = gSavedSettings.getBOOL("KokuaVisitedShowParcel");
+    const bool show_region = gSavedSettings.getBOOL("KokuaVisitedShowRegion");
+    const bool show_position = gSavedSettings.getBOOL("KokuaVisitedShowPosition");
+    // As LL shows it while the parcel and region are both on and there are no columns after them
+    const bool together = show_parcel && show_region && !show_position;
+    std::string name = together ? (mKokuaLocationHidden ? region : mRegionName) : (show_parcel ? parcel : region); //MK/mk
     LLTextUtil::textboxSetHighlightedVal(
         mTitle,
         LLStyle::Params().color(sFgColor),
-        mRegionName,
+        name,
         mHighlight);
+    LLTextUtil::textboxSetHighlightedVal(
+        mRegionTextBox,
+        LLStyle::Params().color(sFgColor),
+        region,
+        mHighlight);
+    mRegionTextBox->setVisible(show_parcel && show_region && !together);
+    const std::string position = kokua_region_position(mGlobalPos);
+    mPositionTextBox->setText(mGlobalPos.isExactlyZero() || mKokuaLocationHidden ? LLStringUtil::null : position); //MK/mk
+    mPositionTextBox->setVisible(show_position);
+//MK
+    if (mKokuaLocationHidden)
+    {
+        mTitle->setToolTip(region);
+        return;
+    }
+//mk
+    mTitle->setToolTip(mGlobalPos.isExactlyZero() ? mRegionName : mRegionName + " (" + position + ")");
+    // </Kokua>
 }
 
 void LLTeleportHistoryFlatItem::updateTimestamp()
@@ -257,7 +413,88 @@ void LLTeleportHistoryFlatItem::updateTimestamp()
         LLStyle::Params().color(sFgColor),
         getTimestamp(),
         mHighlight);
+
+    // <Kokua> the full date is in the tooltip while dates are shown
+    // 0 times as LL, 1 short dates on older visits, 2 full dates on all
+    const U32 dates = gSavedSettings.getU32("KokuaVisitedDates");
+    bool show_dates = dates != 0;
+    mTimeTextBox->setVisible(gSavedSettings.getBOOL("KokuaVisitedShowTime"));
+
+    // A wider text widens the columns of all the places
+    static const S32 text_pad = 4;
+    const S32 region_width = llmin(mRegionTextBox->getVisible() ? mRegionTextBox->getFont()->getWidth(mRegionTextBox->getText()) + text_pad : 0,
+                                   KOKUA_REGION_MAX_WIDTH);
+    const S32 position_width = mPositionTextBox->getVisible() ? mPositionTextBox->getFont()->getWidth(mPositionTextBox->getText()) + text_pad : 0;
+    const S32 time_width = mTimeTextBox->getVisible() ? llmax(mTimeTextBox->getFont()->getWidth(mTimeTextBox->getText()) + text_pad, mTimeWidth) : 0;
+    if (region_width > sKokuaRegionWidth || position_width > sKokuaPositionWidth || time_width > sKokuaTimeWidth)
+    {
+        sKokuaRegionWidth = llmax(sKokuaRegionWidth, region_width);
+        sKokuaPositionWidth = llmax(sKokuaPositionWidth, position_width);
+        sKokuaTimeWidth = llmax(sKokuaTimeWidth, time_width);
+        if (!sKokuaMeasuring)
+        {
+            LLTeleportHistoryFlatItemStorage::instance().kokuaLayout();
+        }
+    }
+    if (!sKokuaMeasuring)
+    {
+        kokuaLayout();
+    }
+
+    std::string tooltip;
+    if (show_dates)
+    {
+        const S32 seconds = (S32)mDate.secondsSinceEpoch();
+        tooltip = KokuaTime::format(LLTrans::getString("KokuaVisitedDateFull") + " " + kokua_time_format(true), seconds);
+        const std::string zone = KokuaTime::zoneLabel(seconds);
+        if (!zone.empty())
+        {
+            tooltip += " " + zone;
+        }
+    }
+    mTimeTextBox->setToolTip(tooltip);
+    // </Kokua>
 }
+
+//MK
+void LLTeleportHistoryFlatItem::draw()
+{
+    // RLV @showloc came or went since the names were shown
+    if (mKokuaLocationHidden != (gRRenabled && gAgent.mRRInterface.mContainsShowloc))
+    {
+        updateTitle();
+        kokuaLayout();
+    }
+    LLPanel::draw();
+}
+//mk
+
+// <Kokua> from the right: time, position, region, then the name takes the rest
+void LLTeleportHistoryFlatItem::kokuaLayout()
+{
+    static const S32 pad = 5;
+    LLRect time_rect = mTimeTextBox->getRect();
+    time_rect.mLeft = time_rect.mRight - llmax(sKokuaTimeWidth, mTimeWidth);
+    mTimeTextBox->setShape(time_rect);
+    // the position is right aligned, so it keeps a wider gap before the time
+    static const S32 time_gap = 15;
+    S32 name_right = mTimeTextBox->getVisible() ? time_rect.mLeft - (mPositionTextBox->getVisible() ? time_gap : pad) : time_rect.mRight;
+    for (LLTextBox* column : { mPositionTextBox, mRegionTextBox })
+    {
+        if (column->getVisible())
+        {
+            const S32 column_width = column == mPositionTextBox ? sKokuaPositionWidth : sKokuaRegionWidth;
+            LLRect rect;
+            rect.setLeftTopAndSize(name_right - column_width, time_rect.mTop, column_width, time_rect.getHeight());
+            column->setShape(rect);
+            name_right = rect.mLeft - pad;
+        }
+    }
+    LLRect title_rect = mTitle->getRect();
+    title_rect.mRight = name_right;
+    mTitle->setShape(title_rect);
+}
+// </Kokua>
 
 void LLTeleportHistoryFlatItem::onMouseEnter(S32 x, S32 y, MASK mask)
 {
@@ -327,6 +564,7 @@ LLTeleportHistoryFlatItemStorage::getFlatItemForPersistentItem (
             item->setIndex(cur_item_index);
             item->setRegionName(persistent_item.mTitle);
             item->setDate(persistent_item.mDate);
+            item->setGlobalPos(persistent_item.mGlobalPos); // <Kokua/>
             item->setHighlightedText(hl);
             item->setVisible(true);
             item->updateTitle();
@@ -346,6 +584,7 @@ LLTeleportHistoryFlatItemStorage::getFlatItemForPersistentItem (
                                              persistent_item.mTitle,
                                              persistent_item.mDate,
                                              hl);
+        item->setGlobalPos(persistent_item.mGlobalPos); // <Kokua/>
         mItems.push_back(item->getItemHandle());
     }
 
@@ -365,6 +604,35 @@ void LLTeleportHistoryFlatItemStorage::removeItem(LLTeleportHistoryFlatItem* ite
         }
     }
 }
+
+// <Kokua> when the columns or the dates change: measured again, then laid out once
+void LLTeleportHistoryFlatItemStorage::updateTimestamps()
+{
+    sKokuaRegionWidth = sKokuaPositionWidth = sKokuaTimeWidth = 0;
+    sKokuaMeasuring = true;
+    for (LLHandle<LLTeleportHistoryFlatItem>& item_handle : mItems)
+    {
+        if (!item_handle.isDead())
+        {
+            item_handle.get()->updateTitle();
+            item_handle.get()->updateTimestamp();
+        }
+    }
+    sKokuaMeasuring = false;
+    kokuaLayout();
+}
+
+void LLTeleportHistoryFlatItemStorage::kokuaLayout()
+{
+    for (LLHandle<LLTeleportHistoryFlatItem>& item_handle : mItems)
+    {
+        if (!item_handle.isDead())
+        {
+            item_handle.get()->kokuaLayout();
+        }
+    }
+}
+// </Kokua>
 
 void LLTeleportHistoryFlatItemStorage::purge()
 {
@@ -413,8 +681,26 @@ LLTeleportHistoryPanel::~LLTeleportHistoryPanel()
 
 bool LLTeleportHistoryPanel::postBuild()
 {
+    // <Kokua> the dates follow the zone of the clock
+    if (LLControlVariable* zone = gSavedSettings.getControl("KokuaClockTimeZone"))
+    {
+        zone->getSignal()->connect([](LLControlVariable*, const LLSD&, const LLSD&)
+        {
+            LLTeleportHistoryFlatItemStorage::instance().updateTimestamps();
+        });
+    }
+    // </Kokua>
+
     mCommitCallbackRegistrar.add("TeleportHistory.GearMenu.Action", boost::bind(&LLTeleportHistoryPanel::onGearMenuAction, this, _2));
     mEnableCallbackRegistrar.add("TeleportHistory.GearMenu.Enable", boost::bind(&LLTeleportHistoryPanel::isActionEnabled, this, _2));
+    // <Kokua> which of the times, short dates or full dates is chosen
+    mEnableCallbackRegistrar.add("TeleportHistory.GearMenu.CheckDates", [](LLUICtrl*, const LLSD& param)
+    {
+        const std::string value = param.asString();
+        const U32 dates = gSavedSettings.getU32("KokuaVisitedDates");
+        return value == (dates == 0 ? "dates_times" : (dates == 1 ? "dates_short" : "dates_full"));
+    });
+    // </Kokua>
 
     // init menus before list, since menus are passed to list
     mGearItemMenu = LLUICtrlFactory::getInstance()->createFromFile<LLToggleableMenu>("menu_teleport_history_item.xml", gMenuHolder, LLViewerMenuHolderGL::child_registry_t::instance());
@@ -1219,6 +1505,22 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
         LLTeleportHistoryStorage::getInstance()->save();
         showTeleportHistory();
     }
+    // <Kokua>
+    else if ("dates_times" == command_name || "dates_short" == command_name || "dates_full" == command_name)
+    {
+        gSavedSettings.setU32("KokuaVisitedDates", "dates_times" == command_name ? 0 : ("dates_short" == command_name ? 1 : 2));
+        LLTeleportHistoryFlatItemStorage::instance().updateTimestamps();
+    }
+    else if ("show_position" == command_name || "show_parcel" == command_name
+             || "show_region" == command_name || "show_time" == command_name)
+    {
+        const std::string setting = "show_position" == command_name ? "KokuaVisitedShowPosition"
+                                  : "show_parcel" == command_name ? "KokuaVisitedShowParcel"
+                                  : "show_region" == command_name ? "KokuaVisitedShowRegion" : "KokuaVisitedShowTime";
+        gSavedSettings.setBOOL(setting, !gSavedSettings.getBOOL(setting));
+        LLTeleportHistoryFlatItemStorage::instance().updateTimestamps();
+    }
+    // </Kokua>
     else if ("clear_history" == command_name)
     {
         LLNotificationsUtil::add("ConfirmClearTeleportHistory", LLSD(), LLSD(), boost::bind(&LLTeleportHistoryPanel::onClearTeleportHistoryDialog, this, _1, _2));
@@ -1228,6 +1530,17 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
 bool LLTeleportHistoryPanel::isActionEnabled(const LLSD& userdata) const
 {
     std::string command_name = userdata.asString();
+
+    // <Kokua> the parcel or the region stays, so each place has a name
+    if (command_name == "show_parcel")
+    {
+        return !gSavedSettings.getBOOL("KokuaVisitedShowParcel") || gSavedSettings.getBOOL("KokuaVisitedShowRegion");
+    }
+    if (command_name == "show_region")
+    {
+        return !gSavedSettings.getBOOL("KokuaVisitedShowRegion") || gSavedSettings.getBOOL("KokuaVisitedShowParcel");
+    }
+    // </Kokua>
 
     if (command_name == "collapse_all"
         || command_name == "expand_all")

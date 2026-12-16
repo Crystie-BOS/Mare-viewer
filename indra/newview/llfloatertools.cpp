@@ -1059,6 +1059,7 @@ void LLFloaterTools::onOpen(const LLSD& key)
     }
 
     //gMenuBarView->setItemVisible("BuildTools", true);
+    kokua_update_build_menu(true);   // <Kokua/> Imprudence menu layout
 }
 
 // virtual
@@ -1093,6 +1094,7 @@ void LLFloaterTools::onClose(bool app_quitting)
     LLToolMgr::getInstance()->getCurrentToolset()->selectFirstTool();
 
     //gMenuBarView->setItemVisible("BuildTools", false);
+    kokua_update_build_menu(false);   // <Kokua/> Imprudence menu layout
     LLFloaterReg::hideInstance("media_settings");
 
     // hide the advanced object weights floater
@@ -1430,7 +1432,7 @@ void LLFloaterTools::onClickBtnGiveMenu()
         else if (object->isAttachment())
         {
             if(gSavedPerAccountSettings.getBOOL("UsePieMenu"))
-                gPieMenuAttachmentSelf->show(x, y);
+                kokua_attachment_self_pie(object)->show(x, y);
             else
             gMenuAttachmentSelf->show(x, y);
         }

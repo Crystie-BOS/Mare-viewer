@@ -52,6 +52,8 @@
 #include "lltrans.h"
 #include "lltransactiontypes.h"
 #include "llviewercontrol.h"
+#include "llvovolume.h" // <Kokua/>
+#include "llmediaentry.h" // <Kokua/>
 #include "llviewerinventory.h"
 #include "llviewerobjectlist.h"
 #include "llviewerparcelmgr.h"
@@ -766,6 +768,11 @@ bool FSFloaterImport::processPrimCreated(LLViewerObject* object)
     setPrimPosition(UPD_POSITION|UPD_ROTATION|UPD_SCALE, object, position, rotation, scale);
 #endif
 
+    // <Kokua> MOAP
+    static LLCachedControl<bool> restore_media(gSavedSettings, "KokuaImportMedia", true);
+    LLVOVolume* volobjp = dynamic_cast<LLVOVolume*>(object);
+    bool has_media = false;
+    // </Kokua>
     S32 texture_count = (S32)object->getNumTEs();
     for(S32 face = 0; face < texture_count; face++)
     {
@@ -782,9 +789,27 @@ bool FSFloaterImport::processPrimCreated(LLViewerObject* object)
             }
 
             object->setTE((U8)face, texture_entry);
+
+            // <Kokua> MOAP: the region keeps the face's media (URLs, controls, permissions) apart from the
+            // texture entry; set it as the media editor does, and send it below
+            const LLSD& media_data = prim["texture"][face][LLTextureEntry::TEXTURE_MEDIA_DATA_KEY];
+            if (restore_media && volobjp && texture_entry.hasMedia()
+                && media_data.isMap() && media_data.has(LLMediaEntry::HOME_URL_KEY))
+            {
+                volobjp->syncMediaData(face, media_data, false, true);
+                has_media = true;
+            }
+            // </Kokua>
         }
     }
     object->sendTEUpdate();
+    // <Kokua> MOAP: the media data of the whole object, after the texture entries that carry the media flags
+    if (has_media)
+    {
+        LL_DEBUGS("import") << "Sending media data for " << prim_uuid.asString() << LL_ENDL;
+        volobjp->sendMediaDataUpdate();
+    }
+    // </Kokua>
 
     // [FS:CR] Materials
     if(prim.has("materials"))
@@ -1519,7 +1544,10 @@ void FSFloaterImport::uploadAsset(LLUUID asset_id, LLUUID inventory_item)
 
         boost::shared_ptr< LLResourceData> pData( data, resourceDeleter );
 
-        LLCoprocedureManager::instance().enqueueCoprocedure( "FSImporter", "Upload asset", boost::bind( uploadCoroutine, _1, url, body, new_asset_id, asset_type, pData ) );
+        // <Kokua> pools must be initialized before use now; "AssetStorage" is, as in Firestorm
+        //LLCoprocedureManager::instance().enqueueCoprocedure( "FSImporter", "Upload asset", boost::bind( uploadCoroutine, _1, url, body, new_asset_id, asset_type, pData ) );
+        LLCoprocedureManager::instance().enqueueCoprocedure( "AssetStorage", "Upload asset", boost::bind( uploadCoroutine, _1, url, body, new_asset_id, asset_type, pData ) );
+        // </Kokua>
 
         LL_DEBUGS("import") << "Asset upload via capability of " << new_asset_id.asString() << " to " << url << " of " << asset_id.asString() << LL_ENDL;
     }

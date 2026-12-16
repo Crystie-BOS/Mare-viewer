@@ -86,6 +86,7 @@
 #include "llviewertexlayer.h"
 #include "llviewertexturelist.h"
 #include "llviewermenu.h"
+#include "llattachmentsmgr.h" // <Kokua/>
 #include "llviewerobjectlist.h"
 #include "llviewerparcelmgr.h"
 #include "llviewerregion.h"
@@ -3428,31 +3429,7 @@ void LLVOAvatar::idleUpdateLoadingEffect()
         }
         else
         {
-            LLPartSysData particle_parameters;
-
-            // fancy particle cloud designed by Brent
-            particle_parameters.mPartData.mMaxAge            = 4.f;
-            particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
-            particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
-            particle_parameters.mPartData.mStartScale.mV[VY] = 1.0f;
-            particle_parameters.mPartData.mEndScale.mV[VX]   = 0.02f;
-            particle_parameters.mPartData.mEndScale.mV[VY]   = 0.02f;
-            particle_parameters.mPartData.mStartColor        = LLColor4(1, 1, 1, 0.5f);
-            particle_parameters.mPartData.mEndColor          = LLColor4(1, 1, 1, 0.0f);
-            particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
-            particle_parameters.mPartImageID                 = sCloudTexture->getID();
-            particle_parameters.mMaxAge                      = 0.f;
-            particle_parameters.mPattern                     = LLPartSysData::LL_PART_SRC_PATTERN_ANGLE_CONE;
-            particle_parameters.mInnerAngle                  = F_PI;
-            particle_parameters.mOuterAngle                  = 0.f;
-            particle_parameters.mBurstRate                   = 0.02f;
-            particle_parameters.mBurstRadius                 = 0.0f;
-            particle_parameters.mBurstPartCount              = 1;
-            particle_parameters.mBurstSpeedMin               = 0.1f;
-            particle_parameters.mBurstSpeedMax               = 1.f;
-            particle_parameters.mPartData.mFlags             = ( LLPartData::LL_PART_INTERP_COLOR_MASK | LLPartData::LL_PART_INTERP_SCALE_MASK |
-                                                                 LLPartData::LL_PART_EMISSIVE_MASK | // LLPartData::LL_PART_FOLLOW_SRC_MASK |
-                                                                 LLPartData::LL_PART_TARGET_POS_MASK );
+            LLPartSysData particle_parameters = getLoadingCloud(); // <Kokua/>
 
             // do not generate particles for dummy or overly-complex avatars
 //MK by CA
@@ -3464,7 +3441,90 @@ void LLVOAvatar::idleUpdateLoadingEffect()
             }
         }
     }
+
+    // <Kokua> Avatar Cloud preview: our own avatar shows the cloud while the preference is on, and follows its colors
+    if (isSelf())
+    {
+        static LLCachedControl<bool> preview_cloud(gSavedSettings, "KokuaPreviewAvatarCloud", false);
+        std::string preview;
+        if (preview_cloud)
+        {
+            LLPartSysData cloud = getLoadingCloud();
+            // what the shown cloud looks like, to show it again when a color or the texture changes
+            std::ostringstream key;
+            key << cloud.mPartData.mStartColor << cloud.mPartData.mEndColor << cloud.mPartImageID;
+            preview = key.str();
+            if (preview != mCloudPreview || !mPartSourcep) // LL takes the cloud away when the avatar finishes loading
+            {
+                setParticleSource(cloud, getID());
+            }
+        }
+        else if (!mCloudPreview.empty() && isFullyLoaded())
+        {
+            deleteParticleSource();
+        }
+        mCloudPreview = preview;
+    }
+    // </Kokua>
 }
+
+// <Kokua> The particles of the loading cloud, with the colors and the texture chosen in Preferences > Kokua > Avatar Cloud,
+// Imprudence's magenta for the accounts that did not choose
+//static
+LLPartSysData LLVOAvatar::getLoadingCloud()
+{
+    LLPartSysData particle_parameters;
+
+    // fancy particle cloud designed by Brent
+    particle_parameters.mPartData.mMaxAge            = 4.f;
+    particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
+    particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
+    // <Kokua> As Imprudence's cloud.xml: rounder particles, born spread around the avatar, so the cloud is airy
+    //particle_parameters.mPartData.mStartScale.mV[VY] = 1.0f;
+    particle_parameters.mPartData.mStartScale.mV[VY] = 0.8f;
+    // </Kokua>
+    particle_parameters.mPartData.mEndScale.mV[VX]   = 0.02f;
+    particle_parameters.mPartData.mEndScale.mV[VY]   = 0.02f;
+    particle_parameters.mPartData.mStartColor        = LLColor4(1, 1, 1, 0.5f);
+    particle_parameters.mPartData.mEndColor          = LLColor4(1, 1, 1, 0.0f);
+    particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
+    particle_parameters.mPartImageID                 = sCloudTexture->getID();
+    particle_parameters.mMaxAge                      = 0.f;
+    particle_parameters.mPattern                     = LLPartSysData::LL_PART_SRC_PATTERN_ANGLE_CONE;
+    particle_parameters.mInnerAngle                  = F_PI;
+    particle_parameters.mOuterAngle                  = 0.f;
+    particle_parameters.mBurstRate                   = 0.02f;
+    // <Kokua>
+    //particle_parameters.mBurstRadius                 = 0.0f;
+    particle_parameters.mBurstRadius                 = 0.3f;
+    // </Kokua>
+    particle_parameters.mBurstPartCount              = 1;
+    particle_parameters.mBurstSpeedMin               = 0.1f;
+    particle_parameters.mBurstSpeedMax               = 1.f;
+    particle_parameters.mPartData.mFlags             = ( LLPartData::LL_PART_INTERP_COLOR_MASK | LLPartData::LL_PART_INTERP_SCALE_MASK |
+                                                         LLPartData::LL_PART_EMISSIVE_MASK | // LLPartData::LL_PART_FOLLOW_SRC_MASK |
+                                                         LLPartData::LL_PART_TARGET_POS_MASK );
+
+    static LLCachedControl<LLColor4> start_color(gSavedPerAccountSettings, "KokuaCloudStartColor", LLColor4(0.9f, 0.f, 0.8f, 0.7f));
+    static LLCachedControl<LLColor4> end_color(gSavedPerAccountSettings, "KokuaCloudEndColor", LLColor4(0.75f, 0.47f, 0.81f, 0.f));
+    static LLCachedControl<std::string> texture(gSavedPerAccountSettings, "KokuaCloudTexture", "");
+    static LLCachedControl<F32> brightness(gSavedPerAccountSettings, "KokuaCloudBrightness", 1.f);
+    // The particles are emissive, so the brightness dims their colors; the transparency stays
+    const F32 dim = llclamp((F32)brightness, 0.1f, 1.f);
+    LLColor4 start = start_color;
+    LLColor4 end = end_color;
+    start.setVec(start.mV[VRED] * dim, start.mV[VGREEN] * dim, start.mV[VBLUE] * dim, start.mV[VALPHA]);
+    end.setVec(end.mV[VRED] * dim, end.mV[VGREEN] * dim, end.mV[VBLUE] * dim, end.mV[VALPHA]);
+    particle_parameters.mPartData.mStartColor = start;
+    particle_parameters.mPartData.mEndColor = end;
+    LLUUID texture_id;
+    if (texture_id.set(texture(), false) && texture_id.notNull())
+    {
+        particle_parameters.mPartImageID = texture_id;
+    }
+    return particle_parameters;
+}
+// </Kokua>
 
 void LLVOAvatar::idleUpdateWindEffect()
 {
@@ -10565,7 +10625,15 @@ void LLVOAvatar::processAvatarAppearance( LLMessageSystem* mesgsys )
     // making it consistent with what we see on the screen.
     if (isSelf())
     {
-        handle_rebake_textures(); // included in llviewermenu
+        // <Kokua> Only the local part of a rebake here. A full rebake asks the server for a new COF version and a new bake,
+        // whose appearance message comes back here: a rebake loop, once a second.
+        //handle_rebake_textures(); // included in llviewermenu
+        if (isAgentAvatarValid())
+        {
+            gAgentAvatarp->forceBakeAllTextures(true);
+            LLAttachmentsMgr::instance().refreshAttachments();
+        }
+        // </Kokua>
     }
 
     // We also need to reset the skeleton of this avatar because Bento-animated attachments

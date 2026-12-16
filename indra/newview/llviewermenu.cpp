@@ -31,7 +31,9 @@
 #endif
 
 #include "llviewermenu.h"
+#include "llpanelpeople.h" // <Kokua/> Alert When Nearby
 #include "kokuahiddenuibutton.h"
+#include "kokuainventoryundo.h"   // <Kokua/> Undo / Redo name the inventory step
 
 // linden library includes
 #include "indra_constants.h"
@@ -221,6 +223,13 @@ LLMenuBarGL     *gMenuBarView = NULL;
 LLViewerMenuHolderGL    *gMenuHolder = NULL;
 LLMenuGL        *gPopupMenuView = NULL;
 LLMenuGL        *gEditMenu = NULL;
+
+// <Kokua> the main menu layout of this session (KokuaMainMenuLayout as it was at startup)
+static const U32 KOKUA_MENU_LAYOUT_KOKUA = 0;
+static const U32 KOKUA_MENU_LAYOUT_CLASSIC = 1;
+static const U32 KOKUA_MENU_LAYOUT_IMPRUDENCE = 2;
+static U32 sKokuaMenuLayout = KOKUA_MENU_LAYOUT_KOKUA;
+// </Kokua>
 LLMenuBarGL     *gLoginMenuBarView = NULL;
 
 // Context menus
@@ -238,6 +247,7 @@ PieMenu     *gPieMenuObject = NULL;
 PieMenu     *gPieMenuAttachmentSelf = NULL;
 PieMenu     *gPieMenuAttachmentOther = NULL;
 PieMenu     *gPieMenuLand   = NULL;
+PieMenu     *gPieMenuHUD    = NULL;   // <Kokua/> only in the Imprudence pie layout
 
 const std::string SAVE_INTO_TASK_INVENTORY("Save Object Back to Object Contents");
 
@@ -615,29 +625,36 @@ void init_menus()
         "menu_mute_particle.xml", gMenuHolder, registry);
 
 // ## Zi: Pie menu
+    // <Kokua> KokuaPieMenuLayout: Kokua's pies, or Imprudence's layout (menu_pie_*_imprudence.xml) with a HUD pie
+    const bool imprudence_pies = gSavedSettings.getU32("KokuaPieMenuLayout") == 1;
+    const std::string pie_suffix = imprudence_pies ? "_imprudence.xml" : ".xml";
     gPieMenuAvatarSelf = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_avatar_self.xml", gMenuHolder, registry);
+        "menu_pie_avatar_self" + pie_suffix, gMenuHolder, registry);
     gPieMenuAvatarOther = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_avatar_other.xml", gMenuHolder, registry);
+        "menu_pie_avatar_other" + pie_suffix, gMenuHolder, registry);
 
     // added "Pie" to the control names to keep them unique
     gPieDetachScreenMenu = gMenuHolder->getChild<PieMenu>("Pie Object Detach HUD", true);
     gPieDetachMenu = gMenuHolder->getChild<PieMenu>("Pie Object Detach", true);
 
     gPieMenuObject = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_object.xml", gMenuHolder, registry);
+        "menu_pie_object" + pie_suffix, gMenuHolder, registry);
 
     // added "Pie" to the control names to keep them unique
     gPieAttachScreenMenu = gMenuHolder->getChild<PieMenu>("Pie Object Attach HUD");
     gPieAttachMenu = gMenuHolder->getChild<PieMenu>("Pie Object Attach");
 
     gPieMenuAttachmentSelf = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_attachment_self.xml", gMenuHolder, registry);
+        "menu_pie_attachment_self" + pie_suffix, gMenuHolder, registry);
     gPieMenuAttachmentOther = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_attachment_other.xml", gMenuHolder, registry);
+        "menu_pie_attachment_other" + pie_suffix, gMenuHolder, registry);
 
     gPieMenuLand = LLUICtrlFactory::createFromFile<PieMenu>(
-        "menu_pie_land.xml", gMenuHolder, registry);
+        "menu_pie_land" + pie_suffix, gMenuHolder, registry);
+    if (imprudence_pies)
+    {
+        gPieMenuHUD = LLUICtrlFactory::createFromFile<PieMenu>("menu_pie_hud_imprudence.xml", gMenuHolder, registry);
+    }
     ///
     /// set up the colors
     ///
@@ -663,13 +680,29 @@ void init_menus()
     {
         color = LLUIColorTable::instance().getColor( "MenuNonProductionBgColor" );
     }
+    // <Kokua> three main menu layouts; the old KokuaClassicMainMenu switch moves to KokuaMainMenuLayout once
+    if (gSavedSettings.getBOOL("KokuaClassicMainMenu"))
+    {
+        if (gSavedSettings.getU32("KokuaMainMenuLayout") == KOKUA_MENU_LAYOUT_KOKUA)
+        {
+            gSavedSettings.setU32("KokuaMainMenuLayout", KOKUA_MENU_LAYOUT_CLASSIC);
+        }
+        gSavedSettings.setBOOL("KokuaClassicMainMenu", false);
+    }
+    sKokuaMenuLayout = gSavedSettings.getU32("KokuaMainMenuLayout");
     std::string kokuamainmenu = "menu_viewer_kokua.xml";
     std::string kokualoginmenu = "menu_login_kokua.xml";
-    if (gSavedSettings.getBOOL("KokuaClassicMainMenu"))
+    if (sKokuaMenuLayout == KOKUA_MENU_LAYOUT_CLASSIC)
     {
         kokuamainmenu="menu_viewer_kokua_original.xml";
         kokualoginmenu="menu_login_kokua_original.xml";
     }
+    else if (sKokuaMenuLayout == KOKUA_MENU_LAYOUT_IMPRUDENCE)
+    {
+        kokuamainmenu = "menu_viewer_kokua_imprudence.xml";
+        kokualoginmenu = "menu_login_kokua_original.xml";
+    }
+    // </Kokua>
 
     gMenuBarView = LLUICtrlFactory::getInstance()->createFromFile<LLMenuBarGL>(kokuamainmenu, gMenuHolder, LLViewerMenuHolderGL::child_registry_t::instance());
 //kokua we could add a legacy menu here
@@ -7793,13 +7826,78 @@ void print_agent_nvpairs()
 
 void kokua_menus()
 {
-    BOOL kokuaclassic = gSavedSettings.getBOOL("KokuaClassicMainMenu");
-        gMenuBarView->setItemEnabled("Kokua Classic Menus", kokuaclassic);
-            LLSD args;
-            args["MESSAGE"] =
-            llformat("Restart the viewer to apply the new main menu layout" );
-            LLNotificationsUtil::add("GenericAlert", args);
+    LLSD args;
+    args["MESSAGE"] = llformat("Restart the viewer to apply the new main menu layout");
+    LLNotificationsUtil::add("GenericAlert", args);
 }
+
+// <Kokua> Advanced > Main Menu Layout: the layout chosen, which shows after a restart
+static void kokua_set_menu_layout(const LLSD& param)
+{
+    gSavedSettings.setU32("KokuaMainMenuLayout", (U32)param.asInteger());
+}
+
+static bool kokua_check_menu_layout(const LLSD& param)
+{
+    return gSavedSettings.getU32("KokuaMainMenuLayout") == (U32)param.asInteger();
+}
+
+// <Kokua> Advanced > Pie Menu Layout: Kokua's pies or Imprudence's, after a restart
+static void kokua_set_pie_layout(const LLSD& param)
+{
+    gSavedSettings.setU32("KokuaPieMenuLayout", (U32)param.asInteger());
+}
+
+static bool kokua_check_pie_layout(const LLSD& param)
+{
+    return gSavedSettings.getU32("KokuaPieMenuLayout") == (U32)param.asInteger();
+}
+
+void kokua_pie_layout_changed()
+{
+    LLSD args;
+    args["MESSAGE"] = LLTrans::getString("KokuaPieLayoutRestart");
+    LLNotificationsUtil::add("GenericAlert", args);
+}
+
+// The pie of one's own attachment: the Imprudence layout has a pie of its own for HUDs
+PieMenu* kokua_attachment_self_pie(LLViewerObject* object)
+{
+    return gPieMenuHUD && object && object->isHUDAttachment() ? gPieMenuHUD : gPieMenuAttachmentSelf;
+}
+
+// The Imprudence layout shows the Tools menu only while building, as Imprudence did
+void kokua_update_build_menu(bool building)
+{
+    static bool shown = false;   // the menu file starts with Tools hidden
+    if (gMenuBarView && sKokuaMenuLayout == KOKUA_MENU_LAYOUT_IMPRUDENCE && building != shown)
+    {
+        shown = building;
+        gMenuBarView->setItemVisible("BuildTools", building);
+    }
+}
+
+// Imprudence's View > Teleport History [Alt+H]: the Teleport History tab of Places
+static void kokua_toggle_teleport_history()
+{
+    LLPanel* history = LLFloaterSidePanelContainer::getPanel("places", "Teleport History");
+    if (history && history->isInVisibleChain())
+    {
+        LLFloaterReg::hideInstance("places");
+    }
+    else
+    {
+        LLFloaterReg::showInstance("places");
+        LLFloaterSidePanelContainer::showPanel("places", LLSD().with("type", "open_teleport_history_tab"));
+    }
+}
+
+static bool kokua_check_teleport_history()
+{
+    LLPanel* history = LLFloaterSidePanelContainer::getPanel("places", "Teleport History");
+    return history && history->isInVisibleChain();
+}
+// </Kokua>
 
 void show_debug_menus()
 {
@@ -10965,6 +11063,30 @@ class FSToolsUndeform : public view_listener_t
 };
 // </FS:CR> FIRE-4345: Undeform
 // <FS:CR> Add to contact set
+// <Kokua> Alert When Nearby, for the avatar of the pie
+class KokuaAvatarRadarWatch : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        LLVOAvatar* avatarp = find_avatar_from_object(LLSelectMgr::getInstance()->getSelection()->getPrimaryObject());
+        if (avatarp)
+        {
+            LLPanelPeople::toggleRadarWatch(avatarp->getID());
+        }
+        return true;
+    }
+};
+
+class KokuaAvatarCheckRadarWatch : public view_listener_t
+{
+    bool handleEvent(const LLSD& userdata)
+    {
+        LLVOAvatar* avatarp = find_avatar_from_object(LLSelectMgr::getInstance()->getSelection()->getPrimaryObject());
+        return avatarp && LLPanelPeople::isRadarWatched(avatarp->getID());
+    }
+};
+// </Kokua>
+
 class FSAddToContactSet : public view_listener_t
 {
     bool handleEvent(const LLSD& userdata)
@@ -11593,9 +11715,10 @@ void handle_rebake_textures()
             LLPointer<LLInventoryCallback> cb = new LLUpdateAppearanceOnDestroy;
             LLAppearanceMgr::instance().enforceCOFItemRestrictions (cb);
 //mk from HB
+            // <Kokua> Only here: syncCofVersionAndRefresh() asks for the bake itself, once the server has the new version
+            LLAppearanceMgr::instance().requestServerAppearanceUpdate();
         }
 // [/SL:KB]
-        LLAppearanceMgr::instance().requestServerAppearanceUpdate();
     }
     reset_mesh_lod(gAgentAvatarp); // <FS:Ansariel> Reset Mesh LOD
 //MK
@@ -11608,14 +11731,32 @@ void handle_rebake_textures()
 void handle_refresh_scene()
 {
     if (!isAgentAvatarValid()) return;
-    // on RLV this won't do anything this the control it toggles to refresh the scene
-    // is currently forced on lower down, so use this to also do a much more fundamental
-    // kick by restarting the region's object sync with the viewer to try to recover from
-    // items getting lost at login (dropped UDP cache probes, I believe)
-    gSavedSettings.setBOOL("VertexShaderEnable",false);
-    LL_WARNS("Rendering") << "Vertex shaders unloaded / refresh scene" << LL_ENDL; //Purpose is to also kill a little time without sleeping.
-    //need an event here looking at llvowlsky
-    gSavedSettings.setBOOL("VertexShaderEnable",true);
+    // <Kokua> Rebuilds every object and avatar in view: their geometry, textures and place in the spatial partition,
+    // for objects that do not show or show wrong. VertexShaderEnable, toggled here before, is no longer a setting.
+    LL_INFOS("Rendering") << "Refresh scene" << LL_ENDL;
+    S32 count = 0;
+    for (S32 i = 0; i < gObjectList.getNumObjects(); ++i)
+    {
+        LLViewerObject* object = gObjectList.getObject(i);
+        if (object && !object->isDead() && object->mDrawable.notNull())
+        {
+            gPipeline.markRebuild(object->mDrawable, LLDrawable::REBUILD_ALL);
+            gPipeline.markTextured(object->mDrawable);
+            gPipeline.markPartitionMove(object->mDrawable);
+            ++count;
+        }
+    }
+    // The draw batches of every region and the screen buffers too, as when the antialiasing changes
+    gPipeline.rebuildDrawInfo();
+    if (gPipeline.isInit())
+    {
+        gPipeline.releaseGLBuffers();
+        gPipeline.createGLBuffers();
+    }
+    LLStringUtil::format_map_t args;
+    args["[COUNT]"] = llformat("%d", count);
+    report_to_nearby_chat(LLTrans::getString("KokuaSceneRefreshed", args));
+    // Also restarts the region's object sync, to recover objects lost at login (dropped UDP cache probes)
     LLWorld::getInstance()->requestObjects();
 }
 
@@ -12522,6 +12663,15 @@ static void register_agent_ui_callbacks()
     global_enable.add("Avatar.IsPicksTabOpen", boost::bind(&LLAvatarActions::myPicksTabVisible));
 }
 
+// <Kokua> Edit > Undo / Redo name what they do in the inventory ("Undo Rename Folder")
+static bool enable_edit_undo(LLUICtrl* ctrl, bool undo)
+{
+    LLEditMenuHandler* handler = LLEditMenuHandler::gEditMenuHandler;
+    KokuaInventoryUndo::labelMenuItem(ctrl, undo, KokuaInventoryUndo::handles(handler));
+    return handler && (undo ? handler->canUndo() : handler->canRedo());
+}
+// </Kokua>
+
 void initialize_edit_menu()
 {
     view_listener_t::addMenu(new LLEditUndo(), "Edit.Undo");
@@ -12533,8 +12683,13 @@ void initialize_edit_menu()
     view_listener_t::addMenu(new LLEditSelectAll(), "Edit.SelectAll");
     view_listener_t::addMenu(new LLEditDeselect(), "Edit.Deselect");
     view_listener_t::addMenu(new LLEditTakeOff(), "Edit.TakeOff");
-    view_listener_t::addMenu(new LLEditEnableUndo(), "Edit.EnableUndo");
-    view_listener_t::addMenu(new LLEditEnableRedo(), "Edit.EnableRedo");
+    // <Kokua> with the item, to name the inventory step
+    //view_listener_t::addMenu(new LLEditEnableUndo(), "Edit.EnableUndo");
+    //view_listener_t::addMenu(new LLEditEnableRedo(), "Edit.EnableRedo");
+    LLUICtrl::EnableCallbackRegistry::Registrar& enable = LLUICtrl::EnableCallbackRegistry::currentRegistrar();
+    enable.add("Edit.EnableUndo", boost::bind(&enable_edit_undo, _1, true));
+    enable.add("Edit.EnableRedo", boost::bind(&enable_edit_undo, _1, false));
+    // </Kokua>
     view_listener_t::addMenu(new LLEditEnableCut(), "Edit.EnableCut");
     view_listener_t::addMenu(new LLEditEnableCopy(), "Edit.EnableCopy");
     view_listener_t::addMenu(new LLEditEnablePaste(), "Edit.EnablePaste");
@@ -12832,6 +12987,14 @@ void initialize_menus()
     // Advanced > UI
     commit.add("Advanced.WebBrowserTest", boost::bind(&handle_web_browser_test, _2));   // sigh! this one opens the MEDIA browser
     commit.add("Advanced.WebContentTest", boost::bind(&handle_web_content_test, _2));   // this one opens the Web Content floater
+    // <Kokua> main menu layouts
+    commit.add("Kokua.SetMainMenuLayout", boost::bind(&kokua_set_menu_layout, _2));
+    enable.add("Kokua.CheckMainMenuLayout", boost::bind(&kokua_check_menu_layout, _2));
+    commit.add("Kokua.SetPieMenuLayout", boost::bind(&kokua_set_pie_layout, _2));
+    enable.add("Kokua.CheckPieMenuLayout", boost::bind(&kokua_check_pie_layout, _2));
+    commit.add("Kokua.ToggleTeleportHistory", boost::bind(&kokua_toggle_teleport_history));
+    enable.add("Kokua.CheckTeleportHistory", boost::bind(&kokua_check_teleport_history));
+    // </Kokua>
     commit.add("Advanced.ShowGroup", boost::bind(&handle_show_group));
     commit.add("Advanced.ShowURL", boost::bind(&handle_show_url, _2));
     commit.add("Advanced.ReportBug", boost::bind(&handle_report_bug, _2));
@@ -13188,6 +13351,8 @@ void initialize_menus()
 
     // <FS:CR> Add to contact set
     view_listener_t::addMenu(new FSAddToContactSet(), "Avatar.AddToContactSet");
+    view_listener_t::addMenu(new KokuaAvatarRadarWatch(), "Avatar.ToggleRadarWatch"); // <Kokua/>
+    view_listener_t::addMenu(new KokuaAvatarCheckRadarWatch(), "Avatar.CheckRadarWatch"); // <Kokua/>
     // <FS:Techwolf Lupindo> export
     view_listener_t::addMenu(new FSObjectExport(), "Object.Export");
     view_listener_t::addMenu(new FSObjectExportCollada(), "Object.ExportCollada");

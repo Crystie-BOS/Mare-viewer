@@ -76,23 +76,30 @@ void play(const LLUUID& sound)
     }
 }
 
-bool handleMessage(const LLSD& msg, const LLUUID& id)
+bool hasSound(const LLUUID& id)
 {
     static LLCachedControl<bool> custom_sounds(gSavedSettings, "KokuaIMCustomSounds", true);
 
-    // The first message of the other participants since the conversation was last looked at
-    const bool first = msg["participant_unread"].asInteger() <= 1;
-
-    const LLSD entry = custom_sounds ? getEntry(id) : LLSD();
-    if (entry.isMap() && entry["sound"].asUUID().notNull())
+    if (!custom_sounds)
     {
-        if (first && (!gAgent.isDoNotDisturb() || entry["dnd"].asBoolean()))
-        {
-            play(entry["sound"].asUUID());
-        }
-        return true;    // its own sound, once: never the usual one
+        return false;
     }
-    return false;
+    const LLSD entry = getEntry(id);
+    return entry.isMap() && entry["sound"].asUUID().notNull();
+}
+
+bool playForNewSession(const LLUUID& id)
+{
+    if (!hasSound(id))
+    {
+        return false;
+    }
+    const LLSD entry = getEntry(id);
+    if (!gAgent.isDoNotDisturb() || entry["dnd"].asBoolean())
+    {
+        play(entry["sound"].asUUID());
+    }
+    return true;
 }
 
 }

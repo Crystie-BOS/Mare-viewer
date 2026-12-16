@@ -47,7 +47,19 @@ namespace
     // Occurrence checks and grouped lookup share the same clock tolerances.
     constexpr S64 MAX_LOCAL_CLOCK_SKEW = 59;
     constexpr S64 MAX_DELIVERY_DELAY = 60;
-    constexpr S64 MAX_SERVICE_LEAD = 5;
+    // <Kokua> A receipt is stamped with time_corrected(), whose server offset is taken at login and runs late by the
+    // login latency (6 to 10 s seen): with only 5 s, received IMs came back from the service as grey duplicates.
+    // The corrected clock gets the same tolerance as a local send.
+    //constexpr S64 MAX_SERVICE_LEAD = 5;
+    constexpr S64 MAX_SERVICE_LEAD = MAX_LOCAL_CLOCK_SKEW;
+    // </Kokua>
+
+    // <Kokua> The service sender of a live row: a logged offer is shown from the system, not from its giver
+    const LLSD& liveSender(const LLSD& message)
+    {
+        return message.has("chat_service_from_id") ? message["chat_service_from_id"] : message["from_id"];
+    }
+    // </Kokua>
 
     bool cleanText(const std::string& value, size_t limit)
     {
@@ -348,9 +360,15 @@ bool sameDirectHistoryOccurrence(const LLSD& history, const LLSD& timed)
 
     // UUIDs are authoritative when available; plaintext otherwise identifies
     // its sender by the resident username, including complete-name spellings.
-    const bool same_sender = history["from_id"].isDefined() && timed["from_id"].isDefined()
-        ? history["from_id"].asUUID() == timed["from_id"].asUUID()
+    // <Kokua> a logged inventory offer names its giver apart
+    //const bool same_sender = history["from_id"].isDefined() && timed["from_id"].isDefined()
+    //    ? history["from_id"].asUUID() == timed["from_id"].asUUID()
+    //    : sameDirectSenderName(history["from"].asString(), timed["from"].asString());
+    const LLSD& timed_from_id = service ? liveSender(timed) : timed["from_id"];
+    const bool same_sender = history["from_id"].isDefined() && timed_from_id.isDefined()
+        ? history["from_id"].asUUID() == timed_from_id.asUUID()
         : sameDirectSenderName(history["from"].asString(), timed["from"].asString());
+    // </Kokua>
     if (!same_sender)
     {
         return false;
@@ -594,7 +612,10 @@ static std::vector<std::pair<size_t, size_t>> serviceMatches(
         if (!delivery["timestamp"].isInteger() || delivery["timestamp"].asInteger() <= 0) continue;
         const std::string source = delivery["chat_service_time_source"].asString();
         const bool local = source == "local";
-        if (!delivery["from_id"].isDefined() || (!local && !complete_ids))
+        // <Kokua> a logged inventory offer names its giver apart
+        //if (!delivery["from_id"].isDefined() || (!local && !complete_ids))
+        if (!liveSender(delivery).isDefined() || (!local && !complete_ids))
+        // </Kokua>
         {
             for (size_t row = 0; row < service.size(); ++row)
             {
@@ -609,7 +630,10 @@ static std::vector<std::pair<size_t, size_t>> serviceMatches(
         }
         const LLSD& body = delivery["chat_service_original_text"].isString()
             ? delivery["chat_service_original_text"] : delivery["message"];
-        const auto found = groups.find({delivery["from_id"].asUUID(), body.asString()});
+        // <Kokua>
+        //const auto found = groups.find({delivery["from_id"].asUUID(), body.asString()});
+        const auto found = groups.find({liveSender(delivery).asUUID(), body.asString()});
+        // </Kokua>
         if (found == groups.end()) continue;
         auto& group = found->second;
         const S64 timestamp = delivery["timestamp"].asInteger();
@@ -1051,6 +1075,16 @@ LLSD incomingContext(const LLSD& original_text, bool online)
     return context;
 }
 
+// <Kokua> Inventory offers are logged in the IM as a notification text, from the system. The service keeps
+// the same offer as the bare item name from its giver: without this pairing it came back as a grey repeat.
+LLSD inventoryOfferContext(const std::string& item_name, const LLUUID& giver_id)
+{
+    LLSD context = incomingContext(item_name, true);
+    context["chat_service_from_id"] = giver_id;
+    return context;
+}
+// </Kokua>
+
 LLSD captureLiveMessage(const std::string& text, U32& timestamp, const LLSD& context, U32 now)
 {
     LLSD captured = context;
@@ -1075,6 +1109,12 @@ void recordLiveMessage(LLSD& message, const LLSD& context, U32 logged_at)
     message["chat_service_original_text"] = context["chat_service_original_text"];
     message["chat_service_time_source"] = context["chat_service_time_source"];
     message["chat_service_log_timestamp"] = static_cast<S32>(logged_at);
+    // <Kokua> the giver of a logged inventory offer
+    if (context.has("chat_service_from_id"))
+    {
+        message["chat_service_from_id"] = context["chat_service_from_id"];
+    }
+    // </Kokua>
 
     // Keep the original pre-send boundary through translation and later reloads.
     if (context["chat_service_after_msg_id"].isString())

@@ -47,6 +47,7 @@ private:
     void onClickCreatorProfile();
     void onClickObjectProfile();
     void onClickTouch();
+    void onClickShowInInventory();
     LLViewerObject* getSelectedAttachment() const;
     bool canTouchSelected() const;
     void setCell(const LLUUID& object_id, S32 column, const std::string& value);

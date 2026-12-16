@@ -4344,8 +4344,18 @@ Try enclosing path to the editor with double quotes.
   <string name="KokuaRegexInvalid">Invalid regular expression: [ERROR]</string>
   <string name="KokuaInventoryUndone">Inventory undo: [DONE] change(s) put back.</string>
   <string name="KokuaInventoryRedone">Inventory redo: [DONE] change(s) made again.</string>
+  <string name="KokuaUndoRenameFolder">Rename Folder</string>
+  <string name="KokuaUndoRenameItem">Rename Item</string>
+  <string name="KokuaUndoMoveFolder">Move Folder</string>
+  <string name="KokuaUndoMoveItem">Move Item</string>
+  <string name="KokuaUndoMoveItems">Move [COUNT] Items</string>
+  <string name="KokuaUndoDeleteFolder">Delete Folder</string>
+  <string name="KokuaUndoDeleteItem">Delete Item</string>
+  <string name="KokuaUndoDeleteItems">Delete [COUNT] Items</string>
+  <string name="KokuaUndoChanges">[COUNT] Changes</string>
   <string name="KokuaInventoryUndoSkipped">[SKIPPED] could not be, because they were changed, deleted or moved meanwhile.</string>
   <string name="KokuaPieAll">All</string>
+  <string name="KokuaPieLayoutRestart">Restart the viewer to apply the new pie menu layout.</string>
   <string name="Command_HideUI_Label">Hide controls</string>
   <string name="Command_HUD_Label">HUD attachments</string>
 
@@ -4444,6 +4454,8 @@ Try enclosing path to the editor with double quotes.
 <!--Zoom to position command line zoomto x y [z] response chat-->
   <string name="KokuaCmdLineZoomToUsage">Usage: [COMMAND] x y [z], with x and y between 0 and [WIDTH] in this region. Without z the camera looks at the ground.</string>
   <string name="KokuaCmdLineZoomToTooFar">That position is [DISTANCE]m away, beyond your draw distance of [DRAW_DISTANCE]m. The camera stops at your draw distance.</string>
+<!--Commands > Refresh Scene response chat-->
+  <string name="KokuaSceneRefreshed">Scene refreshed: [COUNT] objects.</string>
 
   <!-- Experience Tools strings -->
   <string name="experience_tools_experience">Experience</string>
@@ -4650,4 +4662,8 @@ and report the problem.
   <string name="day">Day</string>
   <string name="KokuaCompactChatPersonalPronoun">(Me)</string>
   <string name="KokuaCloseTab">Close tab</string>
+  <string name="KokuaFolderTabDrop">Make a tab of this folder</string>
+  <string name="KokuaVisitedDate">[mth,datetime,slt] [day,datetime,slt]</string>
+  <string name="KokuaVisitedDateYear">[mth,datetime,slt] [day,datetime,slt] [year,datetime,slt]</string>
+  <string name="KokuaVisitedDateFull">[weekday,datetime,slt] [mth,datetime,slt] [day,datetime,slt] [year,datetime,slt]</string>
 </strings>

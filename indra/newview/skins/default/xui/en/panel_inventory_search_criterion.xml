@@ -285,7 +285,7 @@
      name="transfer"
      value="transfer" />
   </combo_box>
-  <!-- State: is / is not worn, a favorite, a broken link, a system folder, locked by RLV (is / is not from operator_kind) -->
+  <!-- State: is / is not worn, a favorite, a broken link, a system folder, has links, locked by RLV (is / is not from operator_kind) -->
   <combo_box
    follows="left|top|right"
    height="23"
@@ -308,6 +308,10 @@
      label="Broken link"
      name="broken_link"
      value="broken_link" />
+    <combo_box.item
+     label="Has links"
+     name="linked"
+     value="linked" />
     <combo_box.item
      label="System folder"
      name="system"
