@@ -2863,7 +2863,7 @@ void LLPanelPreference::refreshCloud()
     // none chosen: the viewer's own cloud texture
     texture_ctrl->setValue(texture_id.notNull() ? texture_id : LLViewerTextureManager::getFetchedTextureFromFile("cloud-particle.j2c")->getID());
     texture_ctrl->setEnabled(logged_in);
-    for (const char* name : { "kokua_cloud_preview", "kokua_cloud_start_color", "kokua_cloud_end_color", "kokua_cloud_reset" })
+    for (const char* name : { "kokua_cloud_preview", "kokua_cloud_start_color", "kokua_cloud_end_color", "kokua_cloud_brightness", "kokua_cloud_reset" })
     {
         getChildView(name)->setEnabled(logged_in);
     }
@@ -2900,7 +2900,7 @@ void LLPanelPreference::onCloudTexture(LLUICtrl* ctrl)
 // Back to the viewer's own cloud, the one of the accounts that did not choose
 void LLPanelPreference::onCloudReset()
 {
-    for (const char* name : { "KokuaCloudStartColor", "KokuaCloudEndColor", "KokuaCloudTexture" })
+    for (const char* name : { "KokuaCloudStartColor", "KokuaCloudEndColor", "KokuaCloudBrightness", "KokuaCloudTexture" })
     {
         if (LLControlVariable* control = gSavedPerAccountSettings.getControl(name))
         {
