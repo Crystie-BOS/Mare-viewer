@@ -1175,6 +1175,7 @@ void settings_setup_listeners()
     setting_setup_signal_listener(gSavedSettings, "ShowRlvMenu",show_debug_menus);
     setting_setup_signal_listener(gSavedSettings, "KokuaMainMenuLayout", kokua_menus);   // <Kokua/> was KokuaClassicMainMenu
     setting_setup_signal_listener(gSavedSettings, "KokuaPieMenuLayout", kokua_pie_layout_changed);   // <Kokua/>
+    setting_setup_signal_listener(gSavedSettings, "SkinCurrent", kokua_skin_changed);   // <Kokua/>
     setting_setup_signal_listener(gSavedSettings, "AgentPause", toggle_agent_pause);
     setting_setup_signal_listener(gSavedSettings, "ShowNavbarNavigationPanel", toggle_show_navigation_panel);
     setting_setup_signal_listener(gSavedSettings, "ShowMiniLocationPanel", toggle_show_mini_location_panel);

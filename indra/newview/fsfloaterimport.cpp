@@ -54,6 +54,7 @@
 #include "llviewercontrol.h"
 #include "llvovolume.h" // <Kokua/>
 #include "llmediaentry.h" // <Kokua/>
+#include "material_codes.h" // <Kokua/>
 #include "llviewerinventory.h"
 #include "llviewerobjectlist.h"
 #include "llviewerparcelmgr.h"
@@ -65,6 +66,7 @@
 #include "fsexportperms.h"
 #include <boost/algorithm/string_regex.hpp>
 #include <boost/lexical_cast.hpp>
+#include <set> // <Kokua/>
 #include "llcoros.h"
 #include "llcoproceduremanager.h"
 #include "llsdutil.h"
@@ -223,9 +225,225 @@ void FSFloaterImport::onIdle()
     }
 }
 
+// <Kokua> Import of the XML object backups made by Imprudence and other v1 viewers (Meerkat "prim backup").
+// Such a file holds an LLSD map whose "data" array has one entry per linkset:
+//   root_position, root_rotation, group_body = { local id: prim, ... }
+// Each prim has name, description, position, rotation, scale, phantom, physical, volume, textures and,
+// optionally, flexible, light and sculpt; a child prim has "parent". Positions and rotations of child
+// prims are local to the root, as in an OXP file. Textures were saved beside the XML file as raw J2C
+// files named after their UUID. The backup is turned into an OXP manifest so the rest of the import
+// runs unchanged.
+namespace
+{
+    // Older backups may lack some texture entry values that LLTextureEntry::fromLLSD() requires.
+    LLSD v1_texture_entry(const LLSD& old_te)
+    {
+        LLSD te = old_te;
+        if (!te.has("colors"))
+        {
+            te["colors"] = ll_sd_from_color4(LLColor4::white);
+        }
+        if (!te.has("scales"))
+        {
+            te["scales"] = 1.0;
+        }
+        if (!te.has("scalet"))
+        {
+            te["scalet"] = 1.0;
+        }
+        if (!te.has("offsets"))
+        {
+            te["offsets"] = 0.0;
+        }
+        if (!te.has("offsett"))
+        {
+            te["offsett"] = 0.0;
+        }
+        if (!te.has("imagerot"))
+        {
+            te["imagerot"] = 0.0;
+        }
+        if (!te.has("bump"))
+        {
+            te["bump"] = 0;
+        }
+        if (!te.has("fullbright"))
+        {
+            te["fullbright"] = 0;
+        }
+        if (!te.has("media_flags"))
+        {
+            te["media_flags"] = 0;
+        }
+        return te;
+    }
+
+    // Reads the texture a v1 backup saved beside the XML file, if it is there.
+    bool v1_read_texture(const std::string& folder, const LLUUID& id, LLSD::Binary& data)
+    {
+        const std::string base = folder + gDirUtilp->getDirDelimiter() + id.asString();
+        const std::string names[] = { base, base + ".j2c" };
+        for (const std::string& name : names)
+        {
+            if (!LLFile::isfile(name))
+            {
+                continue;
+            }
+            llifstream file(name.c_str(), std::ios_base::in | std::ios_base::binary);
+            if (!file.is_open())
+            {
+                continue;
+            }
+            data.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+            if (!data.empty())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool convert_v1_backup(const LLSD& backup, const std::string& folder, LLSD& manifest)
+    {
+        if (!backup.isMap() || !backup["data"].isArray())
+        {
+            return false;
+        }
+
+        manifest = LLSD::emptyMap();
+        manifest["format_version"] = OXP_FORMAT_VERSION;
+        manifest["kokua_v1_xml"] = true; // the file names no viewer: populateBackupInfo() says so
+        manifest["linkset"] = LLSD::emptyArray();
+        manifest["prim"] = LLSD::emptyMap();
+        manifest["asset"] = LLSD::emptyMap();
+
+        std::set<LLUUID> textures;
+
+        for (LLSD::array_const_iterator group_iter = backup["data"].beginArray();
+            group_iter != backup["data"].endArray();
+            ++group_iter)
+        {
+            const LLSD& group_body = (*group_iter)["group_body"];
+            if (!group_body.isMap() || group_body.size() == 0)
+            {
+                continue;
+            }
+
+            LLUUID root_id;
+            LLSD children = LLSD::emptyArray();
+            for (LLSD::map_const_iterator prim_iter = group_body.beginMap();
+                prim_iter != group_body.endMap();
+                ++prim_iter)
+            {
+                const LLSD& old_prim = prim_iter->second;
+                LLSD prim;
+                LLUUID prim_id;
+                prim_id.generate();
+
+                if (old_prim.has("name"))
+                {
+                    prim["name"] = old_prim["name"].asString();
+                }
+                if (old_prim.has("description"))
+                {
+                    prim["description"] = old_prim["description"].asString();
+                }
+                prim["position"] = old_prim["position"];
+                prim["rotation"] = old_prim["rotation"];
+                prim["scale"] = old_prim["scale"];
+                prim["material"] = (S32)LL_MCODE_WOOD;
+
+                U32 flags = 0;
+                if (old_prim["physical"].asBoolean())
+                {
+                    flags |= FLAGS_USE_PHYSICS;
+                }
+                if (old_prim["phantom"].asBoolean())
+                {
+                    flags |= FLAGS_PHANTOM;
+                }
+                prim["flags"] = ll_sd_from_U32(flags);
+
+                prim["volume"] = old_prim["volume"];
+                if (old_prim.has("flexible"))
+                {
+                    prim["flexible"] = old_prim["flexible"];
+                }
+                if (old_prim.has("light"))
+                {
+                    prim["light"] = old_prim["light"];
+                }
+                if (old_prim.has("sculpt"))
+                {
+                    prim["sculpt"] = old_prim["sculpt"];
+                    textures.insert(old_prim["sculpt"]["texture"].asUUID());
+                }
+
+                prim["texture"] = LLSD::emptyArray();
+                const LLSD& old_textures = old_prim["textures"];
+                for (LLSD::array_const_iterator te_iter = old_textures.beginArray();
+                    te_iter != old_textures.endArray();
+                    ++te_iter)
+                {
+                    prim["texture"].append(v1_texture_entry(*te_iter));
+                    textures.insert((*te_iter)["imageid"].asUUID());
+                }
+
+                manifest["prim"][prim_id.asString()] = prim;
+
+                // The first prim without a parent is the root; OXP wants it first in the linkset.
+                if (root_id.isNull() && !old_prim.has("parent"))
+                {
+                    root_id = prim_id;
+                }
+                else
+                {
+                    children.append(prim_id);
+                }
+            }
+
+            LLSD linkset = LLSD::emptyArray();
+            if (root_id.notNull())
+            {
+                linkset.append(root_id);
+            }
+            for (LLSD::array_const_iterator child_iter = children.beginArray();
+                child_iter != children.endArray();
+                ++child_iter)
+            {
+                linkset.append(*child_iter);
+            }
+            manifest["linkset"].append(linkset);
+        }
+
+        for (const LLUUID& id : textures)
+        {
+            LLSD::Binary data;
+            if (id.notNull() && v1_read_texture(folder, id, data))
+            {
+                LLSD& asset = manifest["asset"][id.asString()];
+                asset["name"] = id.asString();
+                asset["description"] = "";
+                asset["type"] = LLAssetType::lookup(LLAssetType::AT_TEXTURE);
+                asset["data"] = data;
+            }
+        }
+
+        LL_INFOS("import") << "Converted v1 XML backup: " << manifest["linkset"].size() << " linksets, "
+                           << manifest["prim"].size() << " prims, " << manifest["asset"].size() << " of "
+                           << textures.size() << " textures found beside the file." << LL_ENDL;
+
+        return manifest["linkset"].size() > 0;
+    }
+}
+// </Kokua>
+
 void FSFloaterImport::loadFile()
 {
-    mFilePath = gDirUtilp->getDirName(mFilename);
+    // <Kokua> the folder of the file itself: mFilename was not set yet here
+    //mFilePath = gDirUtilp->getDirName(mFilename);
+    mFilePath = gDirUtilp->getDirName(mFileFullName);
+    // </Kokua>
     mFilename = gDirUtilp->getBaseFileName(mFileFullName);
     LL_INFOS("import") << " Path " << mFilePath << LL_ENDL;
     LL_INFOS("import") << " File Name " << mFilename << LL_ENDL;
@@ -251,7 +469,22 @@ void FSFloaterImport::loadFile()
         }
         else
         {
-            LL_WARNS("import") << "Failed to deserialize " << mFileFullName << LL_ENDL;
+            // <Kokua> not an OXP file: try an XML backup from Imprudence or another v1 viewer
+            //LL_WARNS("import") << "Failed to deserialize " << mFileFullName << LL_ENDL;
+            LLSD backup;
+            filestream.clear();
+            filestream.seekg(0, std::ios::beg);
+            if (LLSDSerialize::fromXML(backup, filestream) != LLSDParser::PARSE_FAILURE
+                && convert_v1_backup(backup, mFilePath, mManifest))
+            {
+                file_loaded = true;
+            }
+            else
+            {
+                mManifest.clear();
+                LL_WARNS("import") << "Failed to deserialize " << mFileFullName << LL_ENDL;
+            }
+            // </Kokua>
         }
     }
     else
@@ -320,8 +553,17 @@ void FSFloaterImport::loadFile()
 void FSFloaterImport::populateBackupInfo()
 {
     childSetTextArg("filename_text", "[FILENAME]", mFilename);
+    // <Kokua> an XML backup of a v1 viewer: the version would be the one of the OXP manifest made from it
+    if (mManifest.has("kokua_v1_xml"))
+    {
+        getChild<LLUICtrl>("client_text")->setValue(getString("client_v1_xml"));
+    }
+    else
+    {
+    // </Kokua>
     childSetTextArg("client_text", "[VERSION]", mManifest["format_version"].asString());
     childSetTextArg("client_text", "[CLIENT]", (mManifest.has("client") ? mManifest["client"].asString() : LLTrans::getString("Unknown")));
+    } // <Kokua/>
     childSetTextArg("author_text", "[AUTHOR]", (mManifest.has("author") ? mManifest["author"].asString() : LLTrans::getString("Unknown")));
     childSetTextArg("author_text", "[GRID]", (mManifest.has("grid") ? "@ " + mManifest["grid"].asString() : LLTrans::getString("Unknown")));
     childSetTextArg("creation_date_text", "[DATE_STRING]", (mManifest.has("creation_date") ? mManifest["creation_date"].asString(): LLTrans::getString("Unknown")));
