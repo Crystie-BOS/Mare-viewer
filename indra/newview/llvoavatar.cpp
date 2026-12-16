@@ -3475,7 +3475,10 @@ LLPartSysData LLVOAvatar::getLoadingCloud()
     particle_parameters.mPartData.mMaxAge            = 4.f;
     particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
     particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
-    particle_parameters.mPartData.mStartScale.mV[VY] = 1.0f;
+    // <Kokua> As Imprudence's cloud.xml: rounder particles, born spread around the avatar, so the cloud is airy
+    //particle_parameters.mPartData.mStartScale.mV[VY] = 1.0f;
+    particle_parameters.mPartData.mStartScale.mV[VY] = 0.8f;
+    // </Kokua>
     particle_parameters.mPartData.mEndScale.mV[VX]   = 0.02f;
     particle_parameters.mPartData.mEndScale.mV[VY]   = 0.02f;
     particle_parameters.mPartData.mStartColor        = LLColor4(1, 1, 1, 0.5f);
@@ -3487,7 +3490,10 @@ LLPartSysData LLVOAvatar::getLoadingCloud()
     particle_parameters.mInnerAngle                  = F_PI;
     particle_parameters.mOuterAngle                  = 0.f;
     particle_parameters.mBurstRate                   = 0.02f;
-    particle_parameters.mBurstRadius                 = 0.0f;
+    // <Kokua>
+    //particle_parameters.mBurstRadius                 = 0.0f;
+    particle_parameters.mBurstRadius                 = 0.3f;
+    // </Kokua>
     particle_parameters.mBurstPartCount              = 1;
     particle_parameters.mBurstSpeedMin               = 0.1f;
     particle_parameters.mBurstSpeedMax               = 1.f;
