@@ -51,6 +51,9 @@
 #include "llviewertexturelist.h"
 #include "llviewerwindow.h"
 #include "llwindow.h"
+//MK
+#include "llagent.h" // RLV @viewtexture and @showinv
+//mk
 
 #include <boost/regex.hpp>
 
@@ -259,6 +262,14 @@ bool KokuaFloaterAssetBrowser::postBuild()
 
 void KokuaFloaterAssetBrowser::onOpen(const LLSD& key)
 {
+//MK
+    // RLV @viewtexture: no texture thumbnails either; @showinv: no inventory either
+    if (gRRenabled && (gAgent.mRRInterface.mContainsViewTexture || gAgent.mRRInterface.mContainsShowinv))
+    {
+        closeFloater();
+        return;
+    }
+//mk
     collectTextures();
     applyFilter();
     layoutCells();
@@ -267,6 +278,14 @@ void KokuaFloaterAssetBrowser::onOpen(const LLSD& key)
 
 void KokuaFloaterAssetBrowser::draw()
 {
+//MK
+    // RLV @viewtexture or @showinv arrived while the window was open
+    if (gRRenabled && (gAgent.mRRInterface.mContainsViewTexture || gAgent.mRRInterface.mContainsShowinv))
+    {
+        closeFloater();
+        return;
+    }
+//mk
     // The bar between the folders and the thumbnails, or the Folders button, changed the grid's size
     if (mGrid && mGrid->getRect().getWidth() != mGridWidth)
     {
