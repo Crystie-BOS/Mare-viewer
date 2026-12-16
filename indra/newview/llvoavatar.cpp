@@ -3498,8 +3498,15 @@ LLPartSysData LLVOAvatar::getLoadingCloud()
     static LLCachedControl<LLColor4> start_color(gSavedPerAccountSettings, "KokuaCloudStartColor", LLColor4(0.9f, 0.f, 0.8f, 0.7f));
     static LLCachedControl<LLColor4> end_color(gSavedPerAccountSettings, "KokuaCloudEndColor", LLColor4(0.75f, 0.47f, 0.81f, 0.f));
     static LLCachedControl<std::string> texture(gSavedPerAccountSettings, "KokuaCloudTexture", "");
-    particle_parameters.mPartData.mStartColor = start_color;
-    particle_parameters.mPartData.mEndColor = end_color;
+    static LLCachedControl<F32> brightness(gSavedPerAccountSettings, "KokuaCloudBrightness", 1.f);
+    // The particles are emissive, so the brightness dims their colors; the transparency stays
+    const F32 dim = llclamp((F32)brightness, 0.1f, 1.f);
+    LLColor4 start = start_color;
+    LLColor4 end = end_color;
+    start.setVec(start.mV[VRED] * dim, start.mV[VGREEN] * dim, start.mV[VBLUE] * dim, start.mV[VALPHA]);
+    end.setVec(end.mV[VRED] * dim, end.mV[VGREEN] * dim, end.mV[VBLUE] * dim, end.mV[VALPHA]);
+    particle_parameters.mPartData.mStartColor = start;
+    particle_parameters.mPartData.mEndColor = end;
     LLUUID texture_id;
     if (texture_id.set(texture(), false) && texture_id.notNull())
     {

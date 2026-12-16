@@ -875,6 +875,24 @@ Texture:
                 <texture_picker.commit_callback
                  function="Pref.KokuaCloudTexture" />
             </texture_picker>
+            <slider
+             can_edit_text="true"
+             control_name="KokuaCloudBrightness"
+             decimal_digits="2"
+             follows="left|top"
+             height="16"
+             increment="0.05"
+             initial_value="1"
+             label="Brightness:"
+             label_width="90"
+             layout="topleft"
+             left="15"
+             max_val="1"
+             min_val="0.1"
+             name="kokua_cloud_brightness"
+             tool_tip="How bright the cloud glows: lower is dimmer; 1 shows the colors as chosen, as in Imprudence"
+             top_pad="10"
+             width="300" />
             <button
              follows="left|top"
              height="23"
