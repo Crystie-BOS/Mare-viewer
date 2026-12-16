@@ -3479,7 +3479,10 @@ LLPartSysData LLVOAvatar::getLoadingCloud()
     particle_parameters.mPartData.mMaxAge            = 4.f;
     particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
     particle_parameters.mPartData.mStartScale.mV[VX] = 0.8f;
-    particle_parameters.mPartData.mStartScale.mV[VY] = 1.0f;
+    // <Kokua> As Imprudence's cloud.xml: rounder particles, born spread around the avatar, so the cloud is airy
+    //particle_parameters.mPartData.mStartScale.mV[VY] = 1.0f;
+    particle_parameters.mPartData.mStartScale.mV[VY] = 0.8f;
+    // </Kokua>
     particle_parameters.mPartData.mEndScale.mV[VX]   = 0.02f;
     particle_parameters.mPartData.mEndScale.mV[VY]   = 0.02f;
     particle_parameters.mPartData.mStartColor        = LLColor4(1, 1, 1, 0.5f);
@@ -3491,7 +3494,10 @@ LLPartSysData LLVOAvatar::getLoadingCloud()
     particle_parameters.mInnerAngle                  = F_PI;
     particle_parameters.mOuterAngle                  = 0.f;
     particle_parameters.mBurstRate                   = 0.02f;
-    particle_parameters.mBurstRadius                 = 0.0f;
+    // <Kokua>
+    //particle_parameters.mBurstRadius                 = 0.0f;
+    particle_parameters.mBurstRadius                 = 0.3f;
+    // </Kokua>
     particle_parameters.mBurstPartCount              = 1;
     particle_parameters.mBurstSpeedMin               = 0.1f;
     particle_parameters.mBurstSpeedMax               = 1.f;
@@ -3502,8 +3508,15 @@ LLPartSysData LLVOAvatar::getLoadingCloud()
     static LLCachedControl<LLColor4> start_color(gSavedPerAccountSettings, "KokuaCloudStartColor", LLColor4(0.9f, 0.f, 0.8f, 0.7f));
     static LLCachedControl<LLColor4> end_color(gSavedPerAccountSettings, "KokuaCloudEndColor", LLColor4(0.75f, 0.47f, 0.81f, 0.f));
     static LLCachedControl<std::string> texture(gSavedPerAccountSettings, "KokuaCloudTexture", "");
-    particle_parameters.mPartData.mStartColor = start_color;
-    particle_parameters.mPartData.mEndColor = end_color;
+    static LLCachedControl<F32> brightness(gSavedPerAccountSettings, "KokuaCloudBrightness", 1.f);
+    // The particles are emissive, so the brightness dims their colors; the transparency stays
+    const F32 dim = llclamp((F32)brightness, 0.1f, 1.f);
+    LLColor4 start = start_color;
+    LLColor4 end = end_color;
+    start.setVec(start.mV[VRED] * dim, start.mV[VGREEN] * dim, start.mV[VBLUE] * dim, start.mV[VALPHA]);
+    end.setVec(end.mV[VRED] * dim, end.mV[VGREEN] * dim, end.mV[VBLUE] * dim, end.mV[VALPHA]);
+    particle_parameters.mPartData.mStartColor = start;
+    particle_parameters.mPartData.mEndColor = end;
     LLUUID texture_id;
     if (texture_id.set(texture(), false) && texture_id.notNull())
     {
