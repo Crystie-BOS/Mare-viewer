@@ -122,6 +122,17 @@
         <key>Value</key>
             <string />
         </map>
+    <key>KokuaCloudBrightness</key>
+        <map>
+        <key>Comment</key>
+            <string>[Experimental] Brightness of the particles of the cloud shown for avatars still loading, from 0.1 (dim) to 1 (the colors as chosen) (Preferences &gt; Kokua &gt; Avatar Cloud)</string>
+        <key>Persist</key>
+            <integer>1</integer>
+        <key>Type</key>
+            <string>F32</string>
+        <key>Value</key>
+            <real>1.0</real>
+        </map>
     <key>KokuaPieMenuCenterGoesBack</key>
         <map>
         <key>Comment</key>
