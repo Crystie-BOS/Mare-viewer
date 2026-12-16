@@ -15,7 +15,13 @@
      image_unselected="PushButton_Off"
      image_disabled="PushButton_Disabled"
      image_disabled_selected="PushButton_Selected_Disabled" />
+    <!-- <Kokua> was bg_writeable_color="MenuDefaultBgColor", now colors of its own that a skin can change, and a border
+         in the skin's colors only (transparent in Kokua) -->
     <gesture_combo_list.combo_list 
-     bg_writeable_color="MenuDefaultBgColor"
+     bg_writeable_color="DropDownListBgColor"
+     draw_border="true"
+     border_shows_focus="false"
+     border.shadow_dark_color="DropDownListBorderDark"
+     border.highlight_light_color="DropDownListBorderLight"
      scroll_bar_bg_visible="false" />
 </gesture_combo_list>

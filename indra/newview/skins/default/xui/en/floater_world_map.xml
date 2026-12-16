@@ -603,7 +603,7 @@
     </button>
     <scroll_list
      draw_stripes="false"
-     bg_writeable_color="MouseGray"
+     bg_writeable_color="WorldMapSearchBgColor"
      follows="all"
      height="80"
      layout="topleft"

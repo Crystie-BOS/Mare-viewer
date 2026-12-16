@@ -464,7 +464,7 @@
           <icon
            follows="bottom|left|right"
            height="25"
-           image_name="Toolbar_Middle_Off"
+           image_name="Toolbar_Filler"
            layout="topleft"
            left="0"
            top="0"

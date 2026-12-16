@@ -3581,6 +3581,40 @@
                  parameter="1" />
             </menu_item_check>
         </menu>
+        <menu
+         label="Skin"
+         name="Skin">
+            <menu_item_check
+             label="Kokua"
+             name="Skin Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="default" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="default" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Skin Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="imprudence" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="imprudence" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence Dark"
+             name="Skin Imprudence Dark">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="imprudence_dark" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="imprudence_dark" />
+            </menu_item_check>
+        </menu>
     </menu>
     <menu
      create_jump_keys="true"
