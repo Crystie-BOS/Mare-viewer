@@ -1886,6 +1886,9 @@ void LLChatHistory::appendMessage(const LLChat& chat, const LLSD &args, const LL
                 mEditor->appendText(tp_text + " <nolink>" + chat.mFromName + "</nolink>",
                     prependNewLineState, body_message_params);
                                 prependNewLineState = false;
+                // <Kokua> the lines under the band go on their own lines
+                prependNewLineState = !chat.mText.empty();
+                // </Kokua>
             }
             else
             {
@@ -2010,7 +2013,10 @@ void LLChatHistory::appendMessage(const LLChat& chat, const LLSD &args, const LL
         }
     }
     // usual messages showing
-    else if (!teleport_separator)
+    // <Kokua> and the lines under the band of a teleport's arrival
+    //else if (!teleport_separator)
+    else if (!teleport_separator || !chat.mText.empty())
+    // </Kokua>
     {
         std::string message = irc_me ? chat.mText.substr(3) : chat.mText;
 

@@ -3277,7 +3277,10 @@ void process_agent_movement_complete(LLMessageSystem* msg, void**)
         LL_INFOS("Teleport") << "Agent movement complete, setting state to TELEPORT_START_ARRIVAL" << LL_ENDL;
         gAgent.setTeleportState( LLAgent::TELEPORT_START_ARRIVAL );
 
-        // <Kokua> As Imprudence did: tell in nearby chat where we teleported from, with a link back
+        // <Kokua> As Imprudence did: tell in nearby chat where we teleported from, with a link back,
+        // under the band of the arrival
+        gAgent.kokuaSetArrivalOrigin(LLStringUtil::null);
+        gAgent.kokuaSetArrivalServers(LLStringUtil::null, LLStringUtil::null);
         static LLCachedControl<bool> chat_origin(gSavedSettings, "KokuaChatTeleportOrigin", true);
         bool show_origin = chat_origin;
 #if 0
@@ -3302,14 +3305,21 @@ void process_agent_movement_complete(LLMessageSystem* msg, void**)
                 std::string link = llformat("[secondlife:///app/teleport/%s/%d/%d/%d %s (%d, %d, %d)]",
                                             LLURI::escape(origin.getRegion()).c_str(), x, y, z,
                                             origin.getRegion().c_str(), x, y, z);
-                LLStringUtil::format_map_t args;
-                args["[SLURL]"] = link;
-                LLChat chat;
-                chat.mFromID = LLUUID::null;
-                chat.mSourceType = CHAT_SOURCE_SYSTEM;
-                chat.mText = LLTrans::getString("KokuaTeleportedFrom", args);
-                LLSD none;
-                LLNotificationsUI::LLNotificationManager::instance().onChat(chat, none);
+                if (gAgent.kokuaArrivalHasBand())
+                {
+                    gAgent.kokuaSetArrivalOrigin(link);
+                }
+                else
+                {
+                    LLStringUtil::format_map_t args;
+                    args["[SLURL]"] = link;
+                    LLChat chat;
+                    chat.mFromID = LLUUID::null;
+                    chat.mSourceType = CHAT_SOURCE_SYSTEM;
+                    chat.mText = LLTrans::getString("KokuaTeleportedFrom", args);
+                    LLSD none;
+                    LLNotificationsUI::LLNotificationManager::instance().onChat(chat, none);
+                }
             }
         }
         // </Kokua>
@@ -3421,6 +3431,15 @@ void process_agent_movement_complete(LLMessageSystem* msg, void**)
     // <FS:Ansariel> Bring back simulator version changed messages after TP
     static LLCachedControl<bool> region_version_change_notice(gSavedSettings, "KokuaPerformanceRegionVersionChangeNotice");
 
+    // <Kokua> After a teleport, the simulators go under the band of the arrival, unless they go to notifications
+    static LLCachedControl<bool> ca_use_notifications(gSavedSettings, "KokuaPerformanceUseNotifications");
+    if (!gLastVersionChannel.empty() && region_version_change_notice
+        && gAgent.getTeleportState() == LLAgent::TELEPORT_START_ARRIVAL && gAgent.kokuaArrivalHasBand() && !ca_use_notifications)
+    {
+        gAgent.kokuaSetArrivalServers(gLastVersionChannel, version_channel);
+    }
+    else
+    // </Kokua>
     if (!gLastVersionChannel.empty() && region_version_change_notice)
     {
         LLStringUtil::format_map_t args;

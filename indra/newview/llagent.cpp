@@ -4401,6 +4401,7 @@ void LLAgent::handleTeleportFinished()
 void LLAgent::handleTeleportFailed()
 {
     LL_WARNS("Teleport") << "Agent handling teleport failure!" << LL_ENDL;
+    kokuaTakeArrivalText(); // <Kokua/> no arrival to tell about
     if(LLVoiceClient::instanceExists())
     {
         LLVoiceClient::getInstance()->setHidden(false);
@@ -4464,13 +4465,49 @@ void LLAgent::addTPNearbyChatSeparator()
         chat.mFromID = LLUUID::null;
         chat.mSourceType = CHAT_SOURCE_TELEPORT;
         chat.mChatStyle = CHAT_STYLE_TELEPORT_SEP;
-        chat.mText = "";
+        // <Kokua> The new simulator and where we came from, one line each, under the band
+        //chat.mText = "";
+        chat.mText = gAgent.kokuaTakeArrivalText();
+        // </Kokua>
 
         LLSD args;
         args["do_not_log"] = true;
         nearby_chat->addMessage(chat, true, args);
     }
 }
+
+// <Kokua> The band comes after the teleport, unless the teleport chat is off
+bool LLAgent::kokuaArrivalHasBand() const
+{
+    return !gSavedSettings.getBOOL("KokuaSuppressTeleportChat");
+}
+
+std::string LLAgent::kokuaTakeArrivalText()
+{
+    std::string text;
+    if (!mKokuaArrivalNewServer.empty())
+    {
+        LLStringUtil::format_map_t args;
+        args["[VERSION]"] = mKokuaArrivalNewServer;
+        text = LLTrans::getString("KokuaArrivalRunning", args);
+    }
+    if (!mKokuaArrivalOrigin.empty())
+    {
+        LLStringUtil::format_map_t args;
+        args["[SLURL]"] = mKokuaArrivalOrigin;
+        args["[VERSION]"] = mKokuaArrivalOldServer;
+        if (!text.empty())
+        {
+            text += "\n";
+        }
+        text += LLTrans::getString(mKokuaArrivalOldServer.empty() ? "KokuaTeleportedFrom" : "KokuaTeleportedFromRunning", args);
+    }
+    mKokuaArrivalOrigin.clear();
+    mKokuaArrivalOldServer.clear();
+    mKokuaArrivalNewServer.clear();
+    return text;
+}
+// </Kokua>
 
 /*static*/
 void LLAgent::onCapabilitiesReceivedAfterTeleport()
