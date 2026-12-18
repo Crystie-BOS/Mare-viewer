@@ -177,6 +177,9 @@ static BOOL ca_region_changed = FALSE;
 static BOOL ca_previous_stats_valid = FALSE;
 static BOOL ca_alarm_raised = FALSE;
 static std::string ca_region_channel;
+// <Kokua> The arrival of the teleport already shows the simulator, so the region notice does not repeat it
+static bool kokua_arrival_shows_channel = false;
+// </Kokua>
 static F32 ca_performance_status_previous[CA_SIM_STAT_MAXIMUM] = {};
 static F32 ca_performance_status_now[CA_SIM_STAT_MAXIMUM] = {};
 
@@ -3305,21 +3308,8 @@ void process_agent_movement_complete(LLMessageSystem* msg, void**)
                 std::string link = llformat("[secondlife:///app/teleport/%s/%d/%d/%d %s (%d, %d, %d)]",
                                             LLURI::escape(origin.getRegion()).c_str(), x, y, z,
                                             origin.getRegion().c_str(), x, y, z);
-                if (gAgent.kokuaArrivalHasBand())
-                {
-                    gAgent.kokuaSetArrivalOrigin(link);
-                }
-                else
-                {
-                    LLStringUtil::format_map_t args;
-                    args["[SLURL]"] = link;
-                    LLChat chat;
-                    chat.mFromID = LLUUID::null;
-                    chat.mSourceType = CHAT_SOURCE_SYSTEM;
-                    chat.mText = LLTrans::getString("KokuaTeleportedFrom", args);
-                    LLSD none;
-                    LLNotificationsUI::LLNotificationManager::instance().onChat(chat, none);
-                }
+                // told with the arrival, under the band or as a system message
+                gAgent.kokuaSetArrivalOrigin(link);
             }
         }
         // </Kokua>
@@ -3419,6 +3409,25 @@ void process_agent_movement_complete(LLMessageSystem* msg, void**)
     // before we probably bail out in the next test
     ca_region_channel = version_channel;
     ca_region_changed = TRUE;
+    kokua_arrival_shows_channel = false; // <Kokua/>
+
+    // <Kokua> After a teleport, the simulator version goes under the band of the arrival, unless notices go to notifications
+    static LLCachedControl<bool> ca_use_notifications(gSavedSettings, "KokuaPerformanceUseNotifications");
+    static LLCachedControl<S32> arrival_server(gSavedSettings, "KokuaTeleportArrivalServer", 2);
+    static LLCachedControl<S32> arrival_style(gSavedSettings, "KokuaTeleportArrivalStyle", 1);
+    // only beside where we arrived, so not when it is not shown
+    const bool arrival_band = gAgent.getTeleportState() == LLAgent::TELEPORT_START_ARRIVAL
+        && !ca_use_notifications && arrival_style != 0;
+    if (arrival_band && !gLastVersionChannel.empty())
+    {
+        const bool server_changed = (gLastVersionChannel != version_channel);
+        if (arrival_server == 2 || (arrival_server == 1 && server_changed))
+        {
+            gAgent.kokuaSetArrivalServers(gLastVersionChannel, version_channel);
+            kokua_arrival_shows_channel = true;
+        }
+    }
+    // </Kokua>
 
     // If the server version has changed, display an info box and offer
     // to display the release notes, unless this is the initial log in.
@@ -3431,16 +3440,10 @@ void process_agent_movement_complete(LLMessageSystem* msg, void**)
     // <FS:Ansariel> Bring back simulator version changed messages after TP
     static LLCachedControl<bool> region_version_change_notice(gSavedSettings, "KokuaPerformanceRegionVersionChangeNotice");
 
-    // <Kokua> After a teleport, the simulators go under the band of the arrival, unless they go to notifications
-    static LLCachedControl<bool> ca_use_notifications(gSavedSettings, "KokuaPerformanceUseNotifications");
-    if (!gLastVersionChannel.empty() && region_version_change_notice
-        && gAgent.getTeleportState() == LLAgent::TELEPORT_START_ARRIVAL && gAgent.kokuaArrivalHasBand() && !ca_use_notifications)
-    {
-        gAgent.kokuaSetArrivalServers(gLastVersionChannel, version_channel);
-    }
-    else
+    // <Kokua> after a teleport with the band, KokuaTeleportArrivalServer decides, above
+    //if (!gLastVersionChannel.empty() && region_version_change_notice)
+    if (!arrival_band && !gLastVersionChannel.empty() && region_version_change_notice)
     // </Kokua>
-    if (!gLastVersionChannel.empty() && region_version_change_notice)
     {
         LLStringUtil::format_map_t args;
         args["OLDVERSION"] = gLastVersionChannel;
@@ -4473,7 +4476,10 @@ void process_sim_stats(LLMessageSystem *msg, void **user_data)
             if (ca_region_changed) msg = LLTrans::getString("CA_Region_Prefix");
             else msg = LLTrans::getString("CA_Region_RepeatPrefix");
 
-            if (kokua_performance_region_channel)
+            // <Kokua> Not when the arrival of the teleport already showed it
+            //if (kokua_performance_region_channel)
+            if (kokua_performance_region_channel && !(ca_region_changed && kokua_arrival_shows_channel))
+            // </Kokua>
             {
                 LLStringUtil::format_map_t args;
                 args["CA_REGION_CHANNEL"] = ca_region_channel;

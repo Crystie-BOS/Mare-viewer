@@ -796,11 +796,10 @@ public:
     void            kokuaSetArrivalOrigin(const std::string& link) { mKokuaArrivalOrigin = link; }
     void            kokuaSetArrivalServers(const std::string& old_server, const std::string& new_server)
                         { mKokuaArrivalOldServer = old_server; mKokuaArrivalNewServer = new_server; }
-    bool            kokuaArrivalHasBand() const; // the band will come, to carry what was gathered
 private:
-    std::string     kokuaTakeArrivalText();      // the lines for the band, then forgotten
+    std::string     kokuaTakeArrivalText(std::string& new_server); // the line for under the band and the new simulator, then forgotten
     std::string     mKokuaArrivalOrigin;    // link to the place we came from
-    std::string     mKokuaArrivalOldServer; // the simulator versions, only when they differ
+    std::string     mKokuaArrivalOldServer; // the simulator versions, only when they are to be shown
     std::string     mKokuaArrivalNewServer;
     // </Kokua>
 

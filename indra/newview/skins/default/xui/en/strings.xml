@@ -4336,8 +4336,7 @@ Try enclosing path to the editor with double quotes.
   <string name="Command_Wearable_Favorites_Label">Favorite Wearables</string>
   <string name="Command_RFO_Label">Show Friends Only</string>
   <string name="KokuaTeleportedFrom">Teleport completed from [SLURL]</string>
-  <string name="KokuaTeleportedFromRunning">Teleport completed from [SLURL], running [VERSION]</string>
-  <string name="KokuaArrivalRunning">Running [VERSION]</string>
+  <string name="KokuaArrivedAt">Arrived at [LOCATION]</string>
   <string name="KokuaPieMore">More &gt;</string>
   <string name="KokuaRegexInvalid">Invalid regular expression: [ERROR]</string>
   <string name="KokuaInventoryUndone">Inventory undo: [DONE] change(s) put back.</string>
