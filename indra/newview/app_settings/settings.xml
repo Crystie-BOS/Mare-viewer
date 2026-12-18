@@ -222,6 +222,39 @@
       <key>Value</key>
       <integer>1</integer>
     </map>
+    <key>KokuaTeleportArrivalStyle</key>
+    <map>
+      <key>Comment</key>
+      <string>After a teleport, where you arrived in nearby chat: 0 nothing, 1 the band, 2 a line "Arrived at"</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaTeleportArrivalServer</key>
+    <map>
+      <key>Comment</key>
+      <string>After a teleport, the simulator version in nearby chat: 0 never, 1 when it changes, 2 always; in brackets beside where you arrived and where you came from, only when where you arrived is shown</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>2</integer>
+    </map>
+    <key>KokuaTeleportArrivalLog</key>
+    <map>
+      <key>Comment</key>
+      <string>After a teleport, save in the nearby chat log where you arrived and the lines under the band of the arrival (the band itself is never logged)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
     <key>KokuaTrackTeleportDestination</key>
     <map>
       <key>Comment</key>
@@ -654,7 +687,7 @@
     <key>KokuaSuppressTeleportChat</key>
     <map>
       <key>Comment</key>
-      <string>Enabling this option suppresses teleport location messages in the local chat floater</string>
+      <string>Old: enabling this option suppresses teleport location messages in the local chat floater. Moved at startup to KokuaTeleportArrivalStyle 0</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>

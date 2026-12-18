@@ -803,6 +803,18 @@ private:
     static void     addTPNearbyChatSeparator();
     static void     onCapabilitiesReceivedAfterTeleport();
 
+    // <Kokua> What to tell under the band of a teleport's arrival, gathered when the move completes
+public:
+    void            kokuaSetArrivalOrigin(const std::string& link) { mKokuaArrivalOrigin = link; }
+    void            kokuaSetArrivalServers(const std::string& old_server, const std::string& new_server)
+                        { mKokuaArrivalOldServer = old_server; mKokuaArrivalNewServer = new_server; }
+private:
+    std::string     kokuaTakeArrivalText(std::string& new_server); // the line for under the band and the new simulator, then forgotten
+    std::string     mKokuaArrivalOrigin;    // link to the place we came from
+    std::string     mKokuaArrivalOldServer; // the simulator versions, only when they are to be shown
+    std::string     mKokuaArrivalNewServer;
+    // </Kokua>
+
     //--------------------------------------------------------------------
     // Teleport State
     //--------------------------------------------------------------------

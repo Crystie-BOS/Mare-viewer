@@ -82,6 +82,9 @@
 #include "lltoolpie.h"
 #include "lltoolmgr.h"
 #include "lltrans.h"
+#include "lllogchat.h" // <Kokua/>
+#include "llinstantmessage.h" // <Kokua/> SYSTEM_FROM
+#include "llnotificationmanager.h" // <Kokua/>
 #include "lluictrl.h"
 #include "llurlentry.h"
 #include "llviewercontrol.h"
@@ -4698,6 +4701,7 @@ void LLAgent::handleTeleportFinished()
 void LLAgent::handleTeleportFailed()
 {
     LL_WARNS("Teleport") << "Agent handling teleport failure!" << LL_ENDL;
+    { std::string unused; kokuaTakeArrivalText(unused); } // <Kokua/> no arrival to tell about
     if(LLVoiceClient::instanceExists())
     {
         LLVoiceClient::getInstance()->setHidden(false);
@@ -4731,6 +4735,32 @@ void LLAgent::handleTeleportFailed()
 /*static*/
 void LLAgent::addTPNearbyChatSeparator()
 {
+    // <Kokua> The lines gathered for the arrival, with or without the band
+    std::string arrival_server;
+    const std::string arrival_text = gAgent.kokuaTakeArrivalText(arrival_server);
+    const std::string arrival_server_tag = arrival_server.empty() ? std::string() : " [" + arrival_server + "]";
+    // never logged as shown; if wanted, logged one line each as system lines
+    auto log_arrival = [](const std::string& first_line, const std::string& text)
+    {
+        if (!gSavedSettings.getBOOL("KokuaTeleportArrivalLog") || gSavedPerAccountSettings.getS32("KeepConversationLogTranscripts") <= 1)
+        {
+            return;
+        }
+        std::vector<std::string> lines;
+        if (!first_line.empty())
+        {
+            lines.push_back(first_line);
+        }
+        std::vector<std::string> text_lines;
+        LLStringUtil::getTokens(text, text_lines, "\n");
+        lines.insert(lines.end(), text_lines.begin(), text_lines.end());
+        for (const std::string& line : lines)
+        {
+            LLLogChat::saveHistory("chat", SYSTEM_FROM, LLUUID::null, line);
+        }
+    };
+    // </Kokua>
+
     LLViewerRegion* agent_region = gAgent.getRegion();
     LLParcel* agent_parcel = LLViewerParcelMgr::getInstance()->getAgentParcel();
     if (!agent_region || !agent_parcel)
@@ -4738,8 +4768,33 @@ void LLAgent::addTPNearbyChatSeparator()
         return;
     }
 
-    if (gSavedSettings.getBOOL("KokuaSuppressTeleportChat"))
+    // <Kokua> 0 nothing, 1 the band, 2 a line "Arrived at"
+    //if (gSavedSettings.getBOOL("KokuaSuppressTeleportChat"))
+    const S32 arrival_style = gSavedSettings.getS32("KokuaTeleportArrivalStyle");
+    if (arrival_style != 1)
     {
+        // no band; where we arrived (as a line) and where we came from as a system message, if any
+        std::string text = arrival_text;
+        std::string location_name;
+        if (arrival_style == 2
+            && LLAgentUI::buildLocationString(location_name, LLAgentUI::LOCATION_FORMAT_NO_MATURITY))
+        {
+            LLStringUtil::format_map_t args;
+            args["[LOCATION]"] = location_name + arrival_server_tag;
+            text = LLTrans::getString("KokuaArrivedAt", args) + (text.empty() ? "" : "\n" + text);
+        }
+        if (!text.empty())
+        {
+            LLChat chat;
+            chat.mFromID = LLUUID::null;
+            chat.mSourceType = CHAT_SOURCE_SYSTEM;
+            chat.mText = text;
+            LLSD args;
+            args["do_not_log"] = true;
+            LLNotificationsUI::LLNotificationManager::instance().onChat(chat, args);
+            log_arrival(LLStringUtil::null, text);
+        }
+        // </Kokua>
       return;
     }
 
@@ -4762,18 +4817,51 @@ void LLAgent::addTPNearbyChatSeparator()
         }
 
         LLChat chat;
-        chat.mFromName = location_name;
+        // <Kokua> with the simulator beside it, if wanted
+        //chat.mFromName = location_name;
+        chat.mFromName = location_name + arrival_server_tag;
+        // </Kokua>
         chat.mMuted = false;
         chat.mFromID = LLUUID::null;
         chat.mSourceType = CHAT_SOURCE_TELEPORT;
         chat.mChatStyle = CHAT_STYLE_TELEPORT_SEP;
-        chat.mText = "";
+        // <Kokua> The new simulator and where we came from, one line each, under the band
+        //chat.mText = "";
+        chat.mText = arrival_text;
+        // </Kokua>
 
         LLSD args;
         args["do_not_log"] = true;
         nearby_chat->addMessage(chat, true, args);
+
+        // <Kokua> The band is never logged; if wanted, where we arrived and the lines under it are, as system lines
+        log_arrival(LLTrans::getString("teleport_preamble_compact_chat") + " " + location_name + arrival_server_tag, arrival_text);
+        // </Kokua>
     }
 }
+
+// <Kokua>
+std::string LLAgent::kokuaTakeArrivalText(std::string& new_server)
+{
+    // The new simulator goes beside the arrival; the line tells where we came from, with its simulator
+    new_server = mKokuaArrivalNewServer;
+    std::string text;
+    if (!mKokuaArrivalOrigin.empty())
+    {
+        LLStringUtil::format_map_t args;
+        args["[SLURL]"] = mKokuaArrivalOrigin;
+        text = LLTrans::getString("KokuaTeleportedFrom", args);
+        if (!mKokuaArrivalOldServer.empty())
+        {
+            text += " [" + mKokuaArrivalOldServer + "]";
+        }
+    }
+    mKokuaArrivalOrigin.clear();
+    mKokuaArrivalOldServer.clear();
+    mKokuaArrivalNewServer.clear();
+    return text;
+}
+// </Kokua>
 
 /*static*/
 void LLAgent::onCapabilitiesReceivedAfterTeleport()
