@@ -4768,6 +4768,12 @@ void LLAgent::addTPNearbyChatSeparator()
         return;
     }
 
+    //CA: If under @showloc, don't put teleport notations in local chat: not the band, nor the lines, nor the log
+    if (gRRenabled && gAgent.mRRInterface.mContainsShowloc)
+    {
+      return;
+    }
+
     // <Kokua> 0 nothing, 1 the band, 2 a line "Arrived at"
     //if (gSavedSettings.getBOOL("KokuaSuppressTeleportChat"))
     const S32 arrival_style = gSavedSettings.getS32("KokuaTeleportArrivalStyle");
@@ -4795,12 +4801,6 @@ void LLAgent::addTPNearbyChatSeparator()
             log_arrival(LLStringUtil::null, text);
         }
         // </Kokua>
-      return;
-    }
-
-    //CA: If under @showloc, don't put teleport notations in local chat
-    if (gRRenabled && gAgent.mRRInterface.mContainsShowloc)
-    {
       return;
     }
 

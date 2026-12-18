@@ -3832,6 +3832,9 @@ void process_agent_movement_complete(LLMessageSystem* msg, void**)
     static LLCachedControl<S32> arrival_style(gSavedSettings, "KokuaTeleportArrivalStyle", 1);
     // only beside where we arrived, so not when it is not shown
     const bool arrival_band = gAgent.getTeleportState() == LLAgent::TELEPORT_START_ARRIVAL
+//MK
+        && !(gRRenabled && gAgent.mRRInterface.mContainsShowloc)
+//mk
         && !ca_use_notifications && arrival_style != 0;
     if (arrival_band && !gLastVersionChannel.empty())
     {
