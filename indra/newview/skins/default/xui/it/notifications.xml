@@ -1291,11 +1291,6 @@ Vuoi procedere?
 *ATTENZIONE* Gli oggetti ceduti non trasferibili verranno cancellati!
 		<usetemplate ignoretext="Conferma prima di restituire gli oggetti ai relativi proprietari" name="okcancelignore" notext="Annulla" yestext="OK"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Attualmente sei un membro del gruppo &lt;nolink&gt;[GROUP]&lt;/nolink&gt;.
-Lasciare il gruppo?
-		<usetemplate name="okcancelbuttons" notext="Annulla" yestext="OK"/>
-	</notification>
 	<notification name="GroupDepart">Hai abbandonato il gruppo “&lt;nolink&gt;[group_name]&lt;/nolink&gt;&quot;.</notification>
 	<notification name="OwnerCannotLeaveGroup">
 		Impossibile abbandonare il gruppo. Non puoi abbandonare il gruppo perché sei l'ultimo proprietario del gruppo. Devi prima assegnare a un altro membro il ruolo di proprietario.
@@ -1691,10 +1686,6 @@ Pubblica questo annuncio adesso per [AMOUNT]L$?
 		Questo gruppo include contenuti di tipo Moderato?
 		<usetemplate canceltext="Annulla" name="yesnocancelbuttons" notext="No" yestext="Si"/>
 	</notification>
-	<notification label="Conferma il riavvio" name="ConfirmRestart">
-		Vuoi veramente far ripartire la regione in 2 minuti?
-		<usetemplate name="okcancelbuttons" notext="Annulla" yestext="OK"/>
-	</notification>
 	<notification label="Manda un messaggio a tutti in questa regione" name="MessageRegion">
 		Scrivi un breve annuncio che verrà mandato a tutti in questa regione.
 		<form name="form">
@@ -1963,7 +1954,7 @@ Inseriscilo in una pagina web per dare ad altri un accesso facile a questa ubica
 	<notification name="WLNoEditDefault">Non puoi modificare o cancellare una preimpostazione di fabbrica.</notification>
 	<notification name="WLMissingSky">Questo file di ciclo giornaliero fa riferimento ad un file di cielo mancante: [SKY].</notification>
 	<notification name="WLRegionApplyFail">Siamo spiacenti, queste impostazioni non possono essere applicate alla regione. Motivo: [FAIL_REASON]</notification>
-	<notification name="WLLocalTextureDayBlock">Una texture Locale è in uso nel percorso [TRACK], fotogramma #[FRAMENO] ([FRAME%]) nel campo [FIELD]. 
+	<notification name="WLLocalTextureDayBlock">Una texture Locale è in uso nel percorso [TRACK], fotogramma #[FRAMENO] ([FRAME]%) nel campo [FIELD].
 Utilizzando texture locali potrebbero non venire salvate le impostazioni.</notification>
 	<notification name="WLLocalTextureFixedBlock">Una texture Locale è in uso nel campo [FIELD]. 
 Utilizzando texture locali potrebbero non venire salvate le impostazioni.</notification>
@@ -2275,7 +2266,7 @@ Questa regione include però contenuti accessibili solo agli adulti.</notificati
 	<notification name="FriendshipAcceptedByMe">Offerta di amicizia accettata.</notification>
 	<notification name="FriendshipDeclinedByMe">Offerta di amicizia rifiutata.</notification>
 	<notification name="OfferCallingCard">
-		[NOME] ti offre il suo biglietto da visita.
+		[NAME] ti offre il suo biglietto da visita.
 Questo sarà aggiunto nel tuo inventario come segnalibro per consentirti di inviare rapidamente messaggi IM a questo residente.
 		<form name="form">
 			<button name="Accept" text="Accetta"/>
@@ -2359,15 +2350,6 @@ Gli script associati a questa esperienza potranno fare quanto segue nelle region
 			<button name="Mute" text="Blocca oggetto"/>
 			<button name="Yes" text="Sì"/>
 			<button name="No" text="No"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		Avviso: L'oggetto '&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;' ha richiesto accesso completo al tuo account in Dollari Linden. Se consenti l'accesso, potrà rimuovere fondi dal tuo account in qualunque momento e anche svuotare completamente l'account, per un periodo illimitato e senza ulteriori avvisi.
-  
-Non consentire l'accesso se non comprendi perfettamente il motivo per cui desidera accedere al tuo account.
-		<form name="form">
-			<button name="Grant" text="Consenti accesso totale"/>
-			<button name="Deny" text="Nega"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -3072,10 +3054,6 @@ Prova a selezionare un pezzo di terreno più piccolo.</notification>
 	<notification name="PreferenceChatClearLog">
 		Verranno cancellati i registri delle conversazioni precedenti e tutti gli eventuali backup di quel file.
 		<usetemplate ignoretext="Conferma prima di cancellare il registro delle conversazioni precedenti." name="okcancelignore" notext="Annulla" yestext="OK"/>
-	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Verranno cancellate le trascrizioni di tutte le conversazioni precedenti. L'elenco delle conversazioni passate non cambierà. Tutti i file con i suffissi .txt e txt.backup nella cartella [FOLDER] verranno cancellati.
-		<usetemplate ignoretext="Conferma prima di cancellare le trascrizioni." name="okcancelignore" notext="Annulla" yestext="OK"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Impossibile spostare i file. Il percorso precedente è stato ripristinato.

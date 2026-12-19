@@ -353,7 +353,7 @@ Veuillez inviter des membres d'ici 48 heures.
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="JoinGroupErrorReason">
-		Impossible de se joindre au groupe : [motif]
+		Impossible de se joindre au groupe : [reason]
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="JoinGroupTrialUser">
@@ -1286,11 +1286,6 @@ Continuer ?
 *Avertissement* Les objets non transférables seront supprimés !
 		<usetemplate ignoretext="Confirmer avant de rendre les objets à leurs propriétaires" name="okcancelignore" notext="Annuler" yestext="OK"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Vous êtes actuellement membre du groupe &lt;nolink&gt;[GROUP]&lt;/nolink&gt;.
-Quitter le groupe ?
-		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="OK"/>
-	</notification>
 	<notification name="GroupDepart">Vous avez quitté le groupe '&lt;nolink&gt;[group_name]&lt;/nolink&gt;'.</notification>
 	<notification name="OwnerCannotLeaveGroup">
 		Impossible de quitter le groupe. Vous ne pouvez pas quitter le groupe car vous en êtes le dernier propriétaire. Vous devez d'abord affecter le rôle de propriétaire à un autre membre.
@@ -1687,10 +1682,6 @@ Publier cette petite annonce maintenant pour [AMOUNT] L$ ?
 		Ce groupe contient-il du contenu Modéré ?
 		<usetemplate canceltext="Annuler" name="yesnocancelbuttons" notext="Non" yestext="Oui"/>
 	</notification>
-	<notification label="Confirmer le redémarrage" name="ConfirmRestart">
-		Souhaitez-vous vraiment redémarrer cette région dans 2 minutes ?
-		<usetemplate name="okcancelbuttons" notext="Annuler" yestext="OK"/>
-	</notification>
 	<notification label="Envoyer un message à la région" name="MessageRegion">
 		Saisissez un message qui sera envoyé à tous les résidents présents dans cette région.
 		<form name="form">
@@ -1712,7 +1703,7 @@ Veuillez ne sélectionner qu'un seul objet.</notification>
 	<notification label="Impossible d'acheter des contenus" name="BuyContentsOneOwner">Impossible d'acheter simultanément des objets de propriétaires différents.
 Veuillez ne sélectionner qu'un seul objet.</notification>
 	<notification name="BuyOriginal">
-		Acheter l'objet original pour [PRICE] L$ à [PRICE] ?
+		Acheter l'objet original pour [PRICE] L$ à [OWNER] ?
 Vous deviendrez le propriétaire de cet objet.
 Vous pourrez :
  Modifier : [MODIFYPERM]
@@ -2356,15 +2347,6 @@ Les scripts associés à cette expérience pourront effectuer les actions suivan
 			<button name="Mute" text="Ignorer l’objet"/>
 			<button name="Yes" text="Oui"/>
 			<button name="No" text="Non"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		Avertissement : l'objet &lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt; souhaite un accès total à votre compte en Linden dollars. Si vous autorisez cet accès, il pourra supprimer des fonds de votre compte à tout moment ou le vider entièrement de façon continue sans avis préalable.
-  
-N'autorisez pas cet accès si vous ne comprenez pas entièrement pourquoi l'objet souhaite accéder à votre compte.
-		<form name="form">
-			<button name="Grant" text="Permettre un accès total"/>
-			<button name="Deny" text="Refuser"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -3074,10 +3056,6 @@ Veuillez sélectionner un terrain plus petit.</notification>
 		Cela supprimera les journaux des conversations précédentes, ainsi que toute copie de sauvegarde de ce fichier.
 		<usetemplate ignoretext="Confirmer avant de supprimer le journal des conversations précédentes" name="okcancelignore" notext="Annuler" yestext="OK"/>
 	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Cela supprimera les transcriptions de toutes les conversations précédentes. La liste des conversations passées ne sera pas affectée. Tous les fichiers avec les suffixes .txt et txt.backup dans le dossier [FOLDER] seront supprimés.
-		<usetemplate ignoretext="Confirmer avant la suppression des transcriptions" name="okcancelignore" notext="Annuler" yestext="OK"/>
-	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Impossible de déplacer les fichiers. Chemin précédent rétabli.
 		<usetemplate ignoretext="Impossible de déplacer les fichiers. Chemin précédent rétabli." name="okignore" yestext="OK"/>
@@ -3094,7 +3072,7 @@ Veuillez sélectionner un terrain plus petit.</notification>
 		[REASON]
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
-	<notification name="FailedToFindSettings">Impossible de charger les paramètres de [NOM] à partir de la base de données.</notification>
+	<notification name="FailedToFindSettings">Impossible de charger les paramètres de [NAME] à partir de la base de données.</notification>
 	<notification name="FailedToLoadSettingsApply">Impossible d'appliquer ces paramètres à l'environnement.</notification>
 	<notification name="FailedToBuildSettingsDay">Impossible d'appliquer ces paramètres à l'environnement.</notification>
 	<notification name="NoEnvironmentSettings">Cette région ne prend pas en charge les paramètres environnementaux.</notification>

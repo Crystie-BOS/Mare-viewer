@@ -1303,11 +1303,6 @@ Fortfahren?
 *WARNUNG* Nicht transferierbare übertragene Objekte werden dabei gelöscht!
 		<usetemplate ignoretext="Bestätigen, bevor Objekte an Ihre Eigentümer zurückgegeben werden" name="okcancelignore" notext="Abbrechen" yestext="OK"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Sie sind gegenwärtig Mitglied der Gruppe &lt;nolink&gt;[GROUP]&lt;/nolink&gt;.
-Diese Gruppe verlassen?
-		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
-	</notification>
 	<notification name="GroupDepart">Sie haben die Gruppe &quot;&lt;nolink&gt;[group_name]&lt;/nolink&gt;&quot; verlassen.</notification>
 	<notification name="OwnerCannotLeaveGroup">
 		Sie können die Gruppe nicht verlassen, da Sie der letzte Besitzer der Gruppe sind. Weisen Sie die Besitzerrolle zuerst einem anderen Mitglied zu.
@@ -1702,10 +1697,6 @@ Anzeige für [AMOUNT] L$ veröffentlichen?
 	<notification name="SetGroupMature">
 		Beschäftigt sich diese Gruppe mit moderaten Inhalten?
 		<usetemplate canceltext="Abbrechen" name="yesnocancelbuttons" notext="Nein" yestext="Ja"/>
-	</notification>
-	<notification label="Neustart bestätigen" name="ConfirmRestart">
-		Möchten Sie diese Region in 2 Minuten neu starten?
-		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
 	</notification>
 	<notification label="Nachricht an alle in dieser Region" name="MessageRegion">
 		Geben Sie eine kurze Nachricht ein, die an jede Person in dieser Region gesendet wird.
@@ -2370,15 +2361,6 @@ Mit diesem Erlebnis verknüpfte Skripts können in Regionen, in denen dieses Erl
 			<button name="Mute" text="Objekt blockieren"/>
 			<button name="Yes" text="Ja"/>
 			<button name="No" text="Nein"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		Achtung: Das Objekt „&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;“ fordert uneingeschränkten Zugriff auf Ihr Linden-Dollar-Konto an. Wenn Sie Zugriff gewähren, kann dieses Objekt jederzeit und ohne weitere Warnung Ihr Konto belasten bzw. ganz leeren.
-  
-Gewähren Sie dem Objekt nur dann Zugriff, wenn Sie genau verstehen, wieso ein solcher Zugriff auf Ihr Konto erforderlich ist.
-		<form name="form">
-			<button name="Grant" text="Uneingeschränkten Zugriff gewähren"/>
-			<button name="Deny" text="Verweigern"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -3087,10 +3069,6 @@ Wählen Sie eine kleinere Landfläche aus.</notification>
 	<notification name="PreferenceChatClearLog">
 		Dadurch werden die Protokolle vorheriger Unterhaltungen und alle Backups dieser Datei gelöscht.
 		<usetemplate ignoretext="Löschen des Protokolls vorheriger Unterhaltungen bestätigen." name="okcancelignore" notext="Abbrechen" yestext="OK"/>
-	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Dadurch werden die Transkripte aller vorherigen Unterhaltungen gelöscht. Die Liste vergangener Unterhaltungen ist davon nicht betroffen. Alle Dateien mit den Suffixen .txt und txt.backup im Order [FOLDER] werden gelöscht.
-		<usetemplate ignoretext="Um Bestätigung bitten, bevor ich Transkripte lösche." name="okcancelignore" notext="Abbrechen" yestext="OK"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Dateien können nicht verschoben werden. Vorheriger Pfad wurde wiederhergestellt.

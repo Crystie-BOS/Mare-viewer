@@ -246,7 +246,7 @@ La inicialización del mercado ha fallado por un error del sistema o de la red. 
 		<usetemplate name="okcancelbuttons" notext="No" yestext="Sí"/>
 	</notification>
 	<notification name="GroupNameLengthWarning">
-		El nombre del grupo debe tener entre [MIN] y [MAX] caracteres
+		El nombre del grupo debe tener entre [MIN_LEN] y [MAX_LEN] caracteres
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="UnableToCreateGroup">
@@ -1297,9 +1297,14 @@ Haz clic en OK para instalar.
 		<usetemplate ignoretext="Confirmar antes de devolver objetos a sus propietarios." name="okcancelignore" notext="Cancelar" yestext="OK"/>
 	</notification>
 	<notification name="GroupLeaveConfirmMember">
-		Actualmente perteneces al grupo &lt;nolink&gt;[GROUP]&lt;/nolink&gt;.
-¿Deseas abandonar el grupo?
-		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="OK"/>
+		¿Salir del grupo '&lt;nolink&gt;[GROUP]&lt;/nolink&gt;'?
+Reingresar al mismo tiene un costo de L$ [COST].
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Salir"/>
+	</notification>
+	<notification name="GroupLeaveConfirmMemberNoFee">
+		¿Salir del grupo '&lt;nolink&gt;[GROUP]&lt;/nolink&gt;'?
+Reingresar al mismo no tiene costo.
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Salir"/>
 	</notification>
 	<notification name="GroupDepart">Abandonaste el grupo '&lt;nolink&gt;[group_name]&lt;/nolink&gt;'.</notification>
 	<notification name="OwnerCannotLeaveGroup">
@@ -1696,10 +1701,6 @@ Se cambiarán miles de regiones, y se provocará un colapso en el espacio del se
 	<notification name="SetGroupMature">
 		¿Este grupo tiene contenido moderado?
 		<usetemplate canceltext="Cancelar" name="yesnocancelbuttons" notext="No" yestext="Sí"/>
-	</notification>
-	<notification label="Confirmar el reinicio" name="ConfirmRestart">
-		¿Verdaderamente quieres reiniciar la región de aquí a 2 minutos?
-		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="OK"/>
 	</notification>
 	<notification label="Mensaje a toda la región" name="MessageRegion">
 		Escribe un anuncio breve que se enviará a todo el que esté en esta región.
@@ -2316,6 +2317,16 @@ De objeto: &lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;, propietario: [NAME_SLURL]
 			<button name="Mute" text="Ignorar"/>
 		</form>
 	</notification>
+	<notification name="ScriptQuestionCaution">
+		Advertencia:
+[WARNINGS]
+
+No permitas el acceso si no entiendes completamente por qué quiere acceder a tu cuenta.
+		<form name="form">
+			<button name="Grant" text="Permitir acceso total"/>
+			<button name="Deny" text="Denegar"/>
+		</form>
+	</notification>
 	<notification name="ExperienceAcquireFailed">
 		No se puede adquirir una experiencia nueva:
     [ERROR_MESSAGE]
@@ -2364,15 +2375,6 @@ Los scripts asociados a esta experiencia podrán hacer lo siguiente en las regio
 			<button name="Mute" text="Bloquear objeto"/>
 			<button name="Yes" text="Sí"/>
 			<button name="No" text="No"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		Atención: El objeto '&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;' solicita un acceso pleno a tu cuenta de dólares Linden. Si le autorizas el acceso, podrá retirar fondos de tu cuenta en cualquier momento o vaciarla por completo, cuando lo desee y sin más advertencias.
-  
-No autorices el acceso a tu cuenta si no conoces cuál es la razón exacta.
-		<form name="form">
-			<button name="Grant" text="Permitir acceso total"/>
-			<button name="Deny" text="Denegar"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -2428,7 +2430,7 @@ Pulsa Aceptar o Rehusar para coger o no la llamada. Pulsa Ignorar para ignorar a
 		</form>
 	</notification>
 	<notification name="InviteAdHoc">
-		NAME] te está invitando a un chat en multiconferencia.
+		[NAME] te está invitando a un chat en multiconferencia.
 Pulsa Aceptar o Rehusar para coger o no la llamada. Pulsa Ignorar para ignorar al que llama.
 		<form name="form">
 			<button name="Accept" text="Aceptar"/>
@@ -2514,7 +2516,7 @@ Por tu seguridad, serán bloqueadas durante unos segundos.</notification>
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="UploadCostConfirmation">
-		Esta carga te costará [PRECIO] L$. ¿Deseas continuar?
+		Esta carga te costará [PRICE] L$. ¿Deseas continuar?
 		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Subir"/>
 	</notification>
 	<notification name="ConfirmClearTeleportHistory">
@@ -2550,7 +2552,7 @@ Con los siguientes Residentes:
 
 Con los siguientes Residentes:
 
-&lt;nolink&gt;[RESIDENTES]&lt;/nolink&gt;
+&lt;nolink&gt;[RESIDENTS]&lt;/nolink&gt;
 		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Aceptar"/>
 	</notification>
 	<notification name="ItemsShared">Los elementos se han compartido correctamente.</notification>
@@ -3074,7 +3076,7 @@ Prueba a seleccionar un terreno más pequeño.</notification>
 		<usetemplate ignoretext="Confirmar antes de eliminar el registro de conversaciones anteriores." name="okcancelignore" notext="Cancelar" yestext="OK"/>
 	</notification>
 	<notification name="PreferenceChatDeleteTranscripts">
-		Esta acción eliminará las transcripciones de todas las conversaciones anteriores. La lista de conversaciones pasadas no resultará afectada. Se eliminarán de la carpeta [FOLDER] todos los archivos que tengan el sufijo .txt y txt.backup.
+		Esta acción eliminará los archivos locales de transcripciones y el historial descargado del servicio de chat. Lo que está guardado en el servidor no se borra, pero los mensajes anteriores a esta eliminación seguirán ocultos en este visor. La lista de conversaciones pasadas no resultará afectada.
 		<usetemplate ignoretext="Confirmar antes de eliminar transcripciones." name="okcancelignore" notext="Cancelar" yestext="OK"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">

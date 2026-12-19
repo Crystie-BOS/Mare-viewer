@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater name="Map" title="МИНИКАРТА">
-	<floater.string name="ToolTipMsg">
-		[REGION](Двойной щелчок открывает карту, shift+перетягивание – обзор)
+	<floater.string name="ToolTipHintMsg">
+		Двойной щелчок открывает карту
 	</floater.string>
-	<floater.string name="AltToolTipMsg">
-		[REGION](Двойной щелчок – телепортация, shift+перетягивание – обзор)
+	<floater.string name="AltToolTipHintMsg">
+		Двойной щелчок – телепортация
 	</floater.string>
 	<floater.string name="mini_map_caption">
 		Миникарта

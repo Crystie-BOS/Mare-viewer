@@ -2460,15 +2460,6 @@ OKをクリックして、ダウンロードとインストールを開始しま
 		</tag>
 		<usetemplate ignoretext="オブジェクトを所有者に返却するとき" name="okcancelignore" notext="キャンセル" yestext="ＯＫ"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">現在、あなたは &lt;nolink&gt;[GROUP]&lt;/nolink&gt;グループのメンバーです。グループから脱退しますか？
-    <tag>
-			group
-		</tag>
-		<tag>
-			confirm
-		</tag>
-		<usetemplate name="okcancelbuttons" notext="キャンセル" yestext="ＯＫ"/>
-	</notification>
 	<notification name="GroupDepart">
 		グループ「&lt;nolink&gt;[group_name]&lt;/nolink&gt;」から抜けました。
 	</notification>
@@ -2796,7 +2787,7 @@ https://community.secondlife.com/knowledgebase/%E6%97%A5%E6%9C%AC%E8%AA%9E%E3%83
 		</tag>
 		<usetemplate canceltext="キャンセル" name="yesnocancelbuttons" notext="すべての不動産" yestext="この不動産"/>
 	</notification>
-	<notification label="不動産を選択" name="EstateBannedAgentAdd">この不動産限定でアクセスを拒否しますか？それとも、[ALL_ESTATE]へのアクセスを拒否しますか？
+	<notification label="不動産を選択" name="EstateBannedAgentAdd">この不動産限定でアクセスを拒否しますか？それとも、[ALL_ESTATES]へのアクセスを拒否しますか？
     <tag>
 			confirm
 		</tag>
@@ -3187,12 +3178,6 @@ https://community.secondlife.com/knowledgebase/%E6%97%A5%E6%9C%AC%E8%AA%9E%E3%83
 			confirm
 		</tag>
 		<usetemplate canceltext="キャンセル" name="yesnocancelbuttons" notext="いいえ" yestext="はい"/>
-	</notification>
-	<notification label="再起動を確認" name="ConfirmRestart">このリージョンを2分後に再起動しようとしています。このまま続けてもよろしいですか？
-    <tag>
-			confirm
-		</tag>
-		<usetemplate name="okcancelbuttons" notext="キャンセル" yestext="ＯＫ"/>
 	</notification>
 	<notification label="このリージョンにメッセージを送信" name="MessageRegion">このリージョン（地域）にいる人全員に送る、短いメッセージを入力してください。
     <tag>
@@ -4305,7 +4290,7 @@ Webページにリンクすると、他人がこの場所に簡単にアクセ�
 		</form>
 	</notification>
 	<notification name="RegionRestartMinutes">
-		このリージョン「[NAME]」は、[SECONDS]分後に再起動されます。
+		このリージョン「[NAME]」は、[MINUTES]分後に再起動されます。
 このまま、このリージョンに留まっているとログアウトされます。
 	</notification>
 	<notification name="RegionRestartSeconds">
@@ -4421,21 +4406,6 @@ Webページにリンクすると、他人がこの場所に簡単にアクセ�
 			<button name="Yes" text="はい"/>
 			<button name="No" text="いいえ"/>
 		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">警告：オブジェクト「&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;」は、あなたのリンデンドルアカウントへの完全なアクセスを求めています。アクセスを許可すると、追加の警告なしで、いつでもアカウントから資金が削除されたり、アカウントが完全に空になったりする可能性があります。
-  
-アカウントへのアクセスが必要な理由が十分に理解できない場合は、アクセスを許可しないでください。
-
-    <tag>
-			confirm
-		</tag>
-		<form name="form">
-			<button name="Grant" text="トータルアクセスを許可"/>
-			<button name="Deny" text="拒否"/>
-		</form>
-		<footer>
-			[FOOTERTEXT]
-		</footer>
 	</notification>
 	<notification name="ScriptDialog">[NAME]の「&lt;nolink&gt;[TITLE]&lt;/nolink&gt;」
 [MESSAGE]
@@ -4937,7 +4907,7 @@ Webページにリンクすると、他人がこの場所に簡単にアクセ�
 	</notification>
 	<notification name="NoVoiceConnect">ボイスサーバーに接続できません：
 
-[ホストID]
+[HOSTID]
 
 音声に対して許可する必要があるポートは次のとおりです。
 TCP： 80, 443
@@ -6504,13 +6474,6 @@ UDP：3478, 3479, 5060, 5062, 6250, 12000-32000
 			confirm
 		</tag>
 		<usetemplate ignoretext="以前の会話のログを削除する前に確認してください。" name="okcancelignore" notext="キャンセル" yestext="ＯＫ"/>
-	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">これにより、以前のすべての会話のテキストが削除されます。過去の会話のリストには影響しません。
-.txtおよびtxt.backupの拡張子が付いたすべてのファイルが[FOLDER]フォルダから削除されます。
-    <tag>
-			confirm
-		</tag>
-		<usetemplate ignoretext="テキストを削除するまえに確認してください。" name="okcancelignore" notext="キャンセル" yestext="ＯＫ"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">ファイルを移動できません。以前のパスがリストアされました。
     <usetemplate ignoretext="ファイルを移動できません。以前のパスがリストアされました。" name="okignore" yestext="ＯＫ"/>

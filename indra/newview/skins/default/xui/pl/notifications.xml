@@ -1629,11 +1629,6 @@ Otwieranie stron internetowych z nieznanego źródła może narazić Twój kompu
 *UWAGA* Wszystkie udostępnione obiekty bez prawa transferu zostaną usunięte!
 		<usetemplate ignoretext="Potwierdź zanim zwrócisz obiekty do ich właścicieli" name="okcancelignore" notext="Anuluj" />
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Jesteś członkiem grupy &lt;nolink&gt;[GROUP]&lt;/nolink&gt;.
-Chcesz ją opuścić?
-		<usetemplate name="okcancelbuttons" notext="Anuluj" />
-	</notification>
 	<notification name="OwnerCannotLeaveGroup">
 		Nie możesz opuścić tej grupy, ponieważ jesteś ostatnim z jej właścicieli. Przydziel najpierw innemu użytkownikowi rolę właściciela.
 	</notification>
@@ -2063,10 +2058,6 @@ Zamieścić tą reklamę za [AMOUNT]L$?
 	<notification name="SetGroupMature">
 		Czy ta grupa zawiera treść Moderate?
 		<usetemplate canceltext="Anuluj" name="yesnocancelbuttons" notext="Nie" yestext="Tak" />
-	</notification>
-	<notification label="Potwierdź Restart" name="ConfirmRestart">
-		Na pewno chcesz zrobić restart tego regionu za 2 minuty?
-		<usetemplate name="okcancelbuttons" notext="Anuluj" />
 	</notification>
 	<notification label="Wiadomość do wszystkich w tym Regionie" name="MessageRegion">
 		Wpisz krótką wiadomość która zostanie wysłana do wszystkich osób w tym regionie.
@@ -2989,15 +2980,6 @@ Czy wyrażasz na to zgodę?
 			<button name="Mute" text="Zablokuj obiekt"/>
 			<button name="Yes" text="Tak"/>
 			<button name="No" text="Nie"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		Obiekt &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; chciałby uzyskać zgodę na pobieranie Linden Dolarów (L$) z Twojego konta. Jeśli zezwolisz, to będzie on mógł brać z niego wszystkie lub część środków, w dowolnej chwili, bez dodatkowych ostrzeżeń.
-
-Zanim zezwolisz na dostęp upewnij się, że wiesz jaki to obiekt i dlaczego pyta o zgodę - oraz że ufasz jego twórcy. Jeśli nie masz pewności kliknij na Odmów.
-		<form name="form">
-			<button name="Grant" text="Zezwól na dostęp"/>
-			<button name="Deny" text="Odmów"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -4289,10 +4271,6 @@ Spróbuj zaznaczyć mniejszy obszar ziemi.
 	<notification name="PreferenceControlsDefaults">
 		Czy chcesz przywrócić domyślne ustawienia klawiszy sterowania?
 		<usetemplate canceltext="Anuluj" name="yesnocancelbuttons" notext="Obecny tryb" yestext="Wszystkie tryby" />
-	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Ta opcja usunie logi wszystkich poprzednich rozmów. Nie będzie to miało wpływu na listę rozmów odbytych w przeszłości. Wszystkie pliki z przyrostkami .txt oraz txt.backup w folderze [FOLDER] zostaną usunięte.
-		<usetemplate ignoretext="Potwierdź, zanim usunę logi rozmów." name="okcancelignore" notext="Anuluj" />
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Nie można przenieść plików. Przywrócono poprzednią ścieżkę.

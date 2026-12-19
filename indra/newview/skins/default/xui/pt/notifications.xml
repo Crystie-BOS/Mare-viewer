@@ -1363,10 +1363,6 @@ Se você estiver muito ansioso para experimentar os novos recursos e correções
 *AVISO* Objetos doados não – transferíveis serão deletados!
 		<usetemplate ignoretext="Confirmar antes de devolver objetos a seus donos" name="okcancelignore" notext="Cancelar" yestext="Retornar"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Você é atualmente um membro do grupo
-		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Sair"/>
-	</notification>
 	<notification name="GroupDepart">Você deixou o grupo '&lt;nolink&gt;[group_name]&lt;/nolink&gt;'.</notification>
 	<notification name="OwnerCannotLeaveGroup">
 		Não foi possível deixar o grupo. Você não pode deixar o grupo pois é o último proprietário dele. Primeiramente, atribua outro membro à função de proprietário.
@@ -1761,10 +1757,6 @@ Publicar este classificado agora por L$ [AMOUNT]?
 	<notification name="SetGroupMature">
 		Este grupo contém conteúdo Mature?
 		<usetemplate canceltext="Cancelar" name="yesnocancelbuttons" notext="Não" yestext="Sim"/>
-	</notification>
-	<notification label="Confirmar reiniciar" name="ConfirmRestart">
-		Você quer realmente reiniciar esta região em 2 minutos?
-		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Reiniciar"/>
 	</notification>
 	<notification label="Mensagem para todos desta Região" name="MessageRegion">
 		Digite um breve aviso que será enviado para todos nesta região.
@@ -2343,7 +2335,7 @@ Cada um pode ver o status do outro (definição padrão).
 	<notification name="FriendshipAcceptedByMe">Oferta de amizada aceita.</notification>
 	<notification name="FriendshipDeclinedByMe">Oferta de amizada aceita.</notification>
 	<notification name="OfferCallingCard">
-		[NOME] está te oferecendo um cartão de visita.
+		[NAME] está te oferecendo um cartão de visita.
 Ele será um item no seu inventário, para você possa contatá-lo facilmente.
 		<form name="form">
 			<button name="Accept" text="Aceitar"/>
@@ -2427,15 +2419,6 @@ Os scripts associados a essa experiência poderão realizar o seguinte nas regi�
 			<button name="Mute" text="Bloquear objeto"/>
 			<button name="Yes" text="Sim"/>
 			<button name="No" text="Não"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		Aviso: O objeto '&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;' deseja obter acesso total à sua conta de dólares Linden. Se você conceder acesso, ele poderá remover fundos de sua conta a qualquer momento ou esvaziar sua conta completamente, continuamente e sem avisos adicionais.
-  
-Não conceda acesso se você não entender completamente por que ele deseja acessar sua conta.
-		<form name="form">
-			<button name="Grant" text="Permitir acesso total"/>
-			<button name="Deny" text="Negar"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -3143,10 +3126,6 @@ Tente selecionar uma quantidade menor de terreno.</notification>
 	<notification name="PreferenceChatClearLog">
 		Isso excluirá os registros das conversas anteriores e qualquer backup desse arquivo.
 		<usetemplate ignoretext="Confirmar antes de excluir o registro com conversas anteriores." name="okcancelignore" notext="Cancelar" yestext="OK"/>
-	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Isso excluirá todas as transcrições de todas as conversas anteriores. A lista de conversas antigas não será afetada. Todos os arquivos com as extensões .txt e txt.backup na pasta [FOLDER] serão excluídos.
-		<usetemplate ignoretext="Confirmar antes de excluir transcrições." name="okcancelignore" notext="Cancelar" yestext="OK"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Não foi possível mover arquivos. Caminho anterior restaurado.
