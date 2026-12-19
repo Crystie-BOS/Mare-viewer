@@ -4272,10 +4272,6 @@ Spróbuj zaznaczyć mniejszy obszar ziemi.
 		Czy chcesz przywrócić domyślne ustawienia klawiszy sterowania?
 		<usetemplate canceltext="Anuluj" name="yesnocancelbuttons" notext="Obecny tryb" yestext="Wszystkie tryby" />
 	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Ta opcja usunie logi wszystkich poprzednich rozmów. Nie będzie to miało wpływu na listę rozmów odbytych w przeszłości. Wszystkie pliki z przyrostkami .txt oraz txt.backup w folderze [FOLDER] zostaną usunięte.
-		<usetemplate ignoretext="Potwierdź, zanim usunę logi rozmów." name="okcancelignore" notext="Anuluj" />
-	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Nie można przenieść plików. Przywrócono poprzednią ścieżkę.
 		<usetemplate ignoretext="Nie można przenieść plików. Przywrócono poprzednią ścieżkę." name="okignore" />

@@ -3076,7 +3076,7 @@ Prueba a seleccionar un terreno más pequeño.</notification>
 		<usetemplate ignoretext="Confirmar antes de eliminar el registro de conversaciones anteriores." name="okcancelignore" notext="Cancelar" yestext="OK"/>
 	</notification>
 	<notification name="PreferenceChatDeleteTranscripts">
-		Esta acción eliminará las transcripciones de todas las conversaciones anteriores. La lista de conversaciones pasadas no resultará afectada. Se eliminarán de la carpeta [FOLDER] todos los archivos que tengan el sufijo .txt y txt.backup.
+		Esta acción eliminará los archivos locales de transcripciones y el historial descargado del servicio de chat. Lo que está guardado en el servidor no se borra, pero los mensajes anteriores a esta eliminación seguirán ocultos en este visor. La lista de conversaciones pasadas no resultará afectada.
 		<usetemplate ignoretext="Confirmar antes de eliminar transcripciones." name="okcancelignore" notext="Cancelar" yestext="OK"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">

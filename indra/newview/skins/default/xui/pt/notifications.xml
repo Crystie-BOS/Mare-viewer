@@ -3046,10 +3046,6 @@ Tente selecionar uma quantidade menor de terreno.</notification>
 		Isso excluirá os registros das conversas anteriores e qualquer backup desse arquivo.
 		<usetemplate ignoretext="Confirmar antes de excluir o registro com conversas anteriores." name="okcancelignore" notext="Cancelar" yestext="OK"/>
 	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Isso excluirá todas as transcrições de todas as conversas anteriores. A lista de conversas antigas não será afetada. Todos os arquivos com as extensões .txt e txt.backup na pasta [FOLDER] serão excluídos.
-		<usetemplate ignoretext="Confirmar antes de excluir transcrições." name="okcancelignore" notext="Cancelar" yestext="OK"/>
-	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Não foi possível mover arquivos. Caminho anterior restaurado.
 		<usetemplate ignoretext="Não foi possível mover arquivos. Caminho anterior restaurado." name="okignore" yestext="OK"/>
