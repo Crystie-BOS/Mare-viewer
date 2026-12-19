@@ -972,14 +972,22 @@ bool LLNetMap::handleToolTip(S32 x, S32 y, MASK mask)
                 }
 
                 const LLUUID      parcel_owner          = hover_parcel->getOwnerID();
-                std::string       parcel_owner_name_url = LLSLURL("agent", parcel_owner, "inspect").getSLURLString();
+                // <Kokua> a group is not an agent: its name stayed as loading for ever
+                //std::string       parcel_owner_name_url = LLSLURL("agent", parcel_owner, "inspect").getSLURLString();
+                const std::string owner_type            = hover_parcel->getIsGroupOwned() ? "group" : "agent";
+                std::string       parcel_owner_name_url = LLSLURL(owner_type, parcel_owner, "inspect").getSLURLString();
+                // </Kokua>
                 static LLUrlMatch parcel_owner_name_url_match;
                 LLUrlRegistry::getInstance()->findUrl(parcel_owner_name_url, parcel_owner_name_url_match);
                 if (!parcel_owner_name_url_match.empty())
                 {
                     parcel_owner_msg              = mParcelOwnerMsg;
                     std::string parcel_owner_name = parcel_owner_name_url_match.getLabel();
-                    LLStringUtil::format(parcel_owner_msg, {{"[PARCEL_OWNER]", parcel_owner_name}});
+                    // <Kokua> "Owner (g):" when it is a group
+                    //LLStringUtil::format(parcel_owner_msg, {{"[PARCEL_OWNER]", parcel_owner_name}});
+                    LLStringUtil::format(parcel_owner_msg, {{"[PARCEL_OWNER]", parcel_owner_name},
+                                                            {"[GROUP_MARK]", hover_parcel->getIsGroupOwned() ? " (g)" : ""}});
+                    // </Kokua>
                 }
 
                 if (hover_parcel->getForSale())

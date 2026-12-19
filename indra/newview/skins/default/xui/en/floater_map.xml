@@ -32,7 +32,7 @@
     </floater.string>
     <floater.string
      name="ParcelOwnerMsg">
-        Owner: [PARCEL_OWNER]
+        Owner[GROUP_MARK]: [PARCEL_OWNER]
     </floater.string>
     <floater.string
      name="RegionNameMsg">

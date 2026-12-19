@@ -16,6 +16,18 @@
 	</string>
 	<string name="no_filtered_groups_msg" value="¿No encuentras lo que buscas? Prueba con [secondlife:///app/search/groups/[SEARCH_TERM] Buscar]."/>
 	<string name="no_groups_msg" value="¿Buscas grupos en que participar? Prueba la [secondlife:///app/search/groups Búsqueda]."/>
+	<string name="ParcelSalePriceMsg">
+		Precio: L$[PRICE] (L$[PRICE_PER_SQM]/m²)
+	</string>
+	<string name="ParcelSaleAreaMsg">
+		Área: [AREA]m²
+	</string>
+	<string name="ParcelOwnerMsg">
+		Dueño[GROUP_MARK]: [PARCEL_OWNER]
+	</string>
+	<string name="RegionNameMsg">
+		Región: [REGION_NAME]
+	</string>
 	<string name="ToolTipHintMsg">
 		Haz doble clic para abrir el mapa
 	</string>

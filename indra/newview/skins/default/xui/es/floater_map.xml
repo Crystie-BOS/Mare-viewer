@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater name="Map" title="MINIMAPA">
+	<floater.string name="ParcelSalePriceMsg">
+		Precio: L$[PRICE] (L$[PRICE_PER_SQM]/m²)
+	</floater.string>
+	<floater.string name="ParcelSaleAreaMsg">
+		Área: [AREA]m²
+	</floater.string>
+	<floater.string name="ParcelOwnerMsg">
+		Dueño[GROUP_MARK]: [PARCEL_OWNER]
+	</floater.string>
+	<floater.string name="RegionNameMsg">
+		Región: [REGION_NAME]
+	</floater.string>
 	<floater.string name="ToolTipHintMsg">
 		Haz doble clic para abrir el mapa
 	</floater.string>
