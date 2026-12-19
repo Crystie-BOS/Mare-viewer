@@ -2455,7 +2455,7 @@
 		К сожалению настройки не применимы к этому региону. Причина: [FAIL_REASON]
 	</notification>
 	<notification name="WLLocalTextureDayBlock">
-		Местная текстура используется в режиме редактирования [TRACK], № фрейма [FRAMENO] ([FRAMENO]%) на поле [FIELD]. 
+		Местная текстура используется в режиме редактирования [TRACK], № фрейма [FRAMENO] ([FRAME]%) на поле [FIELD].
 Настройки невозможно сохранить с использованием местных текстур.
 	</notification>
 	<notification name="WLLocalTextureFixedBlock">
@@ -3093,7 +3093,7 @@
 	<notification name="ScriptQuestionExperience">
 		Объекту «&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;», владелец которого – «[NAME]», требуется ваше участие в приключении [GRID_WIDE]:
 
-[ПРИКЛЮЧЕНИЕ]
+[EXPERIENCE]
 
 После получения разрешения это сообщение больше не будет отображаться для данного приключения, пока оно не будет отозвано из профиля приключения.
 

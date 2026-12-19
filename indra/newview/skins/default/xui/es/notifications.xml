@@ -246,7 +246,7 @@ La inicialización del mercado ha fallado por un error del sistema o de la red. 
 		<usetemplate name="okcancelbuttons" notext="No" yestext="Sí"/>
 	</notification>
 	<notification name="GroupNameLengthWarning">
-		El nombre del grupo debe tener entre [MIN] y [MAX] caracteres
+		El nombre del grupo debe tener entre [MIN_LEN] y [MAX_LEN] caracteres
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="UnableToCreateGroup">
@@ -2419,7 +2419,7 @@ Pulsa Aceptar o Rehusar para coger o no la llamada. Pulsa Ignorar para ignorar a
 		</form>
 	</notification>
 	<notification name="InviteAdHoc">
-		NAME] te está invitando a un chat en multiconferencia.
+		[NAME] te está invitando a un chat en multiconferencia.
 Pulsa Aceptar o Rehusar para coger o no la llamada. Pulsa Ignorar para ignorar al que llama.
 		<form name="form">
 			<button name="Accept" text="Aceptar"/>
@@ -2505,7 +2505,7 @@ Por tu seguridad, serán bloqueadas durante unos segundos.</notification>
 		<usetemplate name="okbutton" yestext="OK"/>
 	</notification>
 	<notification name="UploadCostConfirmation">
-		Esta carga te costará [PRECIO] L$. ¿Deseas continuar?
+		Esta carga te costará [PRICE] L$. ¿Deseas continuar?
 		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Subir"/>
 	</notification>
 	<notification name="ConfirmClearTeleportHistory">
@@ -2541,7 +2541,7 @@ Con los siguientes Residentes:
 
 Con los siguientes Residentes:
 
-&lt;nolink&gt;[RESIDENTES]&lt;/nolink&gt;
+&lt;nolink&gt;[RESIDENTS]&lt;/nolink&gt;
 		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Aceptar"/>
 	</notification>
 	<notification name="ItemsShared">Los elementos se han compartido correctamente.</notification>
