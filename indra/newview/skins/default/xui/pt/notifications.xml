@@ -1282,10 +1282,6 @@ Deseja prosseguir?
 *AVISO* Objetos doados não – transferíveis serão deletados!
 		<usetemplate ignoretext="Confirmar antes de devolver objetos a seus donos" name="okcancelignore" notext="Cancelar" yestext="Retornar"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Você é atualmente um membro do grupo
-		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Sair"/>
-	</notification>
 	<notification name="GroupDepart">Você deixou o grupo '&lt;nolink&gt;[group_name]&lt;/nolink&gt;'.</notification>
 	<notification name="OwnerCannotLeaveGroup">
 		Não foi possível deixar o grupo. Você não pode deixar o grupo pois é o último proprietário dele. Primeiramente, atribua outro membro à função de proprietário.

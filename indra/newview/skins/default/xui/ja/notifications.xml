@@ -2460,15 +2460,6 @@ OKをクリックして、ダウンロードとインストールを開始しま
 		</tag>
 		<usetemplate ignoretext="オブジェクトを所有者に返却するとき" name="okcancelignore" notext="キャンセル" yestext="ＯＫ"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">現在、あなたは &lt;nolink&gt;[GROUP]&lt;/nolink&gt;グループのメンバーです。グループから脱退しますか？
-    <tag>
-			group
-		</tag>
-		<tag>
-			confirm
-		</tag>
-		<usetemplate name="okcancelbuttons" notext="キャンセル" yestext="ＯＫ"/>
-	</notification>
 	<notification name="GroupDepart">
 		グループ「&lt;nolink&gt;[group_name]&lt;/nolink&gt;」から抜けました。
 	</notification>

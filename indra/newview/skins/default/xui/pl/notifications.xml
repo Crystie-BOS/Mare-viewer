@@ -1629,11 +1629,6 @@ Otwieranie stron internetowych z nieznanego źródła może narazić Twój kompu
 *UWAGA* Wszystkie udostępnione obiekty bez prawa transferu zostaną usunięte!
 		<usetemplate ignoretext="Potwierdź zanim zwrócisz obiekty do ich właścicieli" name="okcancelignore" notext="Anuluj" />
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Jesteś członkiem grupy &lt;nolink&gt;[GROUP]&lt;/nolink&gt;.
-Chcesz ją opuścić?
-		<usetemplate name="okcancelbuttons" notext="Anuluj" />
-	</notification>
 	<notification name="OwnerCannotLeaveGroup">
 		Nie możesz opuścić tej grupy, ponieważ jesteś ostatnim z jej właścicieli. Przydziel najpierw innemu użytkownikowi rolę właściciela.
 	</notification>

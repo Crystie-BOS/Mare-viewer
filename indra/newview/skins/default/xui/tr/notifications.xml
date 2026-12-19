@@ -1685,11 +1685,6 @@ Devam edilsin mi?
 *UYARI* Bu eylem, devredilmiş nesnelerin aktarılamayanlarını silecektir!
 		<usetemplate ignoretext="Nesneleri sahiplerine iade etmeden önce doğrulama iste" name="okcancelignore" notext="İptal" yestext="Tamam"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Şu anda &lt;nolink&gt;[GROUP]&lt;/nolink&gt; grubunun bir üyesisiniz.
-Gruptan ayrılmak istiyor musunuz?
-		<usetemplate name="okcancelbuttons" notext="İptal" yestext="Tamam"/>
-	</notification>
 	<notification name="GroupDepart">
 		&apos;&lt;nolink&gt;[group_name]&lt;/nolink&gt;&apos; grubundan ayrıldınız.
 	</notification>

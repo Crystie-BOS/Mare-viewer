@@ -1684,11 +1684,6 @@
 *ПРЕДУПРЕЖДЕНИЕ* Непереносимые переданные объекты будут удалены!
 		<usetemplate ignoretext="Подтверждать перед возвратом объектов владельцам" name="okcancelignore" notext="Отмена" yestext="OK"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Вы сейчас входите в группу &lt;nolink&gt;[GROUP]&lt;/nolink&gt;.
-Хотите покинуть группу?
-		<usetemplate name="okcancelbuttons" notext="Отмена" yestext="OK"/>
-	</notification>
 	<notification name="GroupDepart">
 		Вы вышли из группы &apos;&lt;nolink&gt;[group_name]&lt;/nolink&gt;&apos;.
 	</notification>
