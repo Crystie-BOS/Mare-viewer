@@ -2317,6 +2317,16 @@ De objeto: &lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;, propietario: [NAME_SLURL]
 			<button name="Mute" text="Ignorar"/>
 		</form>
 	</notification>
+	<notification name="ScriptQuestionCaution">
+		Advertencia:
+[WARNINGS]
+
+No permitas el acceso si no entiendes completamente por qué quiere acceder a tu cuenta.
+		<form name="form">
+			<button name="Grant" text="Permitir acceso total"/>
+			<button name="Deny" text="Denegar"/>
+		</form>
+	</notification>
 	<notification name="ExperienceAcquireFailed">
 		No se puede adquirir una experiencia nueva:
     [ERROR_MESSAGE]
