@@ -1296,6 +1296,16 @@ Haz clic en OK para instalar.
 *ATENCIÓN* ¡Serán borrados los objetos no transferibles que estén cedidos!
 		<usetemplate ignoretext="Confirmar antes de devolver objetos a sus propietarios." name="okcancelignore" notext="Cancelar" yestext="OK"/>
 	</notification>
+	<notification name="GroupLeaveConfirmMember">
+		¿Salir del grupo '&lt;nolink&gt;[GROUP]&lt;/nolink&gt;'?
+Reingresar al mismo tiene un costo de L$ [COST].
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Salir"/>
+	</notification>
+	<notification name="GroupLeaveConfirmMemberNoFee">
+		¿Salir del grupo '&lt;nolink&gt;[GROUP]&lt;/nolink&gt;'?
+Reingresar al mismo no tiene costo.
+		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Salir"/>
+	</notification>
 	<notification name="GroupDepart">Abandonaste el grupo '&lt;nolink&gt;[group_name]&lt;/nolink&gt;'.</notification>
 	<notification name="OwnerCannotLeaveGroup">
 		No es posible abandonar el grupo. No puedes abandonarlo porque eres su último propietario. Antes tienes que asignar el papel de propietario a otro miembro.
