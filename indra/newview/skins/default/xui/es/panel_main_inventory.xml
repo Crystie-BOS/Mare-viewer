@@ -30,7 +30,7 @@
         <tab_container name="inventory filter tabs">
             <inventory_panel label="Todos los ítems" name="All Items"/>
             <recent_inventory_panel label="Ítems recientes" name="Recent Items"/>
-            <inventory_panel label="(VESTIMENTA)" name="Worn Items"/>
+            <inventory_panel label="PUESTO" name="Worn Items"/>
         </tab_container>
     </panel>
 </panel>
