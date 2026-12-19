@@ -2348,15 +2348,6 @@ Os scripts associados a essa experiência poderão realizar o seguinte nas regi�
 			<button name="No" text="Não"/>
 		</form>
 	</notification>
-	<notification name="ScriptQuestionCaution">
-		Aviso: O objeto '&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;' deseja obter acesso total à sua conta de dólares Linden. Se você conceder acesso, ele poderá remover fundos de sua conta a qualquer momento ou esvaziar sua conta completamente, continuamente e sem avisos adicionais.
-  
-Não conceda acesso se você não entender completamente por que ele deseja acessar sua conta.
-		<form name="form">
-			<button name="Grant" text="Permitir acesso total"/>
-			<button name="Deny" text="Negar"/>
-		</form>
-	</notification>
 	<notification name="ScriptDialog">
 		'&lt;nolink&gt;[TITLE]&lt;/nolink&gt;' de [NAME]
 [MESSAGE]

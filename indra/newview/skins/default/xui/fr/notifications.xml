@@ -2358,15 +2358,6 @@ Les scripts associés à cette expérience pourront effectuer les actions suivan
 			<button name="No" text="Non"/>
 		</form>
 	</notification>
-	<notification name="ScriptQuestionCaution">
-		Avertissement : l'objet &lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt; souhaite un accès total à votre compte en Linden dollars. Si vous autorisez cet accès, il pourra supprimer des fonds de votre compte à tout moment ou le vider entièrement de façon continue sans avis préalable.
-  
-N'autorisez pas cet accès si vous ne comprenez pas entièrement pourquoi l'objet souhaite accéder à votre compte.
-		<form name="form">
-			<button name="Grant" text="Permettre un accès total"/>
-			<button name="Deny" text="Refuser"/>
-		</form>
-	</notification>
 	<notification name="ScriptDialog">
 		&lt;nolink&gt;[TITLE]&lt;/nolink&gt; de [NAME]
 [MESSAGE]

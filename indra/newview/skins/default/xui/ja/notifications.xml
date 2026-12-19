@@ -4422,21 +4422,6 @@ Webページにリンクすると、他人がこの場所に簡単にアクセ�
 			<button name="No" text="いいえ"/>
 		</form>
 	</notification>
-	<notification name="ScriptQuestionCaution">警告：オブジェクト「&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;」は、あなたのリンデンドルアカウントへの完全なアクセスを求めています。アクセスを許可すると、追加の警告なしで、いつでもアカウントから資金が削除されたり、アカウントが完全に空になったりする可能性があります。
-  
-アカウントへのアクセスが必要な理由が十分に理解できない場合は、アクセスを許可しないでください。
-
-    <tag>
-			confirm
-		</tag>
-		<form name="form">
-			<button name="Grant" text="トータルアクセスを許可"/>
-			<button name="Deny" text="拒否"/>
-		</form>
-		<footer>
-			[FOOTERTEXT]
-		</footer>
-	</notification>
 	<notification name="ScriptDialog">[NAME]の「&lt;nolink&gt;[TITLE]&lt;/nolink&gt;」
 [MESSAGE]
     <form name="form">

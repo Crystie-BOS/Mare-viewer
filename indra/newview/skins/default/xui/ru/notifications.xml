@@ -3107,15 +3107,6 @@
 			<button name="No" text="Нет"/>
 		</form>
 	</notification>
-	<notification name="ScriptQuestionCaution">
-		Предупреждение. Объект «&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;» требует полного доступа к вашему аккаунту для Linden-долларов. Если разрешить такой доступ, объект сможет в любое время снимать средства с вашего аккаунта или полностью опустошать его неоднократно и без предупреждения.
-  
-Не разрешайте доступ к своему аккаунту, если только не полностью осознаете, зачем он нужен этому объекту.
-		<form name="form">
-			<button name="Grant" text="Разрешить полный доступ"/>
-			<button name="Deny" text="Отклонить"/>
-		</form>
-	</notification>
 	<notification name="ScriptDialog">
 		[NAME] – «&lt;nolink&gt;[TITLE]&lt;/nolink&gt;»
 [MESSAGE]

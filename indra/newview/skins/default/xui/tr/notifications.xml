@@ -3107,15 +3107,6 @@ Bu deneyimle ilişkili komut dosyaları deneyimin etkin olduğu bölgelerde aşa
 			<button name="No" text="Hayır"/>
 		</form>
 	</notification>
-	<notification name="ScriptQuestionCaution">
-		Uyarı: &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; nesnesi, Linden Dolar hesabınıza tam erişim istiyor. Eğer erişime izin verirseniz, süregelen bir şekilde, ilave uyarı olmaksızın, hesabınızdan herhangi bir zamanda fon çekebilir veya hesabınızı tamamen boşaltabilir.
-  
-Eğer hesabınıza neden erişmek istediğini tam olarak anlamıyorsanız, erişime izin vermeyin.
-		<form name="form">
-			<button name="Grant" text="Tam erişime izin ver"/>
-			<button name="Deny" text="Reddet"/>
-		</form>
-	</notification>
 	<notification name="ScriptDialog">
 		[NAME] adlı kişiye ait &apos;&lt;nolink&gt;[TITLE]&lt;/nolink&gt;&apos;
 [MESSAGE]

@@ -3091,15 +3091,6 @@ SHA1 指紋：[MD5_DIGEST]
 			<button name="No" text="否"/>
 		</form>
 	</notification>
-	<notification name="ScriptQuestionCaution">
-		警告：物件 &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; 要求全權存取你的林登幣帳戶。 你如果允許存取帳戶，它將可在任何時候從你帳戶取走資金，或完全加以清空，或定期取走部分資金，且不會發出警告。
-  
-如果你不完全瞭解它為何要求存取你的帳戶，請勿允准。
-		<form name="form">
-			<button name="Grant" text="允許全權存取"/>
-			<button name="Deny" text="拒絕"/>
-		</form>
-	</notification>
 	<notification name="ScriptDialog">
 		[NAME] 的 &apos;&lt;nolink&gt;[TITLE]&lt;/nolink&gt;&apos;
 [MESSAGE]

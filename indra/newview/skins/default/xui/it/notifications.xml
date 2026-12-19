@@ -2361,15 +2361,6 @@ Gli script associati a questa esperienza potranno fare quanto segue nelle region
 			<button name="No" text="No"/>
 		</form>
 	</notification>
-	<notification name="ScriptQuestionCaution">
-		Avviso: L'oggetto '&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;' ha richiesto accesso completo al tuo account in Dollari Linden. Se consenti l'accesso, potrà rimuovere fondi dal tuo account in qualunque momento e anche svuotare completamente l'account, per un periodo illimitato e senza ulteriori avvisi.
-  
-Non consentire l'accesso se non comprendi perfettamente il motivo per cui desidera accedere al tuo account.
-		<form name="form">
-			<button name="Grant" text="Consenti accesso totale"/>
-			<button name="Deny" text="Nega"/>
-		</form>
-	</notification>
 	<notification name="ScriptDialog">
 		'&lt;nolink&gt;[TITLE]&lt;/nolink&gt;' di [NAME]
 [MESSAGE]
