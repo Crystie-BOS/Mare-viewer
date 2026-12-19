@@ -2064,10 +2064,6 @@ Zamieścić tą reklamę za [AMOUNT]L$?
 		Czy ta grupa zawiera treść Moderate?
 		<usetemplate canceltext="Anuluj" name="yesnocancelbuttons" notext="Nie" yestext="Tak" />
 	</notification>
-	<notification label="Potwierdź Restart" name="ConfirmRestart">
-		Na pewno chcesz zrobić restart tego regionu za 2 minuty?
-		<usetemplate name="okcancelbuttons" notext="Anuluj" />
-	</notification>
 	<notification label="Wiadomość do wszystkich w tym Regionie" name="MessageRegion">
 		Wpisz krótką wiadomość która zostanie wysłana do wszystkich osób w tym regionie.
 		<form name="form">

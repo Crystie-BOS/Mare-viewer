@@ -1703,10 +1703,6 @@ Anzeige für [AMOUNT] L$ veröffentlichen?
 		Beschäftigt sich diese Gruppe mit moderaten Inhalten?
 		<usetemplate canceltext="Abbrechen" name="yesnocancelbuttons" notext="Nein" yestext="Ja"/>
 	</notification>
-	<notification label="Neustart bestätigen" name="ConfirmRestart">
-		Möchten Sie diese Region in 2 Minuten neu starten?
-		<usetemplate name="okcancelbuttons" notext="Abbrechen" yestext="OK"/>
-	</notification>
 	<notification label="Nachricht an alle in dieser Region" name="MessageRegion">
 		Geben Sie eine kurze Nachricht ein, die an jede Person in dieser Region gesendet wird.
 		<form name="form">

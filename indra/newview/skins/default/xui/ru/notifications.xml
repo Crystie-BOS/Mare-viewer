@@ -2151,10 +2151,6 @@
 		Содержит ли эта группа умеренный контент?
 		<usetemplate canceltext="Отмена" name="yesnocancelbuttons" notext="Нет" yestext="Да"/>
 	</notification>
-	<notification label="Подтвердить перезапуск" name="ConfirmRestart">
-		Вы действительно хотите перезапустить этот регион через 2 минуты?
-		<usetemplate name="okcancelbuttons" notext="Отмена" yestext="OK"/>
-	</notification>
 	<notification label="Сообщение для всех в этом регионе" name="MessageRegion">
 		Введите краткое объявление для всех жителей в этом регионе.
 		<form name="form">

@@ -1681,10 +1681,6 @@ Publicar este classificado agora por L$ [AMOUNT]?
 		Este grupo contém conteúdo Mature?
 		<usetemplate canceltext="Cancelar" name="yesnocancelbuttons" notext="Não" yestext="Sim"/>
 	</notification>
-	<notification label="Confirmar reiniciar" name="ConfirmRestart">
-		Você quer realmente reiniciar esta região em 2 minutos?
-		<usetemplate name="okcancelbuttons" notext="Cancelar" yestext="Reiniciar"/>
-	</notification>
 	<notification label="Mensagem para todos desta Região" name="MessageRegion">
 		Digite um breve aviso que será enviado para todos nesta região.
 		<form name="form">

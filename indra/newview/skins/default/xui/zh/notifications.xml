@@ -2136,10 +2136,6 @@ SHA1 指紋：[MD5_DIGEST]
 		這個群組將包含適度成人內容？
 		<usetemplate canceltext="取消" name="yesnocancelbuttons" notext="否" yestext="是"/>
 	</notification>
-	<notification label="確定重新啟動" name="ConfirmRestart">
-		你確定要在 2 分鐘後重新啟動這個地區？
-		<usetemplate name="okcancelbuttons" notext="取消" yestext="確定"/>
-	</notification>
 	<notification label="對地區裡每個人發出訊息" name="MessageRegion">
 		輸入簡短公告，公告將發送給地區裡所有人。
 		<form name="form">
