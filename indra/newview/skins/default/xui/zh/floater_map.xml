@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater name="Map" title="迷你地圖">
-	<floater.string name="AltToolTipMsg">
-		[REGION]（雙擊以瞬間傳送，按下 shift 鍵拖曳來平移）
+	<floater.string name="ToolTipHintMsg">
+		雙擊以開啟地圖
+	</floater.string>
+	<floater.string name="AltToolTipHintMsg">
+		雙擊以瞬間傳送
 	</floater.string>
 	<floater.string name="mini_map_caption">
 		迷你地圖

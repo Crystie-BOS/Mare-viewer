@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater name="Map" title="ミニマップ">
-	<floater.string name="AltToolTipMsg">
-		[REGION]（ダブルクリックでテレポート。Shift＋ドラッグで水平・垂直移動）
+	<floater.string name="ToolTipHintMsg">
+		ダブルクリックでマップを表示
+	</floater.string>
+	<floater.string name="AltToolTipHintMsg">
+		ダブルクリックでテレポート
 	</floater.string>
 	<floater.string name="mini_map_caption">
 		ミニマップ

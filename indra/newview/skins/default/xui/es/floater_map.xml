@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater name="Map" title="MINIMAPA">
-	<floater.string name="AltToolTipMsg">
-		[REGION](Pulsa dos veces para teleportarte, pulsa mayús y arrastra para obtener una panorámica)
+	<floater.string name="ToolTipHintMsg">
+		Haz doble clic para abrir el mapa
+	</floater.string>
+	<floater.string name="AltToolTipHintMsg">
+		Pulsa dos veces para teleportarte
 	</floater.string>
 	<floater.string name="mini_map_caption">
 		Minimapa
