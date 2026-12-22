@@ -469,6 +469,10 @@ void LLFloaterAvatarPicker::populateFriend()
     //}
     //friends_scroller->sortByColumnIndex(0, TRUE);
 
+//MK
+    if (RRInterface::isFriendListHidden()) return;
+//mk
+
     LLAvatarTracker::buddy_map_t friend_list;
     LLAvatarTracker::instance().copyBuddyList(friend_list);
     for (LLAvatarTracker::buddy_map_t::iterator it = friend_list.begin(); it != friend_list.end(); ++it)

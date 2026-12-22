@@ -2653,6 +2653,13 @@ void LLViewerMediaImpl::navigateInternal(bool should_log)
         }
     }
 
+//MK
+    if (RRInterface::isAccountPageBlocked(mMediaURL))
+    {
+        mMediaURL = "about:blank";
+    }
+//mk
+
     if(mNavigateSuspended)
     {
         if (should_log || !mNavigateSuspendedDeferred)
@@ -3502,6 +3509,14 @@ void LLViewerMediaImpl::handleMediaEvent(LLPluginClassMedia* plugin, LLPluginCla
             LL_DEBUGS("Media") << "MEDIA_EVENT_LOCATION_CHANGED, uri is: " << plugin->getLocation() << LL_ENDL;
 
             std::string url = plugin->getLocation();
+
+//MK
+            if (RRInterface::isAccountPageBlocked(url))
+            {
+                plugin->loadURI("about:blank");
+                break;
+            }
+//mk
 
             if(getNavState() == MEDIANAVSTATE_BEGUN)
             {

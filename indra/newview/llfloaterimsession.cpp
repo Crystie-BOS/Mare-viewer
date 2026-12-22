@@ -833,7 +833,7 @@ void LLFloaterIMSession::sessionInitReplyReceived(const LLUUID& im_session_id)
         buildConversationViewParticipant();
 //MK
         // Disable "Teleport" button if friend is offline
-        if(LLAvatarActions::isFriend(mOtherParticipantUUID))
+        if(LLAvatarActions::isFriend(mOtherParticipantUUID) && !RRInterface::isFriendListHidden())
         {
             getChildView("teleport_btn")->setEnabled(LLAvatarTracker::instance().isBuddyOnline(mOtherParticipantUUID));
         }

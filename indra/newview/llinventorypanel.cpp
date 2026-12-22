@@ -1952,7 +1952,7 @@ bool LLInventoryPanel::beginIMSession()
                     for(size_t i = 0; i < count; ++i)
                     {
                         id = item_array.at(i)->getCreatorUUID();
-                        if(at.isBuddyOnline(id))
+                        if(!RRInterface::isFriendListHidden() && at.isBuddyOnline(id))
                         {
                             members.push_back(id);
                         }
@@ -1972,7 +1972,7 @@ bool LLInventoryPanel::beginIMSession()
                         LLAvatarTracker& at = LLAvatarTracker::instance();
                         LLUUID id = inv_item->getCreatorUUID();
 
-                        if(at.isBuddyOnline(id))
+                        if(!RRInterface::isFriendListHidden() && at.isBuddyOnline(id))
                         {
                             members.push_back(id);
                         }

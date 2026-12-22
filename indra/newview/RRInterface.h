@@ -141,6 +141,17 @@ public:
     // IM-related restriction (@showim, @sendim, @recvim, @startim, plain or _sec). A leash HUD's
     // "allow my holder to IM me" override is usually an @sendim exception, so @showim honors it too.
     bool isImException (const std::string& id);
+    // MARE: true if @showim=n hides person to person IMs from this avatar
+    bool isImHidden (const LLUUID& id);
+    // MARE: true while @showfriends=n is in force. Anything that reveals who is a friend,
+    // or whether a friend is online, has to check this.
+    static bool isFriendListHidden ();
+    // MARE: true for secondlife.com account pages, which list online friends, while the
+    // friend list is hidden.
+    static bool isAccountPageBlocked (const std::string& url);
+    // MARE: true if this inventory item is a friend's calling card (or a link to one) and
+    // the friend list is hidden.
+    static bool isFriendCardHidden (const LLUUID& item_id);
 //mk
     bool isFolderLocked(LLInventoryCategory* cat); // return true if cat has a lock specified for it or one of its parents, or not shared and @unshared is active
     FolderLock isFolderLockedWithoutException (LLInventoryCategory* cat, std::string attach_or_detach); // attach_or_detach must be equal to either "attach" or "detach"

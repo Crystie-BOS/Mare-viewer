@@ -1177,6 +1177,14 @@ void LLFloaterWorldMap::buildAvatarIDList()
         mFriendCombo->operateOnSelection(LLCtrlListInterface::OP_DELETE);
     }
 
+//MK
+    if (RRInterface::isFriendListHidden())
+    {
+        mFriendCombo->selectFirstItem();
+        return;
+    }
+//mk
+
     // Get all of the calling cards for avatar that are currently online
     LLCollectMappableBuddies collector;
     LLAvatarTracker::instance().applyFunctor(collector);

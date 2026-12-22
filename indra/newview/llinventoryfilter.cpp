@@ -135,6 +135,10 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
     const BOOL passed_clipboard = TRUE;
     // </FS:Ansariel> FIRE-6714: Don't move objects to trash during cut&paste
 
+//MK
+    if (listener && RRInterface::isFriendCardHidden(listener->getUUID())) return false;
+//mk
+
     // If it's a folder and we're showing all folders, return automatically.
     const bool is_folder = listener->getInventoryType() == LLInventoryType::IT_CATEGORY;
     if (is_folder && (mFilterOps.mShowFolderState == LLInventoryFilter::SHOW_ALL_FOLDERS))
@@ -215,6 +219,9 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
 
 bool LLInventoryFilter::check(const LLInventoryItem* item)
 {
+//MK
+    if (RRInterface::isFriendCardHidden(item->getUUID())) return false;
+//mk
     const bool passed_string = checkAgainstFilterSubString(item->getName());
     const bool passed_filtertype = checkAgainstFilterType(item);
     const bool passed_permissions = checkAgainstPermissions(item);

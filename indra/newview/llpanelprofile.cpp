@@ -878,7 +878,7 @@ void LLPanelProfileSecondLife::onOpen(const LLSD& key)
 
     if (!own_profile)
     {
-        mVoiceStatus = LLAvatarActions::canCall() && (LLAvatarActions::isFriend(avatar_id) ? LLAvatarTracker::instance().isBuddyOnline(avatar_id) : true);
+        mVoiceStatus = LLAvatarActions::canCall() && (LLAvatarActions::isFriend(avatar_id) && !RRInterface::isFriendListHidden() ? LLAvatarTracker::instance().isBuddyOnline(avatar_id) : true);
         updateOnlineStatus();
         fillRightsData();
     }
@@ -1206,7 +1206,8 @@ void LLPanelProfileSecondLife::fillRightsData()
         return;
     }
 
-    const LLRelationship* relation = LLAvatarTracker::instance().getBuddyInfo(getAvatarId());
+    // MARE: with the friend list hidden, show every other profile as a non-friend's
+    const LLRelationship* relation = RRInterface::isFriendListHidden() ? nullptr : LLAvatarTracker::instance().getBuddyInfo(getAvatarId());
     // If true - we are viewing friend's profile, enable check boxes and set values.
     if (relation)
     {
@@ -1315,7 +1316,7 @@ void LLPanelProfileSecondLife::onChange(EStatusType status, const LLSD& channelI
         return;
     }
 
-    mVoiceStatus = LLAvatarActions::canCall() && (LLAvatarActions::isFriend(getAvatarId()) ? LLAvatarTracker::instance().isBuddyOnline(getAvatarId()) : true);
+    mVoiceStatus = LLAvatarActions::canCall() && (LLAvatarActions::isFriend(getAvatarId()) && !RRInterface::isFriendListHidden() ? LLAvatarTracker::instance().isBuddyOnline(getAvatarId()) : true);
 }
 
 void LLPanelProfileSecondLife::setAvatarId(const LLUUID& avatar_id)
@@ -1358,6 +1359,16 @@ void LLPanelProfileSecondLife::updateOnlineStatus()
 
 void LLPanelProfileSecondLife::processOnlineStatus(bool is_friend, bool show_online, bool online)
 {
+//MK
+    if (!getSelfProfile() && RRInterface::isFriendListHidden())
+    {
+        childSetVisible("friend_layout", false);
+        childSetVisible("online_layout", false);
+        childSetVisible("offline_layout", false);
+        childSetVisible("unknown_layout", false);
+        return;
+    }
+//mk
     // <FS:Zi> FIRE-32184: Online/Offline status not working for non-friends
     // being a friend who doesn't show online status and appears online can't happen
     // so this is our marker for "undefined"

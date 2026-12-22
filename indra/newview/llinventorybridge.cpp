@@ -7108,7 +7108,7 @@ LLUIImagePtr LLCallingCardBridge::getIcon() const
     LLViewerInventoryItem* item = getItem();
     if(item)
     {
-        online = LLAvatarTracker::instance().isBuddyOnline(item->getCreatorUUID());
+        online = !RRInterface::isFriendListHidden() && LLAvatarTracker::instance().isBuddyOnline(item->getCreatorUUID());
     }
     return LLInventoryIcon::getIcon(LLAssetType::AT_CALLINGCARD, LLInventoryType::IT_CALLINGCARD, online, false);
 }
@@ -7116,7 +7116,7 @@ LLUIImagePtr LLCallingCardBridge::getIcon() const
 std::string LLCallingCardBridge::getLabelSuffix() const
 {
     LLViewerInventoryItem* item = getItem();
-    if( item && LLAvatarTracker::instance().isBuddyOnline(item->getCreatorUUID()) )
+    if( item && !RRInterface::isFriendListHidden() && LLAvatarTracker::instance().isBuddyOnline(item->getCreatorUUID()) )
     {
         return LLItemBridge::getLabelSuffix() + " (online)";
     }
@@ -7182,7 +7182,8 @@ void LLCallingCardBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
         bool user_online = false;
         if (item)
         {
-            user_online = (LLAvatarTracker::instance().isBuddyOnline(item->getCreatorUUID()));
+            // MARE: leave the entries enabled so they don't give the online state away
+            user_online = RRInterface::isFriendListHidden() || LLAvatarTracker::instance().isBuddyOnline(item->getCreatorUUID());
         }
         items.push_back(std::string("Send Instant Message Separator"));
         items.push_back(std::string("Send Instant Message"));

@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llagent.h"
+#include "lluri.h"
 #include "llagentcamera.h"
 #include "llagentwearables.h"
 #include "llappearancemgr.h"
@@ -122,6 +123,56 @@
 
 // Global and static variables initialization.
 bool gRRenabled = true;
+
+// static
+bool RRInterface::isFriendListHidden()
+{
+    return gRRenabled && gAgent.mRRInterface.mContainsShowfriends;
+}
+
+// static
+bool RRInterface::isFriendCardHidden(const LLUUID& item_id)
+{
+    if (!isFriendListHidden()) return false;
+
+    const LLViewerInventoryItem* item = gInventory.getItem(item_id);
+    return item
+        && item->getType() == LLAssetType::AT_CALLINGCARD
+        && LLAvatarTracker::instance().isBuddy(item->getCreatorUUID());
+}
+
+// Inventory views only re-run their filter on items that changed, so mark every calling
+// card as changed when @showfriends is turned on or off.
+static void refreshCallingCards()
+{
+    LLInventoryModel::cat_array_t cats;
+    LLInventoryModel::item_array_t items;
+    LLIsType is_card(LLAssetType::AT_CALLINGCARD);
+    gInventory.collectDescendentsIf(gInventory.getRootFolderID(), cats, items,
+                                    LLInventoryModel::INCLUDE_TRASH, is_card);
+    for (const auto& item : items)
+    {
+        gInventory.addChangedMask(LLInventoryObserver::LABEL, item->getUUID());
+    }
+    gInventory.notifyObservers();
+}
+
+// static
+bool RRInterface::isAccountPageBlocked(const std::string& url)
+{
+    if (!isFriendListHidden()) return false;
+
+    LLURI uri(url);
+    std::string host = uri.hostName();
+    std::string path = uri.path();
+    LLStringUtil::toLower(host);
+    LLStringUtil::toLower(path);
+
+    if (host != "secondlife.com" && host != "www.secondlife.com") return false;
+    if (path.find("/my/lindex") == 0) return false; // buying L$ stays available
+
+    return path == "/my" || path.find("/my/") == 0 || path.find("/account") == 0;
+}
 bool RRInterface::sRRNoSetEnv = false;
 bool RRInterface::sRestrainedLoveDebug = false; // Note: not used in this file; only used in llviewermessage for 'executes/fails command'
 bool RRInterface::sRestrainedLoveLogging = false; // Note: currently only used in this file
@@ -534,7 +585,10 @@ void refreshCachedVariable (std::string var)
     //else if (var == "shownames")          gAgent.mRRInterface.mContainsShownames = contained;
     else if (var == "shownametags")         gAgent.mRRInterface.mContainsShownametags = contained;
     else if (var == "shownearby")           gAgent.mRRInterface.mContainsShowNearby = contained;
-    else if (var == "showfriends")          gAgent.mRRInterface.mContainsShowfriends = contained;
+    else if (var == "showfriends") {
+        if (gAgent.mRRInterface.mContainsShowfriends != contained) doOnIdleOneTime(&refreshCallingCards);
+        gAgent.mRRInterface.mContainsShowfriends = contained;
+    }
     else if (var == "showgroups")           gAgent.mRRInterface.mContainsShowgroups = contained;
     else if (var == "shownotify")           gAgent.mRRInterface.mContainsShownotify = contained;
     else if (var == "showfavorites")        gAgent.mRRInterface.mContainsShowfavorites = contained;
@@ -1284,6 +1338,13 @@ bool RRInterface::containsWithoutException (std::string action, std::string exce
 // any of them, so an override written for stock RLV works against @showim/@showgroupchat unchanged.
 // Note the _sec forms are matched regardless of which object issued them: this only ever grants
 // visibility, never takes it away, so the looser scope is the safe direction.
+bool RRInterface::isImHidden (const LLUUID& id)
+{
+    return gRRenabled && mContainsShowim
+        && containsWithoutException("showim", id.asString())
+        && !isImException(id.asString());
+}
+
 bool RRInterface::isImException (const std::string& id)
 {
     if (id.empty()) return false;

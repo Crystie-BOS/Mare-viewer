@@ -776,6 +776,7 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
             && to_id.notNull() //not global message
             // agent is not forbidden to receive IMs or the sender is an exception => send Busy response
             && (!KokuaRLVExtras::cannotRecvIM(session_id, from_id.asString()))
+            && (!gAgent.mRRInterface.isImHidden(from_id))
             )
 //mk
         {
@@ -860,10 +861,19 @@ void LLIMProcessing::processNewMessage(LLUUID from_id,
             buffer = saved + message;
 
 //MK
-            if (KokuaRLVExtras::cannotRecvIM(session_id, from_id.asString()))
+            const bool cannot_recv = KokuaRLVExtras::cannotRecvIM(session_id, from_id.asString());
+            // MARE: @showim drops the message in LLIMMgr::addMessage, so the sender needs telling too
+            const bool im_hidden = dialog == IM_NOTHING_SPECIAL && offline == IM_ONLINE && !is_muted
+                && !(accept_im_from_only_friend && !is_friend && !is_linden)
+                && !gIMMgr->hasSession(session_id)
+                && gAgent.mRRInterface.isImHidden(from_id);
+            if (cannot_recv || im_hidden)
             {
                 // agent is forbidden to receive IMs and the sender is no exception
-                buffer = separator_string + saved + "...";
+                if (cannot_recv)
+                {
+                    buffer = separator_string + saved + "...";
+                }
 
                 // tell the sender the avatar could not read them
                 std::string my_name;

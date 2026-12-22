@@ -791,6 +791,13 @@ bool LLInventoryGallery::checkAgainstFilters(LLInventoryGalleryItem* item, const
         return false;
     }
 
+//MK
+    if (RRInterface::isFriendCardHidden(item->getUUID()))
+    {
+        return false;
+    }
+//mk
+
     if(!mFilter->checkAgainstFilterThumbnails(item->getUUID()))
     {
         return false;

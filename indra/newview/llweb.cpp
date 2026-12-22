@@ -78,6 +78,13 @@ void LLWeb::loadURL(const std::string& url, const std::string& target, const std
 // Explicitly open a Web URL using the Web content floater or Marketplace floater
 void LLWeb::loadURLInternal(const std::string &url, const std::string& target, const std::string& uuid, bool dev_mode)
 {
+//MK
+    if (RRInterface::isAccountPageBlocked(url))
+    {
+        LLNotificationsUtil::add("GenericAlert", LLSD().with("MESSAGE", "Account pages are not available while your friend list is hidden."));
+        return;
+    }
+//mk
     LLFloaterWebContent::Params p;
     p.url(url).target(target).id(uuid).dev_mode(dev_mode);
 
@@ -102,6 +109,14 @@ void LLWeb::loadURLExternal(const std::string& url, bool async, const std::strin
 {
     // Act like the proxy window was closed, since we won't be able to track targeted windows in the external browser.
     LLViewerMedia::getInstance()->proxyWindowClosed(uuid);
+
+//MK
+    if (RRInterface::isAccountPageBlocked(url))
+    {
+        LLNotificationsUtil::add("GenericAlert", LLSD().with("MESSAGE", "Account pages are not available while your friend list is hidden."));
+        return;
+    }
+//mk
 
     if(gSavedSettings.getBOOL("DisableExternalBrowser"))
     {

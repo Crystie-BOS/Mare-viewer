@@ -3409,9 +3409,7 @@ void LLIMMgr::addMessage(
     // override is normally written.
     if (gRRenabled && new_session)
     {
-        if (!is_group_chat && gAgent.mRRInterface.mContainsShowim
-            && gAgent.mRRInterface.containsWithoutException("showim", other_participant_id.asString())
-            && !gAgent.mRRInterface.isImException(other_participant_id.asString()))
+        if (!is_group_chat && gAgent.mRRInterface.isImHidden(other_participant_id))
             return;
         if (is_group_chat && gAgent.mRRInterface.mContainsShowgroupchat
             && gAgent.mRRInterface.containsWithoutException("showgroupchat", new_session_id.asString())

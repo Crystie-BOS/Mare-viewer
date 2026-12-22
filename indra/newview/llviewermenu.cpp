@@ -5237,6 +5237,9 @@ void process_grant_godlike_powers(LLMessageSystem* msg, void**)
 
 bool is_agent_mappable(const LLUUID& agent_id)
 {
+//MK
+    if (RRInterface::isFriendListHidden()) return false;
+//mk
     const LLRelationship* buddy_info = NULL;
     bool is_friend = LLAvatarActions::isFriend(agent_id);
 
