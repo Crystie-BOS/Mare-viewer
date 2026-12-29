@@ -48,6 +48,32 @@
      top="4"
      value="..."
      width="290" />
+    <!-- <Kokua> the position column, placed by the code -->
+    <text
+     follows="right"
+     halign="right"
+     height="20"
+     layout="topleft"
+     left="0"
+     parse_urls="false"
+     name="kokua_position"
+     text_color="White"
+     top="4"
+     visible="false"
+     width="85" />
+    <text
+     follows="right"
+     height="20"
+     layout="topleft"
+     left="0"
+     parse_urls="false"
+     use_ellipses="true"
+     name="kokua_region"
+     text_color="White"
+     top="4"
+     visible="false"
+     width="120" />
+    <!-- </Kokua> -->
     <text
      follows="right"
      height="20"

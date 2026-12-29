@@ -9,6 +9,12 @@
   can_resize="false"
   can_minimize="true"
   can_close="true">
+    <!-- <Kokua> XML backups of v1 viewers say nothing of the viewer, the author or the date -->
+    <floater.string
+     name="client_v1_xml">
+Client: XML backup (Imprudence, etc...)
+    </floater.string>
+    <!-- </Kokua> -->
 	<floater.string
 	 name="floater_title">
 		Import [FILENAME]

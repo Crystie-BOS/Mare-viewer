@@ -30,6 +30,9 @@
 
 #include "llinventoryfunctions.h"
 
+#include "kokuainventoryundo.h"   // <Kokua/> undo of inventory operations
+#include "kokuafloatercomparefolders.h"
+
 // library includes
 #include "llagent.h"
 #include "llagentwearables.h"
@@ -2253,8 +2256,12 @@ void change_item_parent(const LLUUID& item_id, const LLUUID& new_parent_id)
     }
 }
 
-void move_items_to_folder(const LLUUID& new_cat_uuid, const uuid_vec_t& selected_uuids)
+// <Kokua> the new folder is selected in the inventory window the command came from
+//void move_items_to_folder(const LLUUID& new_cat_uuid, const uuid_vec_t& selected_uuids)
+void move_items_to_folder(const LLUUID& new_cat_uuid, const uuid_vec_t& selected_uuids, LLHandle<LLPanel> source_panel)
+// </Kokua>
 {
+    KokuaInventoryUndo::Scope undo_scope;   // <Kokua/> Create Folder From Selected is one step to undo
     for (uuid_vec_t::const_iterator it = selected_uuids.begin(); it != selected_uuids.end(); ++it)
     {
         LLViewerInventoryItem* inv_item = gInventory.getItem(*it);
@@ -2271,6 +2278,21 @@ void move_items_to_folder(const LLUUID& new_cat_uuid, const uuid_vec_t& selected
             }
         }
     }
+
+    // <Kokua> select and open the new folder in the window the command came from, not in the main one:
+    // selecting it there opened its parent folders in a window the user was not working in
+    LLInventoryPanel* source = static_cast<LLInventoryPanel*>(source_panel.get());
+    if (source)
+    {
+        source->setSelection(new_cat_uuid, TAKE_FOCUS_YES);
+        LLFolderViewItem* fv_folder = source->getItemByID(new_cat_uuid);
+        if (fv_folder)
+        {
+            fv_folder->setOpen(true);
+        }
+        return;
+    }
+    // </Kokua>
 
     LLFloater* floater_inventory = LLFloaterReg::getInstance("inventory");
     if (!floater_inventory)
@@ -2320,7 +2342,10 @@ bool is_only_items_selected(const uuid_vec_t& selected_uuids)
 }
 
 
-void move_items_to_new_subfolder(const uuid_vec_t& selected_uuids, const std::string& folder_name)
+// <Kokua> the new folder is selected in the inventory window the command came from
+//void move_items_to_new_subfolder(const uuid_vec_t& selected_uuids, const std::string& folder_name)
+void move_items_to_new_subfolder(const uuid_vec_t& selected_uuids, const std::string& folder_name, LLHandle<LLPanel> source_panel)
+// </Kokua>
 {
     LLInventoryObject* first_item = gInventory.getObject(*selected_uuids.begin());
     if (!first_item)
@@ -2328,7 +2353,8 @@ void move_items_to_new_subfolder(const uuid_vec_t& selected_uuids, const std::st
         return;
     }
 
-    inventory_func_type func = boost::bind(&move_items_to_folder, _1, selected_uuids);
+    //inventory_func_type func = boost::bind(&move_items_to_folder, _1, selected_uuids);
+    inventory_func_type func = boost::bind(&move_items_to_folder, _1, selected_uuids, source_panel);  // <Kokua/>
     gInventory.createNewCategory(first_item->getParentUUID(), LLFolderType::FT_NONE, folder_name, func);
 }
 
@@ -3439,6 +3465,14 @@ void LLInventoryAction::doToSelected(LLInventoryModel* model, LLFolderView* root
         return;
     }
 
+    // <Kokua> Two folders selected: compare them, one on each side
+    if ("compare_folders" == action && selected_items.size() == 2)
+    {
+        KokuaFloaterCompareFolders::showFolderPair(root);
+        return;
+    }
+    // </Kokua>
+
     // Prompt the user and check for authorization for some marketplace active listing edits
     if (user_confirm && (("delete" == action) || ("cut" == action) || ("rename" == action) || ("properties" == action) || ("task_properties" == action) || ("open" == action)))
     {
@@ -3784,9 +3818,21 @@ void LLInventoryAction::doToSelected(LLInventoryModel* model, LLFolderView* root
 
         LLSD args;
         args["DESC"] = LLTrans::getString("New Folder");
+        // <Kokua> one item: propose its name for the folder
+        if (ids.size() == 1 && gSavedSettings.getBOOL("KokuaFolderFromItemName"))
+        {
+            args["DESC"] = first_item->getName();
+        }
+        // </Kokua>
+
+        // <Kokua> the inventory window the command came from
+        LLInventoryPanel* source_panel = root->getParentByType<LLInventoryPanel>();
+        LLHandle<LLPanel> source_handle = source_panel ? source_panel->getHandle() : LLHandle<LLPanel>();
+        // </Kokua>
 
         LLNotificationsUtil::add("CreateSubfolder", args, LLSD(),
-            [ids](const LLSD& notification, const LLSD& response)
+            //[ids](const LLSD& notification, const LLSD& response)
+            [ids, source_handle](const LLSD& notification, const LLSD& response)  // <Kokua/>
         {
             S32 opt = LLNotificationsUtil::getSelectedOption(notification, response);
             if (opt == 0)
@@ -3798,7 +3844,8 @@ void LLInventoryAction::doToSelected(LLInventoryModel* model, LLFolderView* root
                 {
                     settings_name = LLTrans::getString("New Folder");
                 }
-                move_items_to_new_subfolder(ids, settings_name);
+                //move_items_to_new_subfolder(ids, settings_name);
+                move_items_to_new_subfolder(ids, settings_name, source_handle);  // <Kokua/>
             }
         });
     }

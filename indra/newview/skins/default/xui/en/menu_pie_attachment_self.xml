@@ -82,8 +82,22 @@
 					function="Avatar.ResetSkeleton" />
 			</pie_slice>
 		</pie_menu>
-        <pie_separator />
-        <pie_separator />
+        <pie_slice
+            label="Now Wearing"
+            name="NowWearing">
+            <pie_slice.on_click
+                function="NowWearing" />
+            <pie_slice.on_enable
+                function="Edit.EnableCustomizeAvatar" />
+        </pie_slice>
+        <pie_slice
+            label="My Outfits"
+            name="Change Outfit">
+            <pie_slice.on_click
+                function="CustomizeAvatar" />
+            <pie_slice.on_enable
+                function="Edit.EnableCustomizeAvatar" />
+        </pie_slice>
 			  <pie_slice label="Reload My Outfit"
 					layout="topleft"
 					name="Reload Outfit">
@@ -220,22 +234,49 @@
       </pie_slice>
 		
 		</pie_menu>
-		  <pie_slice
-		      label="Object Profile"
-		      name="Object Inspect">
-		    <pie_slice.on_click
-		        function="Object.Inspect" />
-		    <pie_slice.on_enable
-		        function="Object.EnableInspect" />
-		  </pie_slice>		
-		  <pie_slice
-		      label="Object Inspect"
-		      name="Object Inspector">
-		    <pie_slice.on_click
-		        function="Object.FullInspect" />
-		    <pie_slice.on_enable
-		        function="Object.EnableInspect" />
-		  </pie_slice>  
+        <pie_menu
+            label="Inspect &gt;"
+            name="Inspect Menu">
+                  <pie_slice
+                      label="Object Profile"
+                      name="Object Inspect">
+                    <pie_slice.on_click
+                        function="Object.Inspect" />
+                    <pie_slice.on_enable
+                        function="Object.EnableInspect" />
+                  </pie_slice>      
+                  <pie_slice
+                      label="Object Inspect"
+                      name="Object Inspector">
+                    <pie_slice.on_click
+                        function="Object.FullInspect" />
+                    <pie_slice.on_enable
+                        function="Object.EnableInspect" />
+                  </pie_slice>  
+            <pie_slice
+                label="Edit PBR"
+                name="EditGLTFMaterial">
+                <pie_slice.on_click
+                    function="Object.EditGLTFMaterial" />
+                <pie_slice.on_visible
+                    function="Object.EnableEditGLTFMaterial" />
+            </pie_slice>
+            <pie_slice
+                label="Attachments"
+                name="Attachment List">
+                <pie_slice.on_click
+                    function="Avatar.AttachmentList" />
+                <pie_slice.on_visible
+                    function="CheckControl"
+                    parameter="KokuaSelfAttachmentList" />
+            </pie_slice>
+        </pie_menu>
+        <pie_slice
+            label="Show in Inv."
+            name="Show original">
+            <pie_slice.on_click
+                function="Object.ShowOriginal" />
+        </pie_slice>
         <pie_slice
             enabled="false"
             label="Touch"
@@ -262,12 +303,117 @@
          <pie_slice.on_enable
             function="Object.EnableExport" />
         </pie_slice>
+        <pie_menu
+            label="More &gt;"
+            name="Attachment More 2">
             <pie_slice
                 label="Textures"
                 name="Debug...">
                 <pie_slice.on_click
                     function="Avatar.Debug" />
             </pie_slice>
+            <pie_slice
+                start_autohide="true"
+                autohide="true"
+                label="Add Favorite"
+                name="Add to favorites">
+                <pie_slice.on_click
+                    function="Object.SetFavorite"
+                    parameter="Add" />
+                <pie_slice.on_visible
+                    function="Object.EnableFavorites"
+                    parameter="Add" />
+            </pie_slice>
+            <pie_slice
+                autohide="true"
+                label="Remove Favorite"
+                name="Remove from favorites">
+                <pie_slice.on_click
+                    function="Object.SetFavorite"
+                    parameter="Remove" />
+                <pie_slice.on_visible
+                    function="Object.EnableFavorites"
+                    parameter="Remove" />
+            </pie_slice>
+            <pie_slice
+                label="Detach All"
+                name="Detach All">
+                <pie_slice.on_click
+                    function="Self.RemoveAllAttachments"
+                    parameter="" />
+                <pie_slice.on_enable
+                    function="Self.EnableRemoveAllAttachments" />
+            </pie_slice>
+            <pie_slice
+                label="Fly / Land"
+                name="Fly land">
+                <pie_slice.on_click
+                    function="Agent.toggleFlying" />
+                <pie_slice.on_enable
+                    function="Agent.enableFlyLand" />
+                <pie_slice.on_check
+                    function="Agent.getFlying" />
+            </pie_slice>
+            <pie_slice
+                label="Stop Anims"
+                name="Stop Animating My Avatar">
+                <pie_slice.on_click
+                    function="Tools.StopAllAnimations" />
+            </pie_slice>
+            <pie_menu
+                label="Copy &gt;"
+                name="Copy Menu">
+                <pie_slice
+                    label="Name"
+                    name="Copy My Name">
+                    <pie_slice.on_click
+                        function="Avatar.CopyName" />
+                </pie_slice>
+                <pie_slice
+                    label="UUID"
+                    name="Copy My UUID">
+                    <pie_slice.on_click
+                        function="Avatar.CopyUUID" />
+                </pie_slice>
+                <pie_slice
+                    label="Profile SLURL"
+                    name="Copy My Profile SLURL">
+                    <pie_slice.on_click
+                        function="Avatar.CopyProfileSLURL" />
+                </pie_slice>
+            </pie_menu>
+            <pie_menu
+                label="Particles &gt;"
+                name="Particles Menu">
+                <pie_slice
+                    enabled="false"
+                    label="Owner Profile"
+                    name="Particle Owner Profile">
+                    <pie_slice.on_click
+                        function="Particle.OwnerProfile" />
+                    <pie_slice.on_enable
+                        function="EnableParticleOwnerProfile" />
+                </pie_slice>
+                <pie_slice
+                    enabled="false"
+                    label="Zoom to Owner"
+                    name="Zoom Particle Owner">
+                    <pie_slice.on_click
+                        function="Particle.ZoomOwner" />
+                    <pie_slice.on_enable
+                        function="EnableZoomOwnerParticle" />
+                </pie_slice>
+                <pie_slice
+                    enabled="false"
+                    label="Block Owner"
+                    name="Mute Particle">
+                    <pie_slice.on_click
+                        function="Particle.Mute" />
+                    <pie_slice.on_enable
+                        function="EnableMuteParticle" />
+                </pie_slice>
+            </pie_menu>
+        </pie_menu>
 
     </pie_menu>
     <pie_slice

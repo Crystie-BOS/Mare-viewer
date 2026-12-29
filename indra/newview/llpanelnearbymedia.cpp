@@ -58,6 +58,9 @@
 #include "lltoggleablemenu.h"
 #include "llvieweraudio.h"
 #include "llviewermenu.h"
+#include "lltracker.h" // <Kokua/>
+#include "llmediaentry.h" // <Kokua/>
+#include "llweb.h" // <Kokua/>
 
 #include "llfloaterreg.h"
 #include "llfloaterpreference.h" // for the gear icon
@@ -68,6 +71,11 @@
 extern LLControlGroup gSavedSettings;
 
 static const LLUUID PARCEL_MEDIA_LIST_ITEM_UUID = LLUUID("CAB5920F-E484-4233-8621-384CF373A321");
+
+// <Kokua>
+LLUUID LLPanelNearByMedia::sTrackedMediaID;
+LLVector3d LLPanelNearByMedia::sTrackedPosition;
+// </Kokua>
 // static const LLUUID PARCEL_AUDIO_LIST_ITEM_UUID = LLUUID("DF4B020D-8A24-4B95-AB5D-CA970D694822");    // ## Zi: Media/Stream separation
 
 //
@@ -336,6 +344,11 @@ LLScrollListItem* LLPanelNearByMedia::addListItem(const LLUUID &id)
         columns[DEBUG_COLUMN]["type"] = "text";
         columns[DEBUG_COLUMN]["value"] = "";
     }
+    // <Kokua>
+    columns[DISTANCE_COLUMN]["column"] = "media_distance";
+    columns[DISTANCE_COLUMN]["type"] = "text";
+    columns[DISTANCE_COLUMN]["value"] = "";
+    // </Kokua>
 
     LLScrollListItem* new_item = mMediaList->addElement(row);
     if (NULL != new_item)
@@ -405,6 +418,25 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item, LLViewerMediaImp
         }
     }
 
+    // <Kokua> MOAP radar: where the media is, in the tooltip and the distance column
+    static LLCachedControl<bool> radar(gSavedSettings, "KokuaNearbyMediaRadar", true);
+    std::string distance;
+    if (radar)
+    {
+        item_tooltip += getRadarTooltip(impl);
+        if (LLVOVolume* object = impl->getSomeObject())
+        {
+            F64 meters = (object->getPositionGlobal() - gAgent.getPositionGlobal()).length();
+            distance = llformat("%.0f m", meters);
+        }
+    }
+    LLScrollListCell* distance_cell = item->getColumn(DISTANCE_COLUMN);
+    if (distance_cell && distance_cell->getValue().asString() != distance)
+    {
+        distance_cell->setValue(distance);
+    }
+    // </Kokua>
+
     updateListItem(item,
                    item_name,
                    item_tooltip,
@@ -415,6 +447,35 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item, LLViewerMediaImp
                    media_class,
                    debug_str);
 }
+
+// <Kokua> position and faces of the object with the media, for the row tooltip
+std::string LLPanelNearByMedia::getRadarTooltip(LLViewerMediaImpl* impl)
+{
+    LLVOVolume* object = impl->getSomeObject();
+    if (!object)
+    {
+        return std::string();
+    }
+
+    std::string faces;
+    const LLUUID& media_id = impl->getMediaTextureID();
+    for (U8 face = 0; face < object->getNumTEs(); ++face)
+    {
+        const LLTextureEntry* te = object->getTE(face);
+        if (te && te->hasMedia() && te->getMediaData() && te->getMediaData()->getMediaID() == media_id)
+        {
+            faces += (faces.empty() ? "" : ", ") + std::to_string(face);
+        }
+    }
+
+    LLStringUtil::format_map_t args;
+    LLVector3 pos = object->getPositionRegion();
+    args["[POSITION]"] = llformat("%.0f, %.0f, %.0f", pos.mV[VX], pos.mV[VY], pos.mV[VZ]);
+    args["[REGION]"] = object->getRegion() ? object->getRegion()->getName() : std::string();
+    args["[FACES]"] = faces;
+    return "\n" + getString("radar_tooltip", args);
+}
+// </Kokua>
 
 void LLPanelNearByMedia::updateListItem(LLScrollListItem* item,
                                           const std::string &item_name,
@@ -480,7 +541,12 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item,
 
         // *TODO: Make these font styles/colors configurable via XUI
         U8 font_style = LLFontGL::NORMAL;
-        LLColor4 cell_color = LLColor4::white;
+        // <Kokua> the skin's color, so a light list background can have dark names
+        //LLColor4 cell_color = LLColor4::white;
+        static LLUIColor sTextColor = LLUIColorTable::instance().getColor("NearbyMediaTextColor", LLColor4::white);
+        static LLUIColor sDimTextColor = LLUIColorTable::instance().getColor("NearbyMediaDimTextColor", LLColor4(1.f, 1.f, 1.f, 0.25f));
+        LLColor4 cell_color = sTextColor.get();
+        // </Kokua>
 
         // Only colorize by class in debug
         if (mDebugInfoVisible)
@@ -509,13 +575,26 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item,
             }
             else {
                 // Dim it if it is disabled
-                cell_color.setAlpha(0.25);
+                // <Kokua> in the skin's dim color
+                //cell_color.setAlpha(0.25);
+                cell_color = sDimTextColor.get();
+                // </Kokua>
             }
         }
         // Dim it if it isn't "showing"
         else if (!has_media)
         {
-            cell_color.setAlpha(0.25);
+            // <Kokua> in the skin's dim color, except the debug class colors
+            //cell_color.setAlpha(0.25);
+            if (mDebugInfoVisible)
+            {
+                cell_color.setAlpha(0.25);
+            }
+            else
+            {
+                cell_color = sDimTextColor.get();
+            }
+            // </Kokua>
         }
         // Bold it if it is time-based media and it is playing
         else if (is_time_based_and_playing)
@@ -796,6 +875,10 @@ void LLPanelNearByMedia::updateColumns()
         if (mMediaList->getColumn(CLASS_COLUMN)) mMediaList->getColumn(CLASS_COLUMN)->setWidth(20);
         if (mMediaList->getColumn(DEBUG_COLUMN)) mMediaList->getColumn(DEBUG_COLUMN)->setWidth(200);
     }
+    // <Kokua> MOAP radar
+    static LLCachedControl<bool> radar(gSavedSettings, "KokuaNearbyMediaRadar", true);
+    if (mMediaList->getColumn(DISTANCE_COLUMN)) mMediaList->getColumn(DISTANCE_COLUMN)->setWidth(radar ? 50 : -1);
+    // </Kokua>
 }
 
 void LLPanelNearByMedia::onClickEnableAll()
@@ -1291,11 +1374,66 @@ void LLPanelNearByMedia::onMenuAction(const LLSD& userdata)
             LLClipboard::instance().copyToClipboard(utf8str_to_wstring(url), 0, static_cast<S32>(url.size()));
         }
     }
+    // <Kokua> MOAP radar
+    else if ("open_url" == command_name)
+    {
+        std::string url = getSelectedUrl();
+        if (!url.empty())
+        {
+            LLWeb::loadURL(url);
+        }
+    }
+    else if ("track" == command_name)
+    {
+        LLVOVolume* object = getSelectedObject();
+        if (object)
+        {
+            sTrackedMediaID = mMediaList->getValue().asUUID();
+            sTrackedPosition = object->getPositionGlobal();
+            LLTracker::trackLocation(sTrackedPosition, getString("tracked_media"), "", LLTracker::LOCATION_ITEM);
+        }
+    }
+    else if ("stop_tracking" == command_name)
+    {
+        LLTracker::stopTracking(false);
+        sTrackedMediaID.setNull();
+    }
+    // </Kokua>
 }
+
+// <Kokua> the object with the selected media, if it is an object's media
+LLVOVolume* LLPanelNearByMedia::getSelectedObject()
+{
+    LLUUID selected_media_id = mMediaList->getValue().asUUID();
+    if (selected_media_id.isNull() || selected_media_id == PARCEL_MEDIA_LIST_ITEM_UUID)
+    {
+        return NULL;
+    }
+    LLViewerMediaImpl* impl = LLViewerMedia::getInstance()->getMediaImplFromTextureID(selected_media_id);
+    return impl ? impl->getSomeObject() : NULL;
+}
+// </Kokua>
 
 bool LLPanelNearByMedia::onMenuVisible(const LLSD& userdata)
 {
     const std::string command_name = userdata.asString();
+    // <Kokua> MOAP radar
+    static LLCachedControl<bool> radar(gSavedSettings, "KokuaNearbyMediaRadar", true);
+    if ("open_url" == command_name)
+    {
+        std::string url = getSelectedUrl();
+        return radar && (url.rfind("http://", 0) == 0 || url.rfind("https://", 0) == 0);
+    }
+    if ("track" == command_name || "stop_tracking" == command_name)
+    {
+        bool tracked = sTrackedMediaID.notNull()
+            && sTrackedMediaID == mMediaList->getValue().asUUID()
+            && LLTracker::getTrackingStatus() == LLTracker::TRACKING_LOCATION
+            && LLTracker::getTrackedPositionGlobal() == sTrackedPosition;
+        bool is_track = "track" == command_name;
+        return radar && getSelectedObject() && (is_track ? !tracked : tracked);
+    }
+    // </Kokua>
     if ("copy_data" == command_name)
     {
         std::string url = getSelectedUrl();

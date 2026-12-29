@@ -42,6 +42,7 @@ FSKeywords::FSKeywords()
     gSavedPerAccountSettings.getControl("FSKeywords")->getSignal()->connect(boost::bind(&FSKeywords::updateKeywords, this));
     gSavedPerAccountSettings.getControl("FSKeywordCaseSensitive")->getSignal()->connect(boost::bind(&FSKeywords::updateKeywords, this));
     gSavedPerAccountSettings.getControl("FSKeywordMatchWholeWords")->getSignal()->connect(boost::bind(&FSKeywords::updateKeywords, this));
+    gSavedPerAccountSettings.getControl("KokuaKeywordRegex")->getSignal()->connect(boost::bind(&FSKeywords::updateKeywords, this)); // <Kokua/>
     updateKeywords();
 }
 
@@ -49,10 +50,122 @@ FSKeywords::~FSKeywords()
 {
 }
 
+// <Kokua> keywords as regular expressions
+namespace
+{
+    boost::regex kokua_keyword_regex(const std::string& pattern, bool case_sensitive, bool match_whole_words)
+    {
+        boost::regex::flag_type flags = case_sensitive ? boost::regex::perl : boost::regex::perl | boost::regex::icase;
+        return boost::regex(match_whole_words ? "\\b(?:" + pattern + ")\\b" : pattern, flags);
+    }
+}
+
+// static
+std::vector<std::string> FSKeywords::splitRegexKeywords(const std::string& keywords)
+{
+    std::vector<std::string> patterns;
+    std::string pattern;
+    bool escaped = false, in_class = false;
+    S32 braces = 0;
+    for (char c : keywords)
+    {
+        if (escaped)
+        {
+            escaped = false;
+        }
+        else if (c == '\\')
+        {
+            escaped = true;
+        }
+        else if (in_class)
+        {
+            in_class = (c != ']');
+        }
+        else if (c == '[')
+        {
+            in_class = true;
+        }
+        else if (c == '{')
+        {
+            ++braces;
+        }
+        else if (c == '}' && braces > 0)
+        {
+            --braces;
+        }
+        else if (c == ',' && braces == 0)
+        {
+            LLStringUtil::trim(pattern);
+            if (!pattern.empty())
+            {
+                patterns.push_back(pattern);
+            }
+            pattern.clear();
+            continue;
+        }
+        pattern += c;
+    }
+    LLStringUtil::trim(pattern);
+    if (!pattern.empty())
+    {
+        patterns.push_back(pattern);
+    }
+    return patterns;
+}
+
+// static
+KokuaRegex::EState FSKeywords::checkRegexKeywords(const std::string& keywords, std::string& error)
+{
+    bool case_sensitive = gSavedPerAccountSettings.getBOOL("FSKeywordCaseSensitive");
+    bool match_whole_words = gSavedPerAccountSettings.getBOOL("FSKeywordMatchWholeWords");
+    KokuaRegex::EState result = KokuaRegex::STATE_OK;
+    for (const std::string& pattern : splitRegexKeywords(keywords))
+    {
+        try
+        {
+            kokua_keyword_regex(pattern, case_sensitive, match_whole_words);
+        }
+        catch (const boost::regex_error& e)
+        {
+            error = pattern + ": " + e.what();
+            return KokuaRegex::STATE_INVALID;
+        }
+        if (result == KokuaRegex::STATE_OK && instanceExists() && getInstance()->mTooComplex.count(pattern))
+        {
+            error = pattern;
+            result = KokuaRegex::STATE_TOO_COMPLEX;
+        }
+    }
+    return result;
+}
+// </Kokua>
+
 void FSKeywords::updateKeywords()
 {
     bool match_whole_words = gSavedPerAccountSettings.getBOOL("FSKeywordMatchWholeWords");
     std::string s = gSavedPerAccountSettings.getString("FSKeywords");
+
+    // <Kokua> keywords as regular expressions: compiled once here, the invalid ones are left out
+    mRegexList.clear();
+    mTooComplex.clear();
+    mUseRegex = gSavedPerAccountSettings.getBOOL("KokuaKeywordRegex");
+    if (mUseRegex)
+    {
+        bool case_sensitive = gSavedPerAccountSettings.getBOOL("FSKeywordCaseSensitive");
+        for (const std::string& pattern : splitRegexKeywords(s))
+        {
+            try
+            {
+                mRegexList.push_back({ pattern, kokua_keyword_regex(pattern, case_sensitive, match_whole_words) });
+            }
+            catch (const boost::regex_error& e)
+            {
+                LL_WARNS("Keywords") << "Keyword '" << pattern << "' is not a valid regular expression: " << e.what() << LL_ENDL;
+            }
+        }
+        return;
+    }
+    // </Kokua>
     if (!gSavedPerAccountSettings.getBOOL("FSKeywordCaseSensitive"))
     {
         LLStringUtil::toLower(s);
@@ -104,6 +217,32 @@ bool FSKeywords::chatContainsKeyword(const LLChat& chat, bool is_local)
     {
         source = chat.mText;
     }
+
+    // <Kokua> keywords as regular expressions; one that boost gives up on is turned off until the keywords change
+    if (mUseRegex)
+    {
+        for (const RegexKeyword& keyword : mRegexList)
+        {
+            if (mTooComplex.count(keyword.mPattern))
+            {
+                continue;
+            }
+            try
+            {
+                if (boost::regex_search(source, keyword.mRegex))
+                {
+                    return true;
+                }
+            }
+            catch (const std::runtime_error& e)
+            {
+                LL_WARNS("Keywords") << "Keyword '" << keyword.mPattern << "' is too complex, turned off: " << e.what() << LL_ENDL;
+                mTooComplex.insert(keyword.mPattern);
+            }
+        }
+        return false;
+    }
+    // </Kokua>
 
     static LLCachedControl<bool> sFSKeywordCaseSensitive(gSavedPerAccountSettings, "FSKeywordCaseSensitive", false);
 

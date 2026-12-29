@@ -137,6 +137,19 @@
      function="Profile.EnableItem"
      parameter="toggle_block_agent"/>
   </menu_item_check>
+  <!-- <Kokua> -->
+  <menu_item_check
+   label="Alert When Nearby"
+   layout="topleft"
+   name="radar_watch">
+    <menu_item_check.on_click
+     function="Profile.Commit"
+     parameter="toggle_radar_watch"/>
+    <menu_item_check.on_check
+     function="Profile.CheckItem"
+     parameter="toggle_radar_watch"/>
+  </menu_item_check>
+  <!-- </Kokua> -->
   <menu_item_separator name="separator_copy_options"/>
   <menu_item_call
    label="Copy Display Name"

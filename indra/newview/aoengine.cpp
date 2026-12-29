@@ -40,6 +40,10 @@
 #include "llnotificationsutil.h"
 #include "llstring.h"
 #include "llviewercontrol.h"
+#include "llcallbacklist.h" // <Kokua/>
+#include "llviewerregion.h" // <Kokua/>
+#include "llstartup.h" // <Kokua/>
+#include "llvoavatarself.h" // <Kokua/>
 
 #define ROOT_AO_FOLDER          "#AO"
 #include <boost/graph/graph_concepts.hpp>
@@ -61,6 +65,7 @@ AOEngine::AOEngine() :
     mLastOverriddenMotion(ANIM_AGENT_STAND)
 {
     gSavedPerAccountSettings.getControl("UseAO")->getCommitSignal()->connect(boost::bind(&AOEngine::onToggleAOControl, this));
+    gIdleCallbacks.addFunction(&AOEngine::onIdleHover, this); // <Kokua/>
     gSavedPerAccountSettings.getControl("UseAOStands")->getCommitSignal()->connect(boost::bind(&AOEngine::onToggleAOStandsControl, this));
     gSavedPerAccountSettings.getControl("PauseAO")->getCommitSignal()->connect(boost::bind(&AOEngine::onPauseAO, this));
 
@@ -69,6 +74,7 @@ AOEngine::AOEngine() :
 
 AOEngine::~AOEngine()
 {
+    gIdleCallbacks.deleteFunction(&AOEngine::onIdleHover, this); // <Kokua/>
     clear(false);
 
     if (mRegionChangeConnection.connected())
@@ -2372,6 +2378,15 @@ void AOEngine::onRegionChange()
         }
     }
 
+    // <Kokua> A teleport stands the avatar up: starting the ground sit again in the new region left an avatar
+    // that plays the ground sit (or the AO's stand over it) but can neither walk nor stand up.
+    if (mLastMotion == ANIM_AGENT_SIT_GROUND || mLastMotion == ANIM_AGENT_SIT_GROUND_CONSTRAINED)
+    {
+        LL_DEBUGS("AOEngine") << "Not restarting the ground sit after a region change." << LL_ENDL;
+        return;
+    }
+    // </Kokua>
+
     // restart current animation on region crossing
     gAgent.sendAnimationRequest(mLastMotion, ANIM_REQUEST_START);
 }
@@ -2491,3 +2506,93 @@ void AOTimerCollection::updateTimers()
         mEventTimer.start();
     }
 }
+
+// <Kokua> Height (hover) of the avatar for each animation of the quiet states: some animations, ground sits
+// above all, float above or sink into the ground. The offset is added to the user's hover height while the
+// animation plays. It is kept per account, by animation asset, so the format of the sets stays as it is.
+static const F32 KOKUA_AO_MAX_HOVER_Z = 3.f; // as MAX_HOVER_Z in llvoavatar.cpp
+
+F32 AOEngine::getHoverOffset(const LLUUID& animation) const
+{
+    const LLSD offsets = gSavedPerAccountSettings.getLLSD("KokuaAOHoverOffsets");
+    return offsets.has(animation.asString()) ? (F32)offsets[animation.asString()].asReal() : 0.f;
+}
+
+void AOEngine::setHoverOffset(const LLUUID& animation, F32 offset)
+{
+    if (animation.isNull())
+    {
+        return;
+    }
+    LLSD offsets = gSavedPerAccountSettings.getLLSD("KokuaAOHoverOffsets");
+    if (!offsets.isMap())
+    {
+        offsets = LLSD::emptyMap();
+    }
+    if (offset == 0.f)
+    {
+        offsets.erase(animation.asString());
+    }
+    else
+    {
+        offsets[animation.asString()] = offset;
+    }
+    gSavedPerAccountSettings.setLLSD("KokuaAOHoverOffsets", offsets);
+    updateHover();
+}
+
+// static
+void AOEngine::onIdleHover(void* data)
+{
+    AOEngine* self = (AOEngine*)data;
+    // cheap checks a few times a second; the region hears of it only when the height changes
+    if (self && self->mHoverTimer.getElapsedTimeF32() > 0.25f)
+    {
+        self->mHoverTimer.reset();
+        self->updateHover();
+    }
+}
+
+void AOEngine::updateHover()
+{
+    if (!isAgentAvatarValid() || LLStartUp::getStartupState() < STATE_STARTED)
+    {
+        return;
+    }
+    LLViewerRegion* region = gAgent.getRegion();
+    if (!region || !region->simulatorFeaturesReceived() || !region->avatarHoverHeightEnabled())
+    {
+        return;
+    }
+
+    static LLCachedControl<bool> per_animation(gSavedSettings, "KokuaAOHoverPerAnimation", true);
+    F32 offset = 0.f;
+    if (per_animation && mEnabled && mCurrentSet)
+    {
+        // only the quiet states: walking, turning and the like change too often
+        AOSet::AOState* state = mCurrentSet->getStateByRemapID(mLastMotion);
+        if (state && state->mCurrentAnimationID.notNull()
+            && (state == mCurrentSet->getState(AOSet::Standing)
+                || state == mCurrentSet->getState(AOSet::Sitting)
+                || state == mCurrentSet->getState(AOSet::SittingOnGround)))
+        {
+            offset = getHoverOffset(state->mCurrentAnimationID);
+        }
+    }
+
+    // leave the user's hover alone unless this applied, or applies, an offset
+    if (offset == 0.f && !mHoverApplied)
+    {
+        return;
+    }
+
+    F32 base = gSavedPerAccountSettings.getF32("AvatarHoverOffsetZ");
+    F32 hover_z = llclamp(base + offset, -KOKUA_AO_MAX_HOVER_Z, KOKUA_AO_MAX_HOVER_Z);
+    if (gAgentAvatarp->getHoverOffset().mV[VZ] != hover_z)
+    {
+        LL_DEBUGS("AOEngine") << "hover " << hover_z << " (offset " << offset << ")" << LL_ENDL;
+        gAgentAvatarp->setHoverOffset(LLVector3(0.f, 0.f, hover_z));
+    }
+    mHoverApplied = (offset != 0.f);
+}
+// </Kokua>

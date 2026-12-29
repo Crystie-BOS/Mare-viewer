@@ -28,6 +28,9 @@
 
 #include "llinventoryfilter.h"
 
+#include "kokuaregextext.h"   // <Kokua/> regular expression search
+#include "llinventorydefines.h"   // <Kokua/> the coalesced object flag of the Kind criterion
+
 // viewer includes
 #include "llagent.h"
 #include "llfolderviewmodel.h"
@@ -128,6 +131,7 @@ LLInventoryFilter::EFilterSubstringTarget LLInventoryFilter::getFilterSubStringT
 bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
 {
     const LLFolderViewModelItemInventory* listener = dynamic_cast<const LLFolderViewModelItemInventory*>(item);
+    mRegexCheckedItem = nullptr;    // <Kokua/> regular expression search
     // Clipboard cut items are *always* filtered so we need this value upfront
     // <FS:Ansariel> FIRE-6714: Don't move objects to trash during cut&paste
     // Don't hide cut items in inventory
@@ -151,7 +155,7 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
     //std::string::size_type string_offset = mFilterSubString.size() ? listener->getSearchableName().find(mFilterSubString) : std::string::npos; <FS:TM> CHUI Merge LL new line
     //  Begin Multi-substring inventory search
     std::string::size_type string_offset = std::string::npos;
-    if (mFilterSubStrings.size())
+    if (mFilterSubStrings.size() || (mUseRegex && !mFilterSubString.empty()))   // <Kokua/> regular expression search
     {
         //const std::string& searchLabel=getSearchableTarget(item);     // ## Zi: Extended Inventory Search
         std::string searchLabel;
@@ -178,27 +182,48 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
                 break;
         }
 
-        U32 index = 0;
-        for (std::vector<std::string>::iterator it=mFilterSubStrings.begin();
-            it<mFilterSubStrings.end(); it++, index++)
+        // <Kokua> regular expression search
+        if (mUseRegex)
         {
-            std::string::size_type sub_string_offset = searchLabel.find(*it);
-
-            mSubStringMatchOffsets[index] = sub_string_offset;
-
-            if (sub_string_offset == std::string::npos)
+            std::string::size_type regex_offset = std::string::npos;
+            std::string::size_type regex_length = 0;
+            if (regexSearch(searchLabel, &regex_offset, &regex_length))
             {
-                string_offset = std::string::npos;
-                for (std::vector<std::string::size_type>::iterator it=mSubStringMatchOffsets.begin();
-                    it<mSubStringMatchOffsets.end(); it++)
-                {
-                    *it = std::string::npos;
-                }
-                break;
+                string_offset = regex_offset;
             }
-            else if (string_offset == std::string::npos)
+            // Searching names, getStringMatch() highlights this match without searching again
+            if (mFilterSubStringTarget == SUBST_TARGET_NAME)
             {
-                string_offset = sub_string_offset;
+                mRegexCheckedItem = item;
+                mRegexCheckedOffset = string_offset;
+                mRegexCheckedLength = regex_length;
+            }
+        }
+        else
+        // </Kokua>
+        {
+            U32 index = 0;
+            for (std::vector<std::string>::iterator it=mFilterSubStrings.begin();
+                it<mFilterSubStrings.end(); it++, index++)
+            {
+                std::string::size_type sub_string_offset = searchLabel.find(*it);
+
+                mSubStringMatchOffsets[index] = sub_string_offset;
+
+                if (sub_string_offset == std::string::npos)
+                {
+                    string_offset = std::string::npos;
+                    for (std::vector<std::string::size_type>::iterator it=mSubStringMatchOffsets.begin();
+                        it<mSubStringMatchOffsets.end(); it++)
+                    {
+                        *it = std::string::npos;
+                    }
+                    break;
+                }
+                else if (string_offset == std::string::npos)
+                {
+                    string_offset = sub_string_offset;
+                }
             }
         }
     }
@@ -210,6 +235,7 @@ bool LLInventoryFilter::check(const LLFolderViewModelItem* item)
     passed = passed && checkAgainstFilterLinks(listener);
     passed = passed && checkAgainstCreator(listener);
     passed = passed && checkAgainstSearchVisibility(listener);
+    passed = passed && checkAgainstSearchCriteria(listener);   // <Kokua/> Finder-like search criteria
 
     passed = passed && checkAgainstFilterFavorites(listener->getUUID());
     passed = passed && checkAgainstFilterThumbnails(listener->getUUID());
@@ -390,6 +416,15 @@ bool LLInventoryFilter::checkAgainstFilterSubString(const std::string& desc) con
 {
     if (mFilterSubString.empty())
         return true;
+
+    // <Kokua> regular expression search
+    if (mUseRegex)
+    {
+        std::string upper_desc = desc;
+        LLStringUtil::toUpper(upper_desc);
+        return regexSearch(upper_desc);
+    }
+    // </Kokua>
 
     size_t pos = desc.find(mFilterSubString);
     return pos != std::string::npos;
@@ -802,6 +837,14 @@ std::string::size_type LLInventoryFilter::getStringMatchOffset(LLFolderViewModel
 {
     if (mSearchType == SEARCHTYPE_NAME)
     {
+        // <Kokua> regular expression search
+        if (mUseRegex)
+        {
+            std::string::size_type offset, length;
+            getStringMatch(item, offset, length);
+            return offset;
+        }
+        // </Kokua>
         return mFilterSubString.size() ? item->getSearchableName().find(mFilterSubString) : std::string::npos;
     }
 
@@ -824,6 +867,7 @@ bool LLInventoryFilter::isNotDefault() const
     not_default |= (mFilterOps.mFilterTypes != mDefaultFilterOps.mFilterTypes);
     not_default |= (mFilterOps.mFilterLinks != mDefaultFilterOps.mFilterLinks);
     not_default |= (mFilterSubString.size());
+    not_default |= !mSearchCriteria.empty();  // <Kokua/> Finder-like search criteria
     not_default |= (mFilterOps.mPermissions != mDefaultFilterOps.mPermissions);
     not_default |= (mFilterOps.mMinDate != mDefaultFilterOps.mMinDate);
     not_default |= (mFilterOps.mMaxDate != mDefaultFilterOps.mMaxDate);
@@ -840,6 +884,7 @@ bool LLInventoryFilter::isActive() const
         || mFilterOps.mFilterTypes != FILTERTYPE_OBJECT
         || mFilterOps.mFilterLinks != FILTERLINK_INCLUDE_LINKS
         || mFilterSubString.size()
+        || !mSearchCriteria.empty()   // <Kokua/> Finder-like search criteria
         || mFilterOps.mPermissions != PERM_NONE
         || mFilterOps.mMinDate != time_min()
         || mFilterOps.mMaxDate != time_max()
@@ -1123,8 +1168,43 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
     LLStringUtil::trimHead(filter_sub_string_new);
     LLStringUtil::toUpper(filter_sub_string_new);
 
+    // <Kokua> regular expression search: compile the pattern as typed (upper case would turn \d into \D),
+    // matching ignores case. While it is invalid, the last results stay
+    bool regex_changed = false;
+    if (mUseRegex)
+    {
+        std::string pattern = string;
+        LLStringUtil::trimHead(pattern);
+        boost::wregex regex;
+        try
+        {
+            if (!pattern.empty())
+            {
+                regex.assign(KokuaRegex::toWide(pattern), boost::wregex::perl | boost::wregex::icase);
+            }
+        }
+        catch (const boost::regex_error& e)
+        {
+            mRegexState = KokuaRegex::STATE_INVALID;
+            mRegexError = e.what();
+            return;
+        }
+        mRegexState = KokuaRegex::STATE_OK;
+        mRegexError.clear();
+        regex_changed = (pattern != mRegexPattern);
+        mRegexPattern = pattern;
+        mRegex = regex;
+    }
+    if (mRegexModeChanged)
+    {
+        mRegexModeChanged = false;
+        regex_changed = !filter_sub_string_new.empty() || !mFilterSubString.empty();
+    }
+    // </Kokua>
+
     //  Begin Multi-substring inventory search
     //  Cut filter string into several substrings, separated by +
+    if (!mUseRegex) // <Kokua/> in a regular expression, + repeats
     {
         mFilterSubStrings.clear();
         mSubStringMatchOffsets.clear();
@@ -1146,12 +1226,16 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
         }
         while (to != std::string::npos);
     }
+    else
+    {
+        mFilterSubStrings.clear();
+        mSubStringMatchOffsets.clear();
+    }
 
-
-    if (mFilterSubString != filter_sub_string_new)
+    if (mFilterSubString != filter_sub_string_new || regex_changed)    // <Kokua/> regular expression search
     {
         mFilterTokens.clear();
-        if (filter_sub_string_new.find_first_of("+") != std::string::npos)
+        if (!mUseRegex && filter_sub_string_new.find_first_of("+") != std::string::npos)   // <Kokua/>
         {
             typedef boost::tokenizer<boost::char_separator<char> > tokenizer;
             boost::char_separator<char> sep("+");
@@ -1166,7 +1250,7 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
         std::string old_token = mExactToken;
         mExactToken.clear();
         bool exact_token_changed = false;
-        if (mFilterTokens.empty() && filter_sub_string_new.size() > 2)
+        if (!mUseRegex && mFilterTokens.empty() && filter_sub_string_new.size() > 2)   // <Kokua/>
         {
             boost::regex mPattern = boost::regex("\"\\s*([^<]*)?\\s*\"",
                 boost::regex::perl | boost::regex::icase);
@@ -1190,7 +1274,7 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
             && !filter_sub_string_new.substr(0, mFilterSubString.size()).compare(mFilterSubString);
 
         mFilterSubString = filter_sub_string_new;
-        if (exact_token_changed)
+        if (exact_token_changed || regex_changed)  // <Kokua/> a longer regular expression can match more
         {
             setModified(FILTER_RESTART);
         }
@@ -1235,6 +1319,410 @@ void LLInventoryFilter::setFilterSubString(const std::string& string)
     }
     //  End Multi-substring inventory search
 }
+
+// <Kokua> regular expression search
+void LLInventoryFilter::setUseRegex(bool use_regex)
+{
+    if (mUseRegex != use_regex)
+    {
+        mUseRegex = use_regex;
+        mRegexModeChanged = true;
+        mRegexPattern.clear();
+        mRegex = boost::wregex();
+        mRegexState = KokuaRegex::STATE_OK;
+        mRegexError.clear();
+    }
+}
+
+// </Kokua>
+
+// <Kokua> Finder-like search criteria
+// A new set restarts the filter. Rows without a value are left out by the caller.
+void LLInventoryFilter::setSearchCriteria(const std::vector<SearchCriterion>& criteria)
+{
+    if (criteria == mSearchCriteria)
+    {
+        return;
+    }
+    mSearchCriteria = criteria;
+    mCompiledCriteria.clear();
+    for (const SearchCriterion& criterion : criteria)
+    {
+        CompiledCriterion compiled;
+        compiled.mCriterion = criterion;
+        compiled.mUpperValue = criterion.mValue;
+        LLStringUtil::toUpper(compiled.mUpperValue);
+        mCompiledCriteria.push_back(compiled);
+    }
+    setModified(FILTER_RESTART);
+}
+
+bool LLInventoryFilter::searchCriteriaUseState() const
+{
+    for (const SearchCriterion& criterion : mSearchCriteria)
+    {
+        if (criterion.mAttribute == SearchCriterion::ATTR_STATE)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void LLInventoryFilter::refreshSearchCriteria()
+{
+    if (!mSearchCriteria.empty())
+    {
+        setModified(FILTER_RESTART);
+    }
+}
+
+// All the criteria have to be met. The searchable strings are in upper case, so the comparisons ignore case.
+bool LLInventoryFilter::checkAgainstSearchCriteria(const LLFolderViewModelItemInventory* listener) const
+{
+    if (mCompiledCriteria.empty() || !listener)
+    {
+        return true;
+    }
+    const bool folder = listener->getInventoryType() == LLInventoryType::IT_CATEGORY;
+    for (const CompiledCriterion& compiled : mCompiledCriteria)
+    {
+        // A folder has no creation date, permissions, description, creator or asset of its own, and is not worn or
+        // a broken link: it does not meet such a criterion itself, and shows only for what it holds, as with the
+        // search text. Name, Kind and the other states are its own.
+        if (folder)
+        {
+            const SearchCriterion::EAttribute attribute = compiled.mCriterion.mAttribute;
+            const std::string& value = compiled.mCriterion.mValue;
+            if (attribute == SearchCriterion::ATTR_CREATED || attribute == SearchCriterion::ATTR_PERMISSIONS
+                || attribute == SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS
+                || attribute == SearchCriterion::ATTR_DESCRIPTION || attribute == SearchCriterion::ATTR_CREATOR
+                || attribute == SearchCriterion::ATTR_UUID
+                || (attribute == SearchCriterion::ATTR_STATE && (value == "worn" || value == "broken_link")))
+            {
+                return false;
+            }
+        }
+        if (compiled.mCriterion.mAttribute == SearchCriterion::ATTR_CREATED)
+        {
+            const time_t created = listener->getCreationDate();
+            bool met = false;
+            switch (compiled.mCriterion.mOperator)
+            {
+            case SearchCriterion::OP_WITHIN_LAST:
+                met = created >= time_corrected() - compiled.mCriterion.mSeconds;
+                break;
+            case SearchCriterion::OP_BEFORE:
+                met = created < compiled.mCriterion.mTime;
+                break;
+            case SearchCriterion::OP_AFTER:
+                met = created >= compiled.mCriterion.mTime;
+                break;
+            default:
+                break;
+            }
+            if (!met)
+            {
+                return false;
+            }
+            continue;
+        }
+        const SearchCriterion::EAttribute attribute = compiled.mCriterion.mAttribute;
+        const bool permissions = attribute == SearchCriterion::ATTR_PERMISSIONS
+                              || attribute == SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS;
+        if (attribute == SearchCriterion::ATTR_KIND || permissions || attribute == SearchCriterion::ATTR_STATE)
+        {
+            // is / is not (permissions: include / do not include)
+            const std::string& value = compiled.mCriterion.mValue;
+            const bool is = attribute == SearchCriterion::ATTR_KIND ? isOfKind(listener, value)
+                          : permissions ? hasPermission(listener, value, attribute == SearchCriterion::ATTR_NEXT_OWNER_PERMISSIONS)
+                          : isInState(listener, value);
+            if (is == (compiled.mCriterion.mOperator == SearchCriterion::OP_IS_NOT))
+            {
+                return false;
+            }
+            continue;
+        }
+        std::string label;
+        switch (compiled.mCriterion.mAttribute)
+        {
+        case SearchCriterion::ATTR_DESCRIPTION: label = listener->getSearchableDescription();   break;
+        case SearchCriterion::ATTR_CREATOR:     label = listener->getSearchableCreator();       break;
+        case SearchCriterion::ATTR_UUID:        label = listener->getSearchableUUID();          break;
+        default:                                label = listener->getSearchableName();          break;
+        }
+        bool met = false;
+        switch (compiled.mCriterion.mOperator)
+        {
+        case SearchCriterion::OP_BEGINS_WITH:
+            met = label.compare(0, compiled.mUpperValue.size(), compiled.mUpperValue) == 0;
+            break;
+        case SearchCriterion::OP_IS:
+            met = label == compiled.mUpperValue;
+            break;
+        case SearchCriterion::OP_IS_NOT:
+            met = label != compiled.mUpperValue;
+            break;
+        default:
+            met = label.find(compiled.mUpperValue) != std::string::npos;
+            break;
+        }
+        if (!met)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The kinds of the Kind criterion (the values of panel_inventory_search_criterion.xml): inventory types, a few of
+// them together (objects and attachments, textures and snapshots), clothing and body parts, each wearable type by
+// its name (shirt, shape...), and links of any type
+//static
+bool LLInventoryFilter::isOfKind(const LLFolderViewModelItemInventory* listener, const std::string& kind)
+{
+    const LLInventoryType::EType type = listener->getInventoryType();
+    if (kind == "link")
+    {
+        const LLInventoryObject* object = gInventory.getObject(listener->getUUID());
+        return object && object->getIsLinkType();
+    }
+    if (kind == "folder")
+    {
+        return type == LLInventoryType::IT_CATEGORY;
+    }
+    if (kind == "coalesced")
+    {
+        // Several objects taken into inventory together, as one item
+        const LLViewerInventoryItem* item = gInventory.getItem(listener->getUUID());
+        return item && type == LLInventoryType::IT_OBJECT
+            && (item->getFlags() & LLInventoryItemFlags::II_FLAGS_OBJECT_HAS_MULTIPLE_ITEMS) != 0;
+    }
+    if (kind == "object")
+    {
+        return type == LLInventoryType::IT_OBJECT || type == LLInventoryType::IT_ATTACHMENT;
+    }
+    if (kind == "texture")
+    {
+        return type == LLInventoryType::IT_TEXTURE || type == LLInventoryType::IT_SNAPSHOT;
+    }
+    if (kind == "notecard")
+    {
+        return type == LLInventoryType::IT_NOTECARD;
+    }
+    if (kind == "script")
+    {
+        return type == LLInventoryType::IT_LSL;
+    }
+    if (kind == "animation")
+    {
+        return type == LLInventoryType::IT_ANIMATION;
+    }
+    if (kind == "sound")
+    {
+        return type == LLInventoryType::IT_SOUND;
+    }
+    if (kind == "gesture")
+    {
+        return type == LLInventoryType::IT_GESTURE;
+    }
+    if (kind == "landmark")
+    {
+        return type == LLInventoryType::IT_LANDMARK;
+    }
+    if (kind == "callingcard")
+    {
+        return type == LLInventoryType::IT_CALLINGCARD;
+    }
+    if (kind == "settings")
+    {
+        return type == LLInventoryType::IT_SETTINGS;
+    }
+    if (kind == "material")
+    {
+        return type == LLInventoryType::IT_MATERIAL;
+    }
+    if (type != LLInventoryType::IT_WEARABLE)
+    {
+        return false;
+    }
+    const LLWearableType::EType wearable = listener->getWearableType();
+    if (kind == "clothing")
+    {
+        return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_CLOTHING;
+    }
+    if (kind == "bodypart")
+    {
+        return LLWearableType::getInstance()->getAssetType(wearable) == LLAssetType::AT_BODYPART;
+    }
+    return wearable == LLWearableType::getInstance()->typeNameToType(kind);
+}
+
+// The permissions of the Permissions criterion: copy, modify, transfer, for the agent; or, with next_owner, for the
+// next owner (Next owner permissions). On a link, the item it points to.
+//static
+bool LLInventoryFilter::hasPermission(const LLFolderViewModelItemInventory* listener, const std::string& permission,
+                                      bool next_owner)
+{
+    PermissionMask mask = listener->getPermissionMask();
+    if (next_owner)
+    {
+        const LLViewerInventoryItem* item = gInventory.getItem(listener->getUUID());
+        if (!item)
+        {
+            return false;   // a folder has no permissions of its own
+        }
+        mask = item->getPermissions().getMaskNextOwner();
+    }
+    if (permission == "copy")
+    {
+        return (mask & PERM_COPY) != 0;
+    }
+    if (permission == "modify")
+    {
+        return (mask & PERM_MODIFY) != 0;
+    }
+    if (permission == "transfer")
+    {
+        return (mask & PERM_TRANSFER) != 0;
+    }
+    return false;
+}
+
+// The states of the State criterion: worn (or attached), a favorite, a link to an item that is gone, linked from
+// somewhere, a protected system folder, locked by RLV
+//static
+bool LLInventoryFilter::isInState(const LLFolderViewModelItemInventory* listener, const std::string& state)
+{
+    const LLUUID& id = listener->getUUID();
+    if (state == "worn")
+    {
+        return get_is_item_worn(id);
+    }
+    if (state == "favorite")
+    {
+        return get_is_favorite(id);
+    }
+    if (state == "broken_link")
+    {
+        const LLViewerInventoryItem* item = gInventory.getItem(id);
+        return item && item->getIsBrokenLink();
+    }
+    if (state == "linked")
+    {
+        // An original with a link somewhere else than in what is worn now or in the trash
+        const LLUUID cof = LLAppearanceMgr::instance().getCOF();
+        const LLUUID trash = gInventory.findCategoryUUIDForType(LLFolderType::FT_TRASH);
+        for (const LLPointer<LLViewerInventoryItem>& link : gInventory.collectLinksTo(id))
+        {
+            if (link->getParentUUID() != cof && !gInventory.isObjectDescendentOf(link->getUUID(), trash))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    if (state == "system")
+    {
+        const LLViewerInventoryCategory* cat = gInventory.getCategory(id);
+        return cat && LLFolderType::lookupIsProtectedType(cat->getPreferredType(), id);
+    }
+//MK
+    if (state == "rlv_locked")
+    {
+        // A folder RLV locks, or a worn item it does not let take off or detach
+        if (!gRRenabled)
+        {
+            return false;
+        }
+        LLViewerInventoryCategory* cat = gInventory.getCategory(id);
+        if (cat)
+        {
+            return gAgent.mRRInterface.isFolderLocked(cat);
+        }
+        LLViewerInventoryItem* item = gInventory.getItem(id);
+        if (!item || !get_is_item_worn(id))
+        {
+            return false;
+        }
+        return item->getType() == LLAssetType::AT_OBJECT ? !gAgent.mRRInterface.canDetach(item)
+                                                         : !gAgent.mRRInterface.canUnwear(item);
+    }
+//mk
+    return false;
+}
+
+// </Kokua>
+
+// <Kokua> regular expression search
+// The match to highlight in the item name, with its own length: a regular expression match can be shorter or longer
+// than the search text. check() keeps the match of the item it just checked, so most items are searched only once
+void LLInventoryFilter::getStringMatch(LLFolderViewModelItem* item, std::string::size_type& offset, std::string::size_type& length) const
+{
+    offset = std::string::npos;
+    length = 0;
+    if (mSearchType != SEARCHTYPE_NAME || mFilterSubString.empty())
+    {
+        return;
+    }
+    if (!mUseRegex)
+    {
+        offset = item->getSearchableName().find(mFilterSubString);
+        length = mFilterSubString.size();
+        return;
+    }
+    if (item == mRegexCheckedItem)
+    {
+        offset = mRegexCheckedOffset;
+        length = mRegexCheckedLength;
+    }
+    else if (!regexSearch(item->getSearchableName(), &offset, &length))
+    {
+        offset = std::string::npos;
+        length = 0;
+    }
+    if (length == 0)
+    {
+        offset = std::string::npos;
+    }
+}
+
+// Searches an upper case label; a match boost gives up on counts as no match and marks the pattern as too complex
+bool LLInventoryFilter::regexSearch(const std::string& label, std::string::size_type* offset, std::string::size_type* length) const
+{
+    if (mRegex.empty())
+    {
+        return false;
+    }
+    const std::wstring wide = KokuaRegex::toWide(label);
+    boost::wsmatch match;
+    try
+    {
+        if (!boost::regex_search(wide.cbegin(), wide.cend(), match, mRegex, boost::match_default | boost::match_not_dot_newline))
+        {
+            return false;
+        }
+    }
+    catch (const std::runtime_error& e)
+    {
+        if (mRegexState != KokuaRegex::STATE_TOO_COMPLEX)
+        {
+            LL_WARNS("Inventory") << "Regular expression search gave up on \"" << mRegexPattern << "\": " << e.what() << LL_ENDL;
+            mRegexState = KokuaRegex::STATE_TOO_COMPLEX;
+        }
+        return false;
+    }
+    if (offset)
+    {
+        *offset = KokuaRegex::charCount(wide.cbegin(), match[0].first);
+    }
+    if (length)
+    {
+        *length = KokuaRegex::charCount(match[0].first, match[0].second);
+    }
+    return true;
+}
+// </Kokua>
 
 void LLInventoryFilter::setSearchVisibilityTypes(U32 types)
 {
@@ -1909,7 +2397,10 @@ U64 LLInventoryFilter::getFilterFavorites() const
 
 bool LLInventoryFilter::hasFilterString() const
 {
-    return mFilterSubString.size() > 0;
+    // <Kokua> search criteria show their results the way the search text does: across folders, opened
+    //return mFilterSubString.size() > 0;
+    return mFilterSubString.size() > 0 || !mSearchCriteria.empty();
+    // </Kokua>
 }
 
 std::string::size_type LLInventoryFilter::getFilterStringSize() const

@@ -30,6 +30,7 @@
 
 // llcommon
 #include "llcommonutils.h"
+#include "llkeyboard.h"
 #include "llfilesystem.h"
 
 #include "llaccordionctrltab.h"
@@ -148,6 +149,7 @@ void LLOutfitGallery::onOpen(const LLSD& info)
 
 void LLOutfitGallery::draw()
 {
+    applyOutfitSelectionMarks();    // <Kokua/>
     LLPanel::draw();
     if (mGalleryCreated)
     {
@@ -175,7 +177,11 @@ bool LLOutfitGallery::handleKeyHere(KEY key, MASK mask)
 #endif
             // Delete selected items if delete or backspace key hit on the inventory panel
             // Note: on Mac laptop keyboards, backspace and delete are one and the same
-            if (mSelectedOutfitUUID.notNull())
+            if (hasMultipleOutfitsSelected())
+            {
+                removeSelected();   // <Kokua/>
+            }
+            else if (mSelectedOutfitUUID.notNull())
             {
                 onRemoveOutfit(mSelectedOutfitUUID);
             }
@@ -838,7 +844,7 @@ void LLOutfitGallery::updateAddedCategory(LLUUID cat_id)
     item->setRightMouseDownCallback(boost::bind(&LLOutfitListBase::outfitRightClickCallBack, this,
         _1, _2, _3, cat_id));
     LLWearableItemsList* list = NULL;
-    item->setFocusReceivedCallback(boost::bind(&LLOutfitListBase::ChangeOutfitSelection, this, list, cat_id));
+    item->setFocusReceivedCallback(boost::bind(&LLOutfitListBase::onOutfitFocused, this, list, cat_id));
     if (mGalleryCreated)
     {
         addToGallery(item);
@@ -927,6 +933,17 @@ void LLOutfitGallery::onOutfitRightClick(LLUICtrl* ctrl, S32 x, S32 y, const LLU
         mOutfitGalleryMenu->show(ctrl, selected_uuids, x, y);
     }
 }
+
+// <Kokua>
+void LLOutfitGallery::showOutfitSelected(const LLUUID& category_id, bool selected)
+{
+    auto it = mOutfitMap.find(category_id);
+    if (it != mOutfitMap.end())
+    {
+        it->second->setSelected(selected);
+    }
+}
+// </Kokua>
 
 void LLOutfitGallery::onChangeOutfitSelection(LLWearableItemsList* list, const LLUUID& category_id)
 {
@@ -1118,6 +1135,15 @@ void LLOutfitGalleryItem::setSelected(bool value)
 
 bool LLOutfitGalleryItem::handleMouseDown(S32 x, S32 y, MASK mask)
 {
+    // <Kokua> Cmd+click adds the outfit to the selection or removes it, also when this tile
+    // already has the focus (focusing it again would not tell the gallery)
+    static LLCachedControl<bool> multi_select(gSavedSettings, "KokuaOutfitsMultiSelect", true);
+    if (multi_select && mGallery && (gKeyboard->currentMask(false) & MASK_CONTROL))
+    {
+        mGallery->onOutfitFocused(nullptr, mUUID);
+        return true;
+    }
+    // </Kokua>
     setFocus(true);
     return LLUICtrl::handleMouseDown(x, y, mask);
 }
@@ -1130,6 +1156,19 @@ bool LLOutfitGalleryItem::handleRightMouseDown(S32 x, S32 y, MASK mask)
 
 bool LLOutfitGalleryItem::handleDoubleClick(S32 x, S32 y, MASK mask)
 {
+    // <Kokua> A second quick Cmd+click arrives as a double click: it toggles the selection too.
+    // While several outfits are selected, a double click does not open one of them.
+    static LLCachedControl<bool> multi_select(gSavedSettings, "KokuaOutfitsMultiSelect", true);
+    if (multi_select && mGallery && (gKeyboard->currentMask(false) & MASK_CONTROL))
+    {
+        mGallery->onOutfitFocused(nullptr, mUUID);
+        return true;
+    }
+    if (mGallery && mGallery->hasMultipleOutfitsSelected())
+    {
+        return true;
+    }
+    // </Kokua>
     return openOutfitsContent() || LLPanel::handleDoubleClick(x, y, mask);
 }
 
@@ -1255,7 +1294,20 @@ LLContextMenu* LLOutfitGalleryContextMenu::createMenu()
                   boost::bind(&LLAppearanceMgr::takeOffOutfit, &LLAppearanceMgr::instance(), selected_id));
     registrar.add("Outfit.Edit", boost::bind(editOutfit));
     registrar.add("Outfit.Rename", boost::bind(renameOutfit, selected_id));
-    registrar.add("Outfit.Delete", boost::bind(LLOutfitGallery::onRemoveOutfit, selected_id));
+    // <Kokua> Delete all the selected outfits when the menu is for one of them
+    LLOutfitListBase* outfit_list = mOutfitList;
+    registrar.add("Outfit.Delete", [outfit_list, selected_id](LLUICtrl*, const LLSD&)
+        {
+            if (outfit_list && outfit_list->hasMultipleOutfitsSelected() && outfit_list->isOutfitSelected(selected_id))
+            {
+                outfit_list->removeSelected();
+            }
+            else
+            {
+                LLOutfitGallery::onRemoveOutfit(selected_id);
+            }
+        });
+    // </Kokua>
     registrar.add("Outfit.Create", boost::bind(&LLOutfitGalleryContextMenu::onCreate, this, _2));
     registrar.add("Outfit.Thumbnail", boost::bind(&LLOutfitGalleryContextMenu::onThumbnail, this, selected_id));
     registrar.add("Outfit.Favorite", boost::bind(&LLOutfitGalleryContextMenu::onFavorite, this, selected_id));
@@ -1263,7 +1315,7 @@ LLContextMenu* LLOutfitGalleryContextMenu::createMenu()
     enable_registrar.add("Outfit.OnEnable", boost::bind(&LLOutfitGalleryContextMenu::onEnable, this, _2));
     enable_registrar.add("Outfit.OnVisible", boost::bind(&LLOutfitGalleryContextMenu::onVisible, this, _2));
 
-    return createFromFile("menu_gallery_outfit_tab.xml");
+    return keepOnlyDeleteForSelection(createFromFile("menu_gallery_outfit_tab.xml"));
 }
 
 void LLOutfitGalleryContextMenu::onCreate(const LLSD& data)

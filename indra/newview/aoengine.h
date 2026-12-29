@@ -134,6 +134,11 @@ class AOEngine
         // callback from LLAppViewer
         static void onLoginComplete();
 
+        // <Kokua> height (hover) of the avatar for each animation of the quiet states
+        F32 getHoverOffset(const LLUUID& animation) const;
+        void setHoverOffset(const LLUUID& animation, F32 offset);
+        // </Kokua>
+
         const std::vector<AOSet*> getSetList() const;
         const std::string getCurrentSetName() const;
         const AOSet* getDefaultSet() const;
@@ -163,6 +168,13 @@ class AOEngine
 
     protected:
         void init();
+
+        // <Kokua> applies the height of the animation in use, only when it changes
+        static void onIdleHover(void* data);
+        void updateHover();
+        bool mHoverApplied = false;
+        LLFrameTimer mHoverTimer;
+        // </Kokua>
 
         void setLastMotion(const LLUUID& motion);
         void setLastOverriddenMotion(const LLUUID& motion);

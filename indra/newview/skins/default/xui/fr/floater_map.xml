@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater name="Map" title="Mini-carte">
-	<floater.string name="ToolTipMsg">
-		[REGION](Carte : double-clic ; Panoramique : Maj + faire glisser)
+	<floater.string name="ToolTipHintMsg">
+		Carte : double-clic
 	</floater.string>
-	<floater.string name="AltToolTipMsg">
-		[REGION](Téléportation : double-clic ; Panoramique : Maj + faire glisser)
+	<floater.string name="AltToolTipHintMsg">
+		Téléportation : double-clic
 	</floater.string>
 	<floater.string name="mini_map_caption">
 		Mini-carte

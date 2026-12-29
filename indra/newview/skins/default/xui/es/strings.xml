@@ -1102,6 +1102,12 @@ http://secondlife.com/support para obtener ayuda sobre cómo solucionar este pro
 	<string name="ScriptTakeMoney">
 		Cogerle a usted dólares Linden (L$)
 	</string>
+	<string name="ScriptTakeMoneyCaution">
+		El objeto '&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;' quiere acceso total a tu cuenta de Linden Dollars. Si permites el acceso, puede retirar fondos de tu cuenta en cualquier momento, o vaciar tu cuenta por completo, de forma continua y sin advertencias adicionales.
+	</string>
+	<string name="PrivilegedLandAccessCaution">
+		El objeto '&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;' quiere acceso privilegiado a tu terreno. Si permites el acceso, puede vender tu terreno sin advertencias adicionales.
+	</string>
 	<string name="ActOnControlInputs">
 		Actuar en sus controles de entrada
 	</string>

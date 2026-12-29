@@ -35,6 +35,204 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaHideUIButtonFade</key>
+    <map>
+      <key>Comment</key>
+      <string>When the UI is hidden with the Hide controls toolbar button, flash the button and fade it out; while the UI is hidden, show it again where it was when the mouse goes there</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaImportMedia</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Importing a backup restores the media on a prim (MOAP) that the backup kept: URLs, controls and permissions of each face</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaInventoryNoCopyHighlight</key>
+    <map>
+      <key>Comment</key>
+      <string>Draw "no copy" in the inventory item suffixes in InventoryNoCopyColor, so that no copy items stand out</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaIMCustomSounds</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The avatars and groups given a sound of their own (IM sound... in the conversation's right-click menu) play it for the first unread message of their conversation, and no other IM sound. Off, every IM sounds as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaOutfitsMultiSelect</key>
+    <map>
+      <key>Comment</key>
+      <string>Cmd/Ctrl+click selects several outfits in the outfits list and gallery, to delete them at once</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaPreviewAvatarCloud</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Shows the loading cloud around your own avatar, to see the colors chosen in Preferences &gt; Kokua &gt; Avatar Cloud. Not kept between sessions</string>
+      <key>Persist</key>
+      <integer>0</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaScriptAutoSemicolon</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Return at the end of a line of LSL code that ends a statement without ";" puts it: a call, an assignment, a return, a global variable; not the head of an if, a for, a function or a state</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaScriptAutocomplete</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] While a word is typed in an LSL script, a list under the cursor offers what completes it: the script structure, the types, the script's own names, the LSL functions and constants</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaScriptMatchBrackets</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The script editor marks the bracket next to the cursor and the one that matches it, or shows it in red when nothing matches it</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaSelfAttachmentList</key>
+    <map>
+      <key>Comment</key>
+      <string>The menus of your own avatar and attachments offer Attachment List, the list of your attachments with Touch and Show in Inventory. Off hides it, Now Wearing is still there</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedDates</key>
+    <map>
+      <key>Comment</key>
+      <string>The times in Places &gt; Visited: 0 only the time of today's and yesterday's visits, 1 also the date and time (or year) of older visits with the full date in the tooltip, 2 every visit with its full date, seconds and time zone</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedShowParcel</key>
+    <map>
+      <key>Comment</key>
+      <string>Places &gt; Visited shows the parcel of each place</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedShowPosition</key>
+    <map>
+      <key>Comment</key>
+      <string>Places &gt; Visited shows the position in the region after each place</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaVisitedShowRegion</key>
+    <map>
+      <key>Comment</key>
+      <string>Places &gt; Visited shows the region of each place, in its own column when the parcel and the position are shown too</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedShowTime</key>
+    <map>
+      <key>Comment</key>
+      <string>Places &gt; Visited shows the time of each visit</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaVisitedTrashRemovesSelected</key>
+    <map>
+      <key>Comment</key>
+      <string>In Places > Visited, the trash button removes the selected place instead of the whole history; clearing the history moves to the gear menu</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaPieDimEmptySubmenus</key>
+    <map>
+      <key>Comment</key>
+      <string>In the pie menu, show a submenu with nothing to click in it (such as a body part with nothing worn on it in Detach) dimmed and disabled, like a disabled slice</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaDetachPointSubmenus</key>
+    <map>
+      <key>Comment</key>
+      <string>In the Detach menus, an attachment point lists the objects worn there to detach them one by one: on hover in the list menus, and in the pie by clicking a point in use (All detaches them all). In the pie, Take Off > Clothes lists the layers worn of each type the same way. Off: a click detaches all the objects on the point, or takes off the top layer of the type (applies at next login)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
     <key>KokuaChatTeleportOrigin</key>
     <map>
       <key>Comment</key>
@@ -45,6 +243,39 @@
       <string>Boolean</string>
       <key>Value</key>
       <integer>1</integer>
+    </map>
+    <key>KokuaTeleportArrivalStyle</key>
+    <map>
+      <key>Comment</key>
+      <string>After a teleport, where you arrived in nearby chat: 0 nothing, 1 the band, 2 a line "Arrived at"</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaTeleportArrivalServer</key>
+    <map>
+      <key>Comment</key>
+      <string>After a teleport, the simulator version in nearby chat: 0 never, 1 when it changes, 2 always; in brackets beside where you arrived and where you came from, only when where you arrived is shown</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>2</integer>
+    </map>
+    <key>KokuaTeleportArrivalLog</key>
+    <map>
+      <key>Comment</key>
+      <string>After a teleport, save in the nearby chat log where you arrived and the lines under the band of the arrival (the band itself is never logged)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
     </map>
     <key>KokuaTrackTeleportDestination</key>
     <map>
@@ -112,6 +343,138 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaAOHoverPerAnimation</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The AO sets the height (hover) of each animation of the quiet states that has one (KokuaAOHoverOffsets) when that animation starts</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaFindRegex</key>
+    <map>
+      <key>Comment</key>
+      <string>Search / replace in scripts and notecards uses a regular expression; the replacement can use the groups of the match ($1, $2...)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaChatHistoryLoadingOnce</key>
+    <map>
+      <key>Comment</key>
+      <string>An IM shows the "Loading..." indicator only while its history first loads, not for the background refresh of the Chat Service history that follows every message. Off, it shows every time, as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaFolderFromItemName</key>
+    <map>
+      <key>Comment</key>
+      <string>Create Folder From Selected proposes the item's name for the new folder when only one item is selected. Off, it always proposes "New Folder", as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaInventoryFolderTabs</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] A folder dropped on the empty part of the inventory tab bar becomes a tab with that folder as its root. The tab follows the folder when it moves and closes when it is deleted</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaInventorySearchFilters</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The inventory has Finder-like search criteria from the + button beside the search field: rows of name, description, creator, UUID, kind, creation date, permissions or state. Off, the inventory search is LL's</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaMainMenuLayout</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Main menu layout: 0 Kokua, 1 classic (File / Edit / View), 2 Imprudence (Imprudence's menus, order and shortcuts, then Kokua's own items; Tools shows only while building). Needs restart</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaPieMenuLayout</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Pie menu layout: 0 Kokua, 1 Imprudence (Imprudence's default pies, Kokua's extras in the submenus of their kind, and a pie of its own for HUDs). Needs restart</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaMenuCheckMarks</key>
+    <map>
+      <key>Comment</key>
+      <string>Menus and right-click menus show a check mark on the commands that turn something on or off (fly, sit, AO, windows), and the pie menus on Fly. Off, those commands show no check mark, as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaInventoryRegex</key>
+    <map>
+      <key>Comment</key>
+      <string>The inventory search text is a regular expression, matched without case against the name, creator, description or UUID chosen in Search By</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaInventoryUndo</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Edit &gt; Undo / Redo (Ctrl+Z / Ctrl+Y) in an inventory window undo and redo the last moves, deletions to the trash and renames of this session. Off, as in LL's viewer</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaInventoryUndoSteps</key>
+    <map>
+      <key>Comment</key>
+      <string>How many inventory operations Edit &gt; Undo remembers (KokuaInventoryUndo)</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>20</integer>
+    </map>
     <key>KokuaFixedHeightDialogs</key>
     <map>
       <key>Comment</key>
@@ -127,6 +490,50 @@
     <map>
       <key>Comment</key>
       <string>Holding the Back or Forward button lists only the places that button goes to, nearest first, as in Safari. Off shows the whole history with the current place in bold, as in Firefox</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaAssetBrowserFolders</key>
+    <map>
+      <key>Comment</key>
+      <string>The Asset Browser shows the folders with textures on its left, as in Imprudence; a folder shows only its textures</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
+    </map>
+    <key>KokuaAssetBrowserRegex</key>
+    <map>
+      <key>Comment</key>
+      <string>The Asset Browser filter is a regular expression, matched without case against the texture name</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaAssetBrowserSort</key>
+    <map>
+      <key>Comment</key>
+      <string>Order of the Asset Browser textures: 0 by name, 1 newest first</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaAssetBrowserTrash</key>
+    <map>
+      <key>Comment</key>
+      <string>The Asset Browser also shows the textures in the Trash</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -188,6 +595,17 @@
       <string>U32</string>
       <key>Value</key>
       <integer>0</integer>
+    </map>
+    <key>KokuaNearbyMediaRadar</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Nearby Media as a MOAP radar: distance column, position and faces in the tooltip, Open in Browser and Track in the context menu</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
     </map>
     <key>KokuaNearbyPeopleDoubleClickAction</key>
     <map>
@@ -291,7 +709,7 @@
     <key>KokuaSuppressTeleportChat</key>
     <map>
       <key>Comment</key>
-      <string>Enabling this option suppresses teleport location messages in the local chat floater</string>
+      <string>Old: enabling this option suppresses teleport location messages in the local chat floater. Moved at startup to KokuaTeleportArrivalStyle 0</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -419,6 +837,28 @@
       <string>F32</string>
       <key>Value</key>
       <real>6</real>
+    </map>
+    <key>KokuaFloaterGroupDistance</key>
+    <map>
+      <key>Comment</key>
+      <string>Distance in pixels at which a floater dragged with Option (Mac) or Alt joins the floater whose corner it is near</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>S32</string>
+      <key>Value</key>
+      <integer>12</integer>
+    </map>
+    <key>KokuaFloaterGroups</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] Dragging a floater by its title bar with Option (Mac) or Alt near the corner of another floater joins them side by side or one above the other, aligned and with the same height or width; joined floaters move together. Dragging with the key again separates it</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
     </map>
     <key>CameraOffsetLeftView</key>
     <map>
@@ -645,7 +1085,7 @@
     <key>KokuaClassicMainMenu</key>
     <map>
       <key>Comment</key>
-      <string>Enables the File/Edit/View main menu. Needs restart</string>
+      <string>Replaced by KokuaMainMenuLayout: on at startup, it is moved there as 1 (classic) and turned off</string>
       <key>Persist</key>
       <integer>1</integer>
       <key>Type</key>
@@ -1370,6 +1810,61 @@
       <integer>1</integer>
     </map>
     <!-- Put all future KokuaPlay* controls alphabetically above here and below above comment -->
+    <key>KokuaRadarWatchSound</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Play UISndKokuaRadarWatch when an avatar marked "Alert When Nearby" arrives</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>Boolean</string>
+        <key>Value</key>
+        <integer>1</integer>
+    </map>
+    <key>UISndKokuaRadarWatch</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Sound played when an avatar marked "Alert When Nearby" arrives (uuid for sound asset)</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>String</string>
+        <key>Value</key>
+        <string>ed124764-705d-d497-167a-182cd9fa2e6c</string>
+    </map>
+    <key>KokuaRadarChatKeys</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Say the key of each avatar that enters the region on the private channel KokuaRadarChatKeysChannel, for the agent's own scripts, as Imprudence's RadarChatKeys</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>Boolean</string>
+        <key>Value</key>
+        <integer>0</integer>
+    </map>
+    <key>KokuaRadarChatKeysChannel</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Private channel of KokuaRadarChatKeys (Imprudence's default)</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>S32</string>
+        <key>Value</key>
+        <integer>-8888888</integer>
+    </map>
+    <key>KokuaRadarReportShoutRange</key>
+    <map>
+        <key>Comment</key>
+        <string>[Experimental] Display a chat message when an avatar enters or leaves shout distance (100 m), as Imprudence's radar did</string>
+        <key>Persist</key>
+        <integer>1</integer>
+        <key>Type</key>
+        <string>Boolean</string>
+        <key>Value</key>
+        <integer>0</integer>
+    </map>
     <key>KokuaRLVNoBlindStartup</key>
     <map>
       <key>Comment</key>
@@ -22532,6 +23027,39 @@
       <key>Value</key>
       <integer>0</integer>
     </map>
+    <key>KokuaClockFormat</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The status bar clock in your own strftime() format, e.g. %H:%M:%S; empty for the Time Format of Preferences &gt; General</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string />
+    </map>
+    <key>KokuaClockTimeZone</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The zone of the status bar clock and of the dates in Places &gt; Visited: 0 Second Life time (SLT), 1 UTC, 2 the computer's time. A click on the clock changes it; chat logs keep Second Life time</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>U32</string>
+      <key>Value</key>
+      <integer>0</integer>
+    </map>
+    <key>KokuaClockTooltipFormat</key>
+    <map>
+      <key>Comment</key>
+      <string>[Experimental] The date in the tooltip of the status bar clock in your own strftime() format, e.g. %A %d %B %Y; empty for the usual one</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>String</string>
+      <key>Value</key>
+      <string />
+    </map>
     <key>KokuaCloseChatBarOnReturn</key>
     <map>
       <key>Comment</key>
@@ -22542,6 +23070,17 @@
       <string>Boolean</string>
       <key>Value</key>
       <integer>0</integer>
+    </map>
+    <key>KokuaRecentFolderFromSelected</key>
+    <map>
+      <key>Comment</key>
+      <string>Create Folder From Selected is offered on the folders of the inventory's Recent tab too. Off, as in LL's viewer, only on its items</string>
+      <key>Persist</key>
+      <integer>1</integer>
+      <key>Type</key>
+      <string>Boolean</string>
+      <key>Value</key>
+      <integer>1</integer>
     </map>
     <key>KokuaReopenChatBarAtLogin</key>
     <map>

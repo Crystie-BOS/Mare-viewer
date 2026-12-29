@@ -1192,12 +1192,32 @@ void LLFloaterIMSession::draw()
 
     // The floater presents both model-owned local reads and account-scoped service
     // work without scheduling either source from draw().
-    const bool loading =
+    // <Kokua> show the indicator only while the history first loads, not for the
+    // background refresh that follows every IM
+    //const bool loading =
+    bool loading =
+    // </Kokua>
         mSession &&
         mIsP2PChat &&
         show_history &&
         (mSession->isChatHistoryLoading() ||
          LLChatServiceHistory::getSnapshot(mSession->mOtherParticipantID).service_work_active);
+
+    // <Kokua>
+    static LLCachedControl<bool> loading_once(gSavedSettings, "KokuaChatHistoryLoadingOnce", true);
+    if (loading)
+    {
+        mChatHistoryLoadSeen = true;
+    }
+    else if (mChatHistoryLoadSeen)
+    {
+        mChatHistoryFirstLoadDone = true;
+    }
+    if (loading_once && mChatHistoryFirstLoadDone)
+    {
+        loading = false;
+    }
+    // </Kokua>
 
     // The widget animates in draw(); hiding its panel suspends that work.
     if (mChatServiceLoadingPanel->getVisible() != loading)

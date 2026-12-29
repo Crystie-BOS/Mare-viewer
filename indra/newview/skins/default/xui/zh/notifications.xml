@@ -1672,11 +1672,6 @@ SHA1 指紋：[MD5_DIGEST]
 *警告* 非可轉移並讓渡的物件將會被刪除!
 		<usetemplate ignoretext="在我退回物件給它們的所有人前確認" name="okcancelignore" notext="取消" yestext="確定"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		你目前是 &lt;nolink&gt;[GROUP]&lt;/nolink&gt; 群組的成員。
-是否要離開群組？
-		<usetemplate name="okcancelbuttons" notext="取消" yestext="確定"/>
-	</notification>
 	<notification name="GroupDepart">
 		你已經離開「&lt;nolink&gt;[group_name]&lt;/nolink&gt;」群組。
 	</notification>
@@ -2135,10 +2130,6 @@ SHA1 指紋：[MD5_DIGEST]
 	<notification name="SetGroupMature">
 		這個群組將包含適度成人內容？
 		<usetemplate canceltext="取消" name="yesnocancelbuttons" notext="否" yestext="是"/>
-	</notification>
-	<notification label="確定重新啟動" name="ConfirmRestart">
-		你確定要在 2 分鐘後重新啟動這個地區？
-		<usetemplate name="okcancelbuttons" notext="取消" yestext="確定"/>
 	</notification>
 	<notification label="對地區裡每個人發出訊息" name="MessageRegion">
 		輸入簡短公告，公告將發送給地區裡所有人。
@@ -3089,15 +3080,6 @@ SHA1 指紋：[MD5_DIGEST]
 			<button name="Mute" text="封鎖物件"/>
 			<button name="Yes" text="是"/>
 			<button name="No" text="否"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		警告：物件 &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; 要求全權存取你的林登幣帳戶。 你如果允許存取帳戶，它將可在任何時候從你帳戶取走資金，或完全加以清空，或定期取走部分資金，且不會發出警告。
-  
-如果你不完全瞭解它為何要求存取你的帳戶，請勿允准。
-		<form name="form">
-			<button name="Grant" text="允許全權存取"/>
-			<button name="Deny" text="拒絕"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -4374,10 +4356,6 @@ SHA1 指紋：[MD5_DIGEST]
 	<notification name="PreferenceChatClearLog">
 		這動作將刪除先前交談的記錄，和所有記錄備份。
 		<usetemplate ignoretext="刪除先前交談記錄前，先向我確認。" name="okcancelignore" notext="取消" yestext="確定"/>
-	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		這將刪除所有先前交談的內容記錄。 過去交談歷史清單不受影響。 資料夾 [FOLDER] 所有副檔名 .txt 和 txt.backup 的檔案都將刪除。
-		<usetemplate ignoretext="刪除交談內容記錄前先向我確認。" name="okcancelignore" notext="取消" yestext="確定"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		無法移動檔案。 已恢復前一個路徑。

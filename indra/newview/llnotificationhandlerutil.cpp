@@ -38,6 +38,7 @@
 #include "llimview.h"
 #include "llfloaterimnearbychat.h"
 #include "llnotificationhandler.h"
+#include "llchatservicehistorycore.h" // <Kokua/>
 
 using namespace LLNotificationsUI;
 
@@ -72,7 +73,10 @@ bool LLHandlerUtil::isIMFloaterOpened(const LLNotificationPtr& notification)
 void LLHandlerUtil::logToIM(const EInstantMessage& session_type,
         const std::string& session_name, const std::string& from_name,
         const std::string& message, const LLUUID& session_owner_id,
-        const LLUUID& from_id, const LLUUID& notification_id)
+        // <Kokua>
+        //const LLUUID& from_id, const LLUUID& notification_id)
+        const LLUUID& from_id, const LLUUID& notification_id, const LLSD& history_context)
+        // </Kokua>
 {
     std::string from = from_name;
     if (from_name.empty())
@@ -109,8 +113,12 @@ void LLHandlerUtil::logToIM(const EInstantMessage& session_type,
     {
         S32 unread = session->mNumUnread;
         S32 participant_unread = session->mParticipantUnreadMessageCount;
+        // <Kokua>
+        //LLIMModel::instance().addMessageSilently(session_id, from, from_id,
+        //        message);
         LLIMModel::instance().addMessageSilently(session_id, from, from_id,
-                message);
+                message, true, false, false, 0, history_context);
+        // </Kokua>
 
         // Link the text fallback to its inline offer before the floater sees it.
         // Name lookup may complete after other messages have arrived.
@@ -130,16 +138,26 @@ void LLHandlerUtil::logToIM(const EInstantMessage& session_type,
 
 void log_name_callback(const LLAvatarName& av_name, const std::string& from_name,
                        const std::string& message, const LLUUID& from_id,
-                       const LLUUID& notification_id)
+                       // <Kokua>
+                       //const LLUUID& notification_id)
+                       const LLUUID& notification_id, const LLSD& history_context)
+                       // </Kokua>
 
 {
+    // <Kokua>
+    //LLHandlerUtil::logToIM(IM_NOTHING_SPECIAL, av_name.getUserName(), from_name, message,
+    //                from_id, LLUUID(), notification_id);
     LLHandlerUtil::logToIM(IM_NOTHING_SPECIAL, av_name.getUserName(), from_name, message,
-                    from_id, LLUUID(), notification_id);
+                    from_id, LLUUID(), notification_id, history_context);
+    // </Kokua>
 }
 
 // static
 void LLHandlerUtil::logToIMP2P(const LLUUID& from_id, const std::string& message, bool to_file_only,
-                             const LLUUID& notification_id)
+                             // <Kokua>
+                             //const LLUUID& notification_id)
+                             const LLUUID& notification_id, const LLSD& history_context)
+                             // </Kokua>
 {
     if (!gCacheName)
     {
@@ -155,11 +173,17 @@ void LLHandlerUtil::logToIMP2P(const LLUUID& from_id, const std::string& message
 
     if(to_file_only)
     {
-        LLAvatarNameCache::get(from_id, boost::bind(&log_name_callback, _2, "", message, LLUUID(), notification_id));
+        // <Kokua>
+        //LLAvatarNameCache::get(from_id, boost::bind(&log_name_callback, _2, "", message, LLUUID(), notification_id));
+        LLAvatarNameCache::get(from_id, boost::bind(&log_name_callback, _2, "", message, LLUUID(), notification_id, history_context));
+        // </Kokua>
     }
     else
     {
-        LLAvatarNameCache::get(from_id, boost::bind(&log_name_callback, _2, INTERACTIVE_SYSTEM_FROM, message, from_id, notification_id));
+        // <Kokua>
+        //LLAvatarNameCache::get(from_id, boost::bind(&log_name_callback, _2, INTERACTIVE_SYSTEM_FROM, message, from_id, notification_id));
+        LLAvatarNameCache::get(from_id, boost::bind(&log_name_callback, _2, INTERACTIVE_SYSTEM_FROM, message, from_id, notification_id, history_context));
+        // </Kokua>
     }
 }
 
@@ -168,7 +192,12 @@ void LLHandlerUtil::logToIMP2P(const LLNotificationPtr& notification, bool to_fi
                              const LLUUID& notification_id)
 {
     LLUUID from_id = notification->getPayload()["from_id"];
-    logToIMP2P(from_id, notification->getMessage(), to_file_only, notification_id);
+    // <Kokua> an inventory offer from an avatar: pair the log with the chat service's copy of the offer
+    //logToIMP2P(from_id, notification->getMessage(), to_file_only, notification_id);
+    const LLSD& offer_text = notification->getPayload()["chat_service_offer_text"];
+    logToIMP2P(from_id, notification->getMessage(), to_file_only, notification_id,
+               offer_text.isString() ? LLChatServiceHistoryCore::inventoryOfferContext(offer_text.asString(), from_id) : LLSD());
+    // </Kokua>
 }
 
 // static

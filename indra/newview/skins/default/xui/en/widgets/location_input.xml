@@ -151,8 +151,14 @@
 		name="Location History"
                 label=""
                 pad_right="0"/>
+  <!-- <Kokua> was bg_writeable_color="MenuDefaultBgColor", now colors of its own that a skin can change, and a border
+       in the skin's colors only (transparent in Kokua) -->
   <combo_list
-	      bg_writeable_color="MenuDefaultBgColor"
+	      bg_writeable_color="DropDownListBgColor"
+	      draw_border="true"
+	      border_shows_focus="false"
+	      border.shadow_dark_color="DropDownListBorderDark"
+	      border.highlight_light_color="DropDownListBorderLight"
 	      page_lines="10" />
   <combo_editor name="Combo Text Entry"
                 text_pad_left="27"

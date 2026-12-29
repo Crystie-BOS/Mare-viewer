@@ -73,7 +73,7 @@ Learn about [https://community.secondlife.com/knowledgebase/joining-and-particip
     </string>
     <string
      name="ParcelOwnerMsg">
-        Owner: [PARCEL_OWNER]
+        Owner[GROUP_MARK]: [PARCEL_OWNER]
     </string>
     <string
      name="RegionNameMsg">

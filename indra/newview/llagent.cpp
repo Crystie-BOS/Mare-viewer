@@ -82,6 +82,9 @@
 #include "lltoolpie.h"
 #include "lltoolmgr.h"
 #include "lltrans.h"
+#include "lllogchat.h" // <Kokua/>
+#include "llinstantmessage.h" // <Kokua/> SYSTEM_FROM
+#include "llnotificationmanager.h" // <Kokua/>
 #include "lluictrl.h"
 #include "llurlentry.h"
 #include "llviewercontrol.h"
@@ -120,10 +123,9 @@ const F32 AUTOPILOT_MIN_TARGET_HEIGHT_OFF_GROUND = 1.f; // meters
 const F32 AUTOPILOT_MAX_TIME_NO_PROGRESS_WALK = 1.5f;       // seconds
 const F32 AUTOPILOT_MAX_TIME_NO_PROGRESS_FLY = 2.5f;        // seconds. Flying is less presize, needs a bit more time
 
-// Ground-sit requests that do not originate from a click on the ground (e.g. the
-// game-control/keyboard "toggle sit" action) have no target position to check
-// against, so refuse them outright when the ground below the agent is farther
-// than this away, rather than snapping the agent down onto distant terrain.
+// Game-control ground-sit requests made while flying have no target position
+// to check against, so refuse them outright when the ground below the agent
+// is farther than this away, rather than snapping the agent down onto distant terrain.
 const F32 MAX_SIT_ON_GROUND_DISTANCE = 30.f;                // meters
 
 const F32 MAX_VELOCITY_AUTO_LAND_SQUARED = 4.f * 4.f;
@@ -1718,6 +1720,37 @@ void LLAgent::sitDown()
         }
     }
 //mk
+    setControlFlags(AGENT_CONTROL_SIT_ON_GROUND);
+}
+
+void LLAgent::sitDownNearby()
+{
+//MK
+    if (gRRenabled && gAgent.mRRInterface.mContainsInteract)
+    {
+        return;
+    }
+    if (gRRenabled && gAgent.mRRInterface.contains("sit"))
+    {
+        return;
+    }
+    if (gRRenabled && gAgentAvatarp && !gAgentAvatarp->mIsSitting)
+    {
+        // We are now standing, and we want to sit down => store our current location so that we can snap back here when we stand up, if under @standtp
+        if (gAgent.mRRInterface.mContainsStandtp)
+        {
+            gAgent.mRRInterface.mLastStandingLocation = LLVector3d(gAgent.getPositionGlobal ());
+            gSavedPerAccountSettings.setVector3d("RestrainedLoveLastStandingLocation", gAgent.mRRInterface.mLastStandingLocation);
+        }
+    }
+//mk
+    // When standing on a surface, send the request immediately.
+    if (!getFlying() && isAgentAvatarValid() && !gAgentAvatarp->mInAir)
+    {
+        sitDown();
+        return;
+    }
+
     // Sit on the ground directly beneath (or above) the agent's current position.
     // Refuse if that spot is too far away, and otherwise walk/fly there first,
     // rather than snapping straight down onto it (e.g. terrain far below a flying
@@ -4680,6 +4713,7 @@ void LLAgent::handleTeleportFinished()
 void LLAgent::handleTeleportFailed()
 {
     LL_WARNS("Teleport") << "Agent handling teleport failure!" << LL_ENDL;
+    { std::string unused; kokuaTakeArrivalText(unused); } // <Kokua/> no arrival to tell about
     if(LLVoiceClient::instanceExists())
     {
         LLVoiceClient::getInstance()->setHidden(false);
@@ -4713,6 +4747,32 @@ void LLAgent::handleTeleportFailed()
 /*static*/
 void LLAgent::addTPNearbyChatSeparator()
 {
+    // <Kokua> The lines gathered for the arrival, with or without the band
+    std::string arrival_server;
+    const std::string arrival_text = gAgent.kokuaTakeArrivalText(arrival_server);
+    const std::string arrival_server_tag = arrival_server.empty() ? std::string() : " [" + arrival_server + "]";
+    // never logged as shown; if wanted, logged one line each as system lines
+    auto log_arrival = [](const std::string& first_line, const std::string& text)
+    {
+        if (!gSavedSettings.getBOOL("KokuaTeleportArrivalLog") || gSavedPerAccountSettings.getS32("KeepConversationLogTranscripts") <= 1)
+        {
+            return;
+        }
+        std::vector<std::string> lines;
+        if (!first_line.empty())
+        {
+            lines.push_back(first_line);
+        }
+        std::vector<std::string> text_lines;
+        LLStringUtil::getTokens(text, text_lines, "\n");
+        lines.insert(lines.end(), text_lines.begin(), text_lines.end());
+        for (const std::string& line : lines)
+        {
+            LLLogChat::saveHistory("chat", SYSTEM_FROM, LLUUID::null, line);
+        }
+    };
+    // </Kokua>
+
     LLViewerRegion* agent_region = gAgent.getRegion();
     LLParcel* agent_parcel = LLViewerParcelMgr::getInstance()->getAgentParcel();
     if (!agent_region || !agent_parcel)
@@ -4720,14 +4780,39 @@ void LLAgent::addTPNearbyChatSeparator()
         return;
     }
 
-    if (gSavedSettings.getBOOL("KokuaSuppressTeleportChat"))
+    //CA: If under @showloc, don't put teleport notations in local chat: not the band, nor the lines, nor the log
+    if (gRRenabled && gAgent.mRRInterface.mContainsShowloc)
     {
       return;
     }
 
-    //CA: If under @showloc, don't put teleport notations in local chat
-    if (gRRenabled && gAgent.mRRInterface.mContainsShowloc)
+    // <Kokua> 0 nothing, 1 the band, 2 a line "Arrived at"
+    //if (gSavedSettings.getBOOL("KokuaSuppressTeleportChat"))
+    const S32 arrival_style = gSavedSettings.getS32("KokuaTeleportArrivalStyle");
+    if (arrival_style != 1)
     {
+        // no band; where we arrived (as a line) and where we came from as a system message, if any
+        std::string text = arrival_text;
+        std::string location_name;
+        if (arrival_style == 2
+            && LLAgentUI::buildLocationString(location_name, LLAgentUI::LOCATION_FORMAT_NO_MATURITY))
+        {
+            LLStringUtil::format_map_t args;
+            args["[LOCATION]"] = location_name + arrival_server_tag;
+            text = LLTrans::getString("KokuaArrivedAt", args) + (text.empty() ? "" : "\n" + text);
+        }
+        if (!text.empty())
+        {
+            LLChat chat;
+            chat.mFromID = LLUUID::null;
+            chat.mSourceType = CHAT_SOURCE_SYSTEM;
+            chat.mText = text;
+            LLSD args;
+            args["do_not_log"] = true;
+            LLNotificationsUI::LLNotificationManager::instance().onChat(chat, args);
+            log_arrival(LLStringUtil::null, text);
+        }
+        // </Kokua>
       return;
     }
 
@@ -4744,18 +4829,51 @@ void LLAgent::addTPNearbyChatSeparator()
         }
 
         LLChat chat;
-        chat.mFromName = location_name;
+        // <Kokua> with the simulator beside it, if wanted
+        //chat.mFromName = location_name;
+        chat.mFromName = location_name + arrival_server_tag;
+        // </Kokua>
         chat.mMuted = false;
         chat.mFromID = LLUUID::null;
         chat.mSourceType = CHAT_SOURCE_TELEPORT;
         chat.mChatStyle = CHAT_STYLE_TELEPORT_SEP;
-        chat.mText = "";
+        // <Kokua> The new simulator and where we came from, one line each, under the band
+        //chat.mText = "";
+        chat.mText = arrival_text;
+        // </Kokua>
 
         LLSD args;
         args["do_not_log"] = true;
         nearby_chat->addMessage(chat, true, args);
+
+        // <Kokua> The band is never logged; if wanted, where we arrived and the lines under it are, as system lines
+        log_arrival(LLTrans::getString("teleport_preamble_compact_chat") + " " + location_name + arrival_server_tag, arrival_text);
+        // </Kokua>
     }
 }
+
+// <Kokua>
+std::string LLAgent::kokuaTakeArrivalText(std::string& new_server)
+{
+    // The new simulator goes beside the arrival; the line tells where we came from, with its simulator
+    new_server = mKokuaArrivalNewServer;
+    std::string text;
+    if (!mKokuaArrivalOrigin.empty())
+    {
+        LLStringUtil::format_map_t args;
+        args["[SLURL]"] = mKokuaArrivalOrigin;
+        text = LLTrans::getString("KokuaTeleportedFrom", args);
+        if (!mKokuaArrivalOldServer.empty())
+        {
+            text += " [" + mKokuaArrivalOldServer + "]";
+        }
+    }
+    mKokuaArrivalOrigin.clear();
+    mKokuaArrivalOldServer.clear();
+    mKokuaArrivalNewServer.clear();
+    return text;
+}
+// </Kokua>
 
 /*static*/
 void LLAgent::onCapabilitiesReceivedAfterTeleport()
@@ -5721,7 +5839,7 @@ void LLAgent::applyExternalActions(const LLGameControl::AgentActions& actions)
         }
         else
         {
-            sitDown();
+            sitDownNearby();
         }
     }
 
@@ -6005,7 +6123,7 @@ void LLAgent::applyExternalActions(const LLGameControl::AgentActions& actions)
     {
         // "Sit": only sit if currently standing; a no-op otherwise
         // (already sitting, flying, or airborne).
-        sitDown();
+        sitDownNearby();
     }
     else if ((mExternalActionFlags & AGENT_CONTROL_STAND_UP) > 0 && isSitting())
     {

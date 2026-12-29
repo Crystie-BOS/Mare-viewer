@@ -1753,8 +1753,18 @@ void LLViewerWindow::handleFocusLost(LLWindow *window)
 }
 
 
+#if LL_DARWIN
+// Kokua: on the Mac, a key still reaches the input method after a menu accelerator
+// took it, so Option+H typed a "˙" into the chat bar it had just opened.
+// Set when an Option accelerator takes the key down, so that the character is dropped.
+static bool sOptionAcceleratorHandled = false;
+#endif
+
 bool LLViewerWindow::handleTranslatedKeyDown(KEY key,  MASK mask, bool repeated)
 {
+#if LL_DARWIN
+    sOptionAcceleratorHandled = false;
+#endif
     // Handle non-consuming global keybindings, like voice
     // Never affects event processing.
     gViewerInput.handleGlobalBindsKeyDown(key, mask);
@@ -3257,6 +3267,9 @@ bool LLViewerWindow::handleKey(KEY key, MASK mask)
             && keyboard_focus->handleKey(key,mask,false))
         {
             LLViewerEventRecorder::instance().logKeyEvent(key,mask);
+#if LL_DARWIN
+            sOptionAcceleratorHandled = (mask & MASK_ALT) != 0;
+#endif
             return true;
         }
 
@@ -3266,12 +3279,18 @@ bool LLViewerWindow::handleKey(KEY key, MASK mask)
             && gMenuBarView->handleAcceleratorKey(key, mask))
         {
             LLViewerEventRecorder::instance().logKeyEvent(key, mask);
+#if LL_DARWIN
+            sOptionAcceleratorHandled = (mask & MASK_ALT) != 0;
+#endif
             return true;
         }
 
         if (gLoginMenuBarView && gLoginMenuBarView->handleAcceleratorKey(key, mask))
         {
             LLViewerEventRecorder::instance().logKeyEvent(key,mask);
+#if LL_DARWIN
+            sOptionAcceleratorHandled = (mask & MASK_ALT) != 0;
+#endif
             return true;
         }
     }
@@ -3394,8 +3413,16 @@ bool LLViewerWindow::handleKey(KEY key, MASK mask)
         if (gViewerInput.startChosenChat(NULL)) return TRUE; // KKA-990 centralise this in viewerinput where it's needed too
     }
 
+    // <Kokua> letter shortcuts without Ctrl or Alt (B for Build in Imprudence's menu) only with the focus in the world,
+    // not while typing in a floater that is no text field, as the inventory's type-ahead search. The Build floater
+    // keeps its own (G, H)
+    const bool kokua_letter_in_floater = keyboard_focus && key < 0x80 && !(mask & (MASK_CONTROL | MASK_ALT))
+                                         && focusedFloaterName != "build";
+    // </Kokua>
+
     // give menus a chance to handle unmodified accelerator keys
     if (gAgent.isInitialized()
+        && !kokua_letter_in_floater     // <Kokua/>
         && (gAgent.getTeleportState() == LLAgent::TELEPORT_NONE || gAgent.getTeleportState() == LLAgent::TELEPORT_LOCAL)
         && gMenuBarView
         && gMenuBarView->handleAcceleratorKey(key, mask))
@@ -3418,6 +3445,15 @@ bool LLViewerWindow::handleKey(KEY key, MASK mask)
 
 bool LLViewerWindow::handleUnicodeChar(llwchar uni_char, MASK mask)
 {
+#if LL_DARWIN
+    // Kokua: drop the character of a key that an Option accelerator already took
+    if (sOptionAcceleratorHandled)
+    {
+        sOptionAcceleratorHandled = false;
+        return true;
+    }
+#endif
+
     // HACK:  We delay processing of return keys until they arrive as a Unicode char,
     // so that if you're typing chat text at low frame rate, we don't send the chat
     // until all keystrokes have been entered. JC
@@ -3593,7 +3629,14 @@ void LLViewerWindow::moveCursorToCenter()
         // MacOS
         // If 'decoupled', CGAssociateMouseAndMouseCursorPosition can make mouse stay in
         // one place and not move, do not move it (needs testing).
+#if LL_DARWIN
+        // Kokua: on macOS the cursor is decoupled during mouselook and drags,
+        // so isWrapMouse() returns false and the camera stops following the mouse.
+        // Treat Automatic as On.
+        mouse_warp = true;
+#else
         mouse_warp = mWindow->isWrapMouse();
+#endif
         break;
     case 1:
         mouse_warp = true;
@@ -4169,6 +4212,7 @@ void LLViewerWindow::updateLayout()
             gFloaterTools->setVisible(false);
         }
         //gMenuBarView->setItemVisible("BuildTools", gFloaterTools->getVisible());
+        kokua_update_build_menu(gFloaterTools->getVisible());   // <Kokua/> Imprudence menu layout
     }
 
     // Always update console

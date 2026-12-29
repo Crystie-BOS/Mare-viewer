@@ -91,13 +91,16 @@
                  function="Upload.CalculateCosts"
                  parameter="Bulk Upload" />
             </menu_item_call>
-			<menu_item_call
+			<menu_item_check
 			   label="Set Default Permissions..."
 			   name="Set default permissions">
-				<menu_item_call.on_click
+				<menu_item_check.on_click
 				 function="Floater.ToggleOrBringToFront"
 				 parameter="perms_default" />
-			</menu_item_call>
+				<menu_item_check.on_check
+				 function="Kokua.FloaterVisible"
+				 parameter="perms_default" />
+			</menu_item_check>
             <menu_item_call
              label="Import Linkset..."
              visibility_control="FSEnableObjectExports"
@@ -277,6 +280,235 @@
             <menu_item_call.on_enable
              function="Edit.EnableCustomizeAvatar" />
         </menu_item_call>
+        <!-- <Kokua> from the Kokua menu -->
+       <menu_item_call
+         label="Now wearing..."
+         name="NowWearing">
+            <menu_item_call.on_click
+             function="NowWearing" />
+            <menu_item_call.on_enable
+             function="Edit.EnableCustomizeAvatar" />
+       </menu_item_call>
+       <menu_item_call label="Hover height..."
+         layout="topleft"
+         shortcut="alt|control|H"
+         name="Hover Height">
+            <menu_item_call.on_click
+             function="HoverHeight" />
+            <menu_item_call.on_enable
+             function="Edit.EnableHoverHeight" />
+      </menu_item_call>
+      <menu_item_call
+        label="Edit shape..."
+        layout="topleft"
+        name="Edit My Shape">
+            <menu_item_call.on_click
+             function="EditShape" />
+            <menu_item_call.on_enable
+             function="Edit.EnableEditShape" />
+      </menu_item_call>
+      <menu_item_call
+        label="Edit outfit parts..."
+        layout="topleft"
+        name="Edit Outfit">
+            <menu_item_call.on_click
+             function="EditOutfit" />
+            <menu_item_call.on_enable
+             function="Edit.EnableCustomizeAvatar" />
+      </menu_item_call>
+      <menu
+        label="Take off"
+        layout="topleft"
+        name="Take Off &gt;">
+        <menu
+         label="Clothes"
+         layout="topleft"
+         name="Clothes &gt;">
+          <menu_item_call
+           enabled="false"
+           label="Shirt"
+           layout="topleft"
+           name="Shirt">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="shirt" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="shirt" />
+          </menu_item_call>
+          <menu_item_call
+           enabled="false"
+           label="Pants"
+           layout="topleft"
+           name="Pants">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="pants" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="pants" />
+          </menu_item_call>
+          <menu_item_call
+           enabled="false"
+           label="Skirt"
+           layout="topleft"
+           name="Skirt">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="skirt" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="skirt" />
+          </menu_item_call>
+          <menu_item_call
+           enabled="false"
+           label="Shoes"
+           layout="topleft"
+           name="Shoes">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="shoes" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="shoes" />
+          </menu_item_call>
+          <menu_item_call
+           enabled="false"
+           label="Socks"
+           layout="topleft"
+           name="Socks">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="socks" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="socks" />
+          </menu_item_call>
+          <menu_item_call
+           enabled="false"
+           label="Jacket"
+           layout="topleft"
+           name="Jacket">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="jacket" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="jacket" />
+          </menu_item_call>
+          <menu_item_call
+           enabled="false"
+           label="Gloves"
+           layout="topleft"
+           name="Gloves">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="gloves" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="gloves" />
+          </menu_item_call>
+          <menu_item_call
+                enabled="false"
+                label="Undershirt"
+                layout="topleft"
+                name="Self Undershirt">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="undershirt" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="undershirt" />
+          </menu_item_call>
+          <menu_item_call
+            enabled="false"
+            label="Underpants"
+            layout="topleft"
+            name="Self Underpants">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="underpants" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="underpants" />
+          </menu_item_call>
+          <menu_item_call
+            enabled="false"
+            label="Tattoo"
+            layout="topleft"
+            name="Self Tattoo">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="tattoo" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="tattoo" />
+          </menu_item_call>
+          <menu_item_call
+            enabled="false"
+            label="Physics"
+            layout="topleft"
+            name="Self Physics">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="physics" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="physics" />
+          </menu_item_call>
+          <menu_item_call
+            enabled="false"
+            label="Alpha"
+            layout="topleft"
+            name="Self Alpha">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="alpha" />
+            <menu_item_call.on_enable
+             function="Edit.EnableTakeOff"
+             parameter="alpha" />
+          </menu_item_call>
+          <menu_item_separator
+           layout="topleft" />
+          <menu_item_call
+           label="All Clothes"
+           layout="topleft"
+           name="All Clothes">
+            <menu_item_call.on_click
+             function="Edit.TakeOff"
+             parameter="all" />
+          </menu_item_call>
+        </menu>
+        <menu
+         label="HUD"
+         layout="topleft"
+         name="Avatar Detach HUD" />
+        <menu
+         label="Detach"
+         layout="topleft"
+         name="Avatar Detach" />
+        <menu_item_call
+         label="Detach All"
+         layout="topleft"
+         name="Detach All">
+          <menu_item_call.on_click
+           function="Self.RemoveAllAttachments"
+           parameter="" />
+          <menu_item_call.on_enable
+           function="Self.EnableRemoveAllAttachments" />
+        </menu_item_call>
+      <menu_item_call
+       label="Remove selected attachments"
+       layout="topleft"
+       name="Remove Selected Attachments"
+       shortcut="alt|shift|R">
+        <menu_item_call.on_click
+         function="Attachment.Detach" />
+        <menu_item_call.on_enable
+         function="Attachment.EnableDetach" />
+      </menu_item_call>
+      </menu>
+        <!-- </Kokua> -->
         <menu
          create_jump_keys="true"
          label="Avatar Health"
@@ -370,6 +602,23 @@
                  function="Floater.Show"
                  parameter="lagmeter" />
             </menu_item_call>
+        <!-- <Kokua> from the Kokua menu -->
+        <menu_item_separator/>
+      <menu_item_call 
+       label="Reset skeleton"
+       layout="topleft"
+       name="Reset Skeleton">
+        <menu_item_call.on_click
+         function="Avatar.ResetSelfSkeleton" />
+      </menu_item_call>
+      <menu_item_call 
+       label="Reset skeleton and animations"
+       layout="topleft"
+       name="Reset Skeleton And Animations">
+        <menu_item_call.on_click
+         function="Avatar.ResetSelfSkeletonAndAnimations" />
+      </menu_item_call>
+        <!-- </Kokua> -->
         </menu>
         <menu_item_check
          label="My Inventory"
@@ -399,17 +648,21 @@
 	label="Communication"
 	name="Status"
 	tear_off="true">
-	        <menu_item_check
-		label="My Voice"
-		name="ShowVoice"
-		visibility_control="VoiceMorphingEnabled">
-		<menu_item_check.on_check
-		function="Floater.Visible"
-		parameter="voice_effect" />
-		<menu_item_check.on_click
-		function="Floater.Toggle"
-		parameter="voice_effect" />
-		</menu_item_check>
+        <!-- <Kokua> from the Kokua menu -->
+        <menu_item_check
+         label="Speak"
+         name="Speak">
+            <menu_item_check.on_check
+             function="Agent.IsMicrophoneOn"
+             parameter="speak" />
+            <menu_item_check.on_enable
+             function="Agent.IsActionAllowed"
+             parameter="speak" />
+            <menu_item_check.on_click
+             function="Agent.ToggleMicrophone"
+             parameter="speak" />
+        </menu_item_check>
+        <!-- </Kokua> -->
 		<menu_item_call
 		label="Away"
 		name="Set Away">
@@ -511,13 +764,16 @@
                 <menu_item_call.on_enable
                  function="View.EnableLastChatter" />
             </menu_item_call>
-           <menu_item_call
+           <menu_item_check
            label="Toolbar buttons..."
            name="Toolbars">
-              <menu_item_call.on_click
+              <menu_item_check.on_click
               function="Floater.Toggle"
               parameter="toybox" />
-           </menu_item_call>
+              <menu_item_check.on_check
+               function="Kokua.FloaterVisible"
+               parameter="toybox" />
+           </menu_item_check>
           <menu_item_call
           label="Hide All Controls"
           name="Hide UI"
@@ -544,20 +800,26 @@
               <menu_item_call.on_click
                  function="BuyCurrency" />
           </menu_item_call>
-         <menu_item_call
+         <menu_item_check
             label="Marketplace Listings..."
             name="MarketplaceListings">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
             function="Floater.ToggleOrBringToFront"
             parameter="marketplace_listings" />
-        </menu_item_call> 
-        <menu_item_call
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="marketplace_listings" />
+        </menu_item_check>
+        <menu_item_check
             label="Money Tracker"
             name="money_tracker">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
             function="Floater.Toggle"
             parameter="money_tracker" />
-        </menu_item_call>
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="money_tracker" />
+        </menu_item_check>
  		<menu_item_call
 			label="Pose Stand..."
 			name="pose_stand">
@@ -583,21 +845,21 @@
              function="Floater.ToggleOrBringToFront"
              parameter="im_container" />
 	</menu_item_check>
-    <menu_item_separator/>
-      <menu_item_call
-        label="Twitter..."
-        name="Twitter">
-        <menu_item_call.on_click
-          function="Floater.Toggle"
-          parameter="twitter"/>
-      </menu_item_call>
-      <menu_item_call
-        label="Flickr..."
-        name="Flickr">
-        <menu_item_call.on_click
-          function="Floater.Toggle"
-          parameter="flickr"/>
-      </menu_item_call>
+        <!-- <Kokua> from the Kokua menu -->
+        <menu_item_check
+         name="Conversation Log..."
+         label="Conversation Log..."
+         shortcut="control|shift|C">
+            <menu_item_check.on_check
+             function="Floater.Visible"
+             parameter="conversation" />
+            <menu_item_check.on_enable
+             function="Conversation.IsConversationLoggingAllowed" />
+            <menu_item_check.on_click
+             function="Floater.Toggle"
+             parameter="conversation" />
+        </menu_item_check>
+        <!-- </Kokua> -->
     <menu_item_separator/>
         <menu_item_check
          label="Nearby Chat"
@@ -630,13 +892,16 @@
              parameter="nearby_panel" />
             </menu_item_call>
         <menu_item_separator/>
-      <menu_item_call
+      <menu_item_check
         label="Avatar Welcome Pack..."
         name="Avatar Welcome Pack">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="avatar_welcome_pack" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="avatar_welcome_pack" />
+      </menu_item_check>
       <menu_item_separator/>
       <menu_item_check
          label="Inventory..."
@@ -659,27 +924,48 @@
          function="Inventory.NewWindow"
          parameter="" />
       </menu_item_call>
-      <menu_item_call
+      <menu_item_check
+       label="Asset Browser..."
+       name="asset_browser"
+       shortcut="control|alt|A">
+        <menu_item_check.on_check
+         function="Floater.Visible"
+         parameter="asset_browser" />
+        <menu_item_check.on_click
+         function="Floater.Toggle"
+         parameter="asset_browser" />
+      </menu_item_check>
+      <menu_item_check
        label="Places..."
-       name="Places">
-        <menu_item_call.on_click
+       name="Places"
+       shortcut="alt|shift|P">
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="places" />
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="places" />
+      </menu_item_check>
+      <menu_item_check
         label="Experiences..."
         name="Experiences">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
           function="Floater.ToggleOrBringToFront"
           parameter="experiences"/>
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="experiences" />
+      </menu_item_check>
+      <menu_item_check
         label="My Scripts..."
         name="MyScripts">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
           function="Floater.ToggleOrBringToFront"
           parameter="my_scripts"/>
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="my_scripts" />
+      </menu_item_check>
       <menu_item_call
        label="Help with avatars..."
        name="Help with avatars">
@@ -704,22 +990,28 @@
          function="ShowAgentProfilePicks" />
       </menu_item_call>
       <menu_item_separator/>
-      <menu_item_call
+      <menu_item_check
        label="Camera Controls..."
        name="Camera Controls"
        shortcut="control|K">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="camera" />
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="camera" />
+      </menu_item_check>
+      <menu_item_check
        label="Notifications..."
        name="Notifications"
        shortcut="alt|shift|N">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="notification_well_window" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="notification_well_window" />
+      </menu_item_check>
       <menu_item_call
          label="Movement Controls..."
          name="Walk / run / fly">
@@ -748,16 +1040,18 @@
        label="Movement"
        name="Movement"
        tear_off="true">
-      <menu_item_call
+      <menu_item_check
          label="Sit / stand"
          layout="topleft"
          shortcut="alt|shift|S"
          name="Sit stand">
-          <menu_item_call.on_click
+          <menu_item_check.on_click
            function="Self.ToggleSitStand"/>
-          <menu_item_call.on_enable
+          <menu_item_check.on_enable
            function="Self.EnableSitStand" />
-        </menu_item_call>
+          <menu_item_check.on_check
+           function="Self.IsSitting" />
+        </menu_item_check>
         <menu_item_check
          label="Fly"
          name="Fly"
@@ -767,7 +1061,7 @@
           <menu_item_check.on_click
            function="Agent.toggleFlying" />
           <menu_item_check.on_enable
-           function="Agent.enableFlying" />
+           function="Agent.enableFlyLand" />
         </menu_item_check>
         <menu_item_check
          label="Always Run"
@@ -1057,13 +1351,16 @@
       <menu_item_call.on_enable
        function="World.EnableCreateLandmark" />
     </menu_item_call>
-    <menu_item_call
+    <menu_item_check
      label="Destinations..."
      name="Destinations">
-      <menu_item_call.on_click
+      <menu_item_check.on_click
        function="Floater.ToggleOrBringToFront"
        parameter="destinations" />
-    </menu_item_call>
+      <menu_item_check.on_check
+       function="Kokua.FloaterVisible"
+       parameter="destinations" />
+    </menu_item_check>
     <menu_item_check
      label="World map"
      name="World Map"
@@ -1116,13 +1413,16 @@
 			function="Floater.Toggle"
 			parameter="search_legacy" />
 		</menu_item_check>
-        <menu_item_call
+        <menu_item_check
          label="Area Search"
          name="area_search">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
              function="Floater.Toggle"
              parameter="area_search" />
-        </menu_item_call>
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="area_search" />
+        </menu_item_check>
         <menu_item_check
          label="Sound Explorer"
          name="Sound Explorer">
@@ -1153,13 +1453,16 @@
           function="Floater.Toggle"
           parameter="wind" />
        </menu_item_check>
-       <menu_item_call
+       <menu_item_check
         label="Animation Explorer"
         name="Animation Explorer">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
           function="Floater.Toggle"
           parameter="animation_explorer" />
-      </menu_item_call>	   
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="animation_explorer" />
+      </menu_item_check>
 		
     <menu_item_separator/>
     <menu_item_call
@@ -1367,7 +1670,6 @@
              label="Sunrise"
              name="Sunrise"
              shortcut="control|shift|O">
-             name="Sunrise">
              		<menu_item_check.on_enable
              			function="World.AllowEnvSettings" />
                 <menu_item_check.on_click
@@ -1393,7 +1695,7 @@
           <menu_item_check
              label="Midday (Legacy)"
              name="legacy noon"
-             shortcut="control|shift|T">
+             shortcut="alt|shift|L">
             <menu_item_check.on_click
              function="World.EnvSettings"
              parameter="legacy noon" />
@@ -1418,7 +1720,6 @@
              label="Midnight"
              name="Midnight"
              shortcut="control|shift|Z">
-             name="Midnight">
              		<menu_item_check.on_enable
              			function="World.AllowEnvSettings" />
                 <menu_item_check.on_click
@@ -1660,7 +1961,7 @@
          function="Tools.LookAtSelection"
          parameter="focus" />
       <menu_item_call.on_enable
-         function="Tools.SomethingSelectedNoHUD" />
+         function="SomethingSelectedNoHUD" />
     </menu_item_call>
     <menu_item_call
        label="Zoom to Selection"
@@ -1670,7 +1971,7 @@
          function="Tools.LookAtSelection"
          parameter="zoom" />
       <menu_item_call.on_enable
-         function="Tools.SomethingSelectedNoHUD" />
+         function="SomethingSelectedNoHUD" />
     </menu_item_call>
 
     <menu_item_separator/>
@@ -1861,33 +2162,42 @@
        label="Pathfinding"
        name="Pathfinding"
        tear_off="true">
-      <menu_item_call
+      <menu_item_check
           label="Region Objects..."
           name="pathfinding_linksets_menu_item">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
             function="Floater.ToggleOrBringToFront"
             parameter="pathfinding_linksets" />
-        <menu_item_call.on_enable
+        <menu_item_check.on_enable
             function="Tools.EnablePathfinding" />
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="pathfinding_linksets" />
+      </menu_item_check>
+      <menu_item_check
           label="Characters..."
           name="pathfinding_characters_menu_item">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
             function="Floater.ToggleOrBringToFront"
             parameter="pathfinding_characters" />
-        <menu_item_call.on_enable
+        <menu_item_check.on_enable
             function="Tools.EnablePathfinding" />
-      </menu_item_call>
-      <menu_item_call
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="pathfinding_characters" />
+      </menu_item_check>
+      <menu_item_check
           label="View / test..."
           name="pathfinding_console_menu_item">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
             function="Floater.ToggleOrBringToFront"
             parameter="pathfinding_console" />
-        <menu_item_call.on_enable
+        <menu_item_check.on_enable
             function="Tools.EnablePathfindingView" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="pathfinding_console" />
+      </menu_item_check>
       <menu_item_call
           label="Rebake region"
           name="pathfinding_rebake_navmesh_item">
@@ -2130,13 +2440,16 @@
         <menu_item_call.on_enable
          function="Tools.EnableToolNotPie" />
       </menu_item_call>
-      <menu_item_call
+      <menu_item_check
        label="Set Default Permissions..."
        name="Set default permissions">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="perms_default" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="perms_default" />
+      </menu_item_check>
       <menu_item_call
         label="Advanced Build Options"
         name="Advanced Build Options"
@@ -2217,13 +2530,16 @@
         <menu_item_call.on_enable
           function="File.EnableUpload" />
       </menu_item_call>
-      <menu_item_call
+      <menu_item_check
        label="Set Default Permissions..."
        name="Set default permissions">
-        <menu_item_call.on_click
+        <menu_item_check.on_click
          function="Floater.ToggleOrBringToFront"
          parameter="perms_default" />
-      </menu_item_call>
+        <menu_item_check.on_check
+         function="Kokua.FloaterVisible"
+         parameter="perms_default" />
+      </menu_item_check>
 	  <menu_item_call
              label="Import Linkset..."
              visibility_control="FSEnableObjectExports"
@@ -2342,7 +2658,7 @@
 	           enabled="true"
 			   visibility_control="FSCmdLine">
 		   <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineTeleportToCam" />
             <menu_item_call.on_enable
              function="" />			   
         </menu_item_call>		
@@ -2352,7 +2668,7 @@
 	           enabled="true"
 			   visibility_control="FSCmdLine">
 		   <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineTeleportHome" />
             <menu_item_call.on_enable
              function="" />			   
         </menu_item_call>
@@ -2362,7 +2678,7 @@
 			   enabled="true"
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineTeleportHeight" />
             <menu_item_call.on_enable
              function="" />				   
         </menu_item_call>
@@ -2372,7 +2688,7 @@
 			   enabled="true"
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
-             function="" />
+             function="Advanced.TPToGround" />
             <menu_item_call.on_enable
              function="" />				   
         </menu_item_call>
@@ -2382,7 +2698,7 @@
 			   enabled="true"
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineTeleportPos" />
             <menu_item_call.on_enable
              function="" />
         </menu_item_call>
@@ -2392,7 +2708,7 @@
 			   enabled="true"
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineZoomTo" />
             <menu_item_call.on_enable
              function="" />
         </menu_item_call>
@@ -2402,7 +2718,7 @@
 			   enabled="true"
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineMapTo" />
             <menu_item_call.on_enable
              function="" />				   
         </menu_item_call>
@@ -2412,7 +2728,7 @@
 			   enabled="true"
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineRezPlat" />
             <menu_item_call.on_enable
              function="" />				   
         </menu_item_call>		 		
@@ -2422,7 +2738,7 @@
 			   enabled="true"
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineDrawDistance" />
             <menu_item_call.on_enable
              function="" />				   
         </menu_item_call>
@@ -2438,23 +2754,26 @@
              function="" />				   
         </menu_item_call>
 -->
-		<menu_item_call
+		<menu_item_check
       		   label="AO on/off cao on/off"
                name="AO on/off"
 			   enabled="true"
 			   visibility_control="FSCmdLine">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
+             function="Advanced.CmdLineAOToggle" />
+            <menu_item_check.on_enable
              function="" />
-            <menu_item_call.on_enable
-             function="" />
-        </menu_item_call>			 
+            <menu_item_check.on_check
+             function="Kokua.CheckPerAccountControl"
+             parameter="UseAO" />
+        </menu_item_check>
 		<menu_item_call
       		   label="Calculate Expressions calc SIN(2+2)"
                name="Calculate Expressions"
 			   enabled="true"
 			   visibility_control="FSCmdLine">
             <menu_item_call.on_click
-             function="" />
+             function="Advanced.CmdLineCalc" />
             <menu_item_call.on_enable
              function="" />				 
         </menu_item_call>
@@ -2508,7 +2827,7 @@
                 <menu_item_check.on_click
                  function="Agent.toggleFlying" />
                 <menu_item_check.on_enable
-                 function="Agent.enableFlying" />
+                 function="Agent.enableFlyLand" />
             </menu_item_check>
 
             <menu_item_separator/>
@@ -3161,22 +3480,28 @@
                  function="Floater.Toggle"
                  parameter="stats" />
             </menu_item_check>
-            <menu_item_call
+            <menu_item_check
              label="Scene Load Statistics"
              name="Scene Load Statistics"
              shortcut="control|shift|2">
                 <on_click
                  function="Floater.Toggle"
                  parameter="scene_load_stats" />
-            </menu_item_call>
-            <menu_item_call
+                <on_check
+                 function="Kokua.FloaterVisible"
+                 parameter="scene_load_stats" />
+            </menu_item_check>
+            <menu_item_check
              label="Script Statistics"
              name="Script Statistics"
              shortcut="control|shift|8">
                 <on_click
                  function="Floater.Toggle"
                  parameter="script_stats" />
-            </menu_item_call>
+                <on_check
+                 function="Kokua.FloaterVisible"
+                 parameter="script_stats" />
+            </menu_item_check>
       <menu_item_check
         label="Show avatar complexity information"
         name="Avatar Draw Info">
@@ -3725,7 +4050,7 @@
                 <menu_item_check.on_click
                  function="Agent.toggleFlying" />
                 <menu_item_check.on_enable
-                 function="Agent.enableFlying" />
+                 function="Agent.enableFlyLand" />
             </menu_item_check>
 
             <menu_item_separator/>
@@ -3940,16 +4265,98 @@
              function="ToggleControl"
              parameter="QAMode" />
         </menu_item_check>
-        <menu_item_check
-         label="Classic Kokua Menus"
-         name="Classic Kokua Menus">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="KokuaClassicMainMenu" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="KokuaClassicMainMenu" />
-        </menu_item_check>      
+        <menu
+         label="Main Menu Layout"
+         name="Main Menu Layout">
+            <menu_item_check
+             label="Kokua"
+             name="Menu Layout Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="0" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="0" />
+            </menu_item_check>
+            <menu_item_check
+             label="Classic (File / Edit / View)"
+             name="Menu Layout Classic">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="1" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="1" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Menu Layout Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckMainMenuLayout"
+                 parameter="2" />
+                <menu_item_check.on_click
+                 function="Kokua.SetMainMenuLayout"
+                 parameter="2" />
+            </menu_item_check>
+        </menu>
+        <menu
+         label="Pie Menu Layout"
+         name="Pie Menu Layout">
+            <menu_item_check
+             label="Kokua"
+             name="Pie Layout Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckPieMenuLayout"
+                 parameter="0" />
+                <menu_item_check.on_click
+                 function="Kokua.SetPieMenuLayout"
+                 parameter="0" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Pie Layout Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckPieMenuLayout"
+                 parameter="1" />
+                <menu_item_check.on_click
+                 function="Kokua.SetPieMenuLayout"
+                 parameter="1" />
+            </menu_item_check>
+        </menu>
+        <menu
+         label="Skin"
+         name="Skin">
+            <menu_item_check
+             label="Kokua"
+             name="Skin Kokua">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="default" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="default" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence"
+             name="Skin Imprudence">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="imprudence" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="imprudence" />
+            </menu_item_check>
+            <menu_item_check
+             label="Imprudence Dark"
+             name="Skin Imprudence Dark">
+                <menu_item_check.on_check
+                 function="Kokua.CheckSkin"
+                 parameter="imprudence_dark" />
+                <menu_item_check.on_click
+                 function="Kokua.SetSkin"
+                 parameter="imprudence_dark" />
+            </menu_item_check>
+        </menu>      
     </menu>
 <!-- END OF ADVANCED MENU -->     
     
@@ -3989,14 +4396,17 @@
                  function="Advanced.ToggleConsole"
                  parameter="debug" />
             </menu_item_check>
-            <menu_item_call
+            <menu_item_check
              label="Notifications Console"
              name="Notifications"
              shortcut="control|shift|5">
-              <menu_item_call.on_click
+              <menu_item_check.on_click
                function="Floater.Toggle"
                parameter="notifications_console" />
-            </menu_item_call>
+              <menu_item_check.on_check
+               function="Kokua.FloaterVisible"
+               parameter="notifications_console" />
+            </menu_item_check>
             <menu_item_check
              label="Region Debug Console"
              name="Region Debug Console"
@@ -4008,28 +4418,6 @@
                 <menu_item_check.on_click
                  function="Floater.Toggle"
                  parameter="region_debug_console" />
-            </menu_item_check>
-            <menu_item_check
-               label="Texture Size Console"
-               name="Texture Size"
-               shortcut="control|shift|6">
-              <menu_item_check.on_check
-               function="Advanced.CheckConsole"
-               parameter="texture size" />
-              <menu_item_check.on_click
-               function="Advanced.ToggleConsole"
-               parameter="texture size" />
-            </menu_item_check>
-            <menu_item_check
-               label="Texture Category Console"
-               name="Texture Category"
-               shortcut="control|shift|7">
-              <menu_item_check.on_check
-               function="Advanced.CheckConsole"
-               parameter="texture category" />
-              <menu_item_check.on_click
-               function="Advanced.ToggleConsole"
-               parameter="texture category" />
             </menu_item_check>
             <menu_item_check
              label="Fast Timers"
@@ -4243,8 +4631,7 @@
 
             <menu_item_check
              label="Show Updates to Objects"
-             name="Show Updates"
-             shortcut="control|alt|shift|U">
+             name="Show Updates">
                 <menu_item_check.on_check
                  function="Advanced.CheckShowObjectUpdates"
                  parameter="ObjectUpdates" />
@@ -4459,15 +4846,6 @@
                  function="Advanced.TogglePeriodicSlowFrame"
                  parameter="points" />
             </menu_item_check>
-            <menu_item_check
-             label="Frame Test"
-             name="Frame Test">
-                <menu_item_check.on_check
-                 function="Advanced.CheckFrameTest"
-                 parameter="Frame Test" />
-                <menu_item_check.on_click
-                 function="Advanced.ToggleFrameTest" />
-            </menu_item_check>
           <menu_item_call
              label="Frame Profile"
              name="Frame Profile">
@@ -4485,12 +4863,6 @@
            name="HDRI Preview">
             <menu_item_call.on_click
              function="Advanced.ClickHDRIPreview" />
-          </menu_item_call>
-          <menu_item_call
-           label="GLTF Scene Preview"
-           name="GLTF Scene Preview">
-            <menu_item_call.on_click
-             function="Advanced.ClickGLTFScenePreview" />
           </menu_item_call>
         </menu>
       <menu
@@ -4751,16 +5123,6 @@
            function="Advanced.ToggleInfoDisplay"
            parameter="sculpt" />
 		</menu_item_check>
-    <menu_item_check
-          label="Texture Size"
-          name="Texture Size">
-      <menu_item_check.on_check
-        function="Advanced.CheckInfoDisplay"
-        parameter="texture size" />
-      <menu_item_check.on_click
-        function="Advanced.ToggleInfoDisplay"
-        parameter="texture size" />
-    </menu_item_check>
        <menu
          create_jump_keys="true"
          label="Texture Density"
@@ -4866,36 +5228,10 @@
                 <menu_item_check.on_click
                  function="ToggleControl"
                  parameter="UseOcclusion" />
-                <menu_item_check.on_enable
-                 function="Advanced.EnableObjectObjectOcclusion" />
             </menu_item_check>
-          <menu_item_check
-             label="Framebuffer Objects"
-             name="Framebuffer Objects">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="RenderUseFBO" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="RenderUseFBO" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderFBO" />
-           </menu_item_check>
 
           <menu_item_separator />
 
-          <menu_item_check
-                       label="Advanced Lighting Model"
-                       name="Advanced Lighting Model">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="RenderDeferred" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="RenderDeferred" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderDeferred" />
-          </menu_item_check>
           <menu_item_check
                        label="   Shadows from Sun/Moon/Projectors"
                        name="Shadows from Sun/Moon/Projectors">
@@ -4905,8 +5241,6 @@
             <menu_item_check.on_click
              function="Advanced.ClickRenderShadowOption"
              parameter="RenderShadowDetail" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderDeferredOptions" />
           </menu_item_check>
           <menu_item_check
                    label="   SSAO and Shadow Smoothing"
@@ -4917,20 +5251,6 @@
             <menu_item_check.on_click
              function="ToggleControl"
              parameter="RenderDeferredSSAO" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderDeferredOptions" />
-          </menu_item_check>
-          <menu_item_check
-                   label="   Global Illumination (experimental)"
-                   name="Global Illumination">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="RenderDeferredGI" />
-            <menu_item_check.on_click
-             function="ToggleControl"
-             parameter="RenderDeferredGI" />
-            <menu_item_check.on_enable
-                 function="Advanced.EnableRenderDeferredOptions" />
           </menu_item_check>
 
           <menu_item_separator />
@@ -4996,36 +5316,6 @@
                  parameter="TextureDisable" />
             </menu_item_check>
             <menu_item_check
-              label="Disable Ambient"
-             name="Disable Ambient">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="AmbientDisable" />
-            <menu_item_check.on_click
-             function="ToggleShaderControl"
-             parameter="AmbientDisable" />
-          </menu_item_check>
-          <menu_item_check
-             label="Disable Sunlight"
-             name="Disable Sunlight">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="SunlightDisable" />
-            <menu_item_check.on_click
-             function="ToggleShaderControl"
-             parameter="SunlightDisable" />
-          </menu_item_check>
-          <menu_item_check
-             label="Disable Local Lights"
-             name="Disable Local Lights">
-            <menu_item_check.on_check
-             function="CheckControl"
-             parameter="LocalLightDisable" />
-            <menu_item_check.on_click
-             function="ToggleShaderControl"
-             parameter="LocalLightDisable" />
-          </menu_item_check>
-            <menu_item_check
               label="Full Res Textures"
              name="Full Res Textures">
                 <menu_item_check.on_check
@@ -5034,26 +5324,6 @@
                 <menu_item_check.on_click
                  function="ToggleControl"
                  parameter="TextureLoadFullRes" />
-            </menu_item_check>
-            <menu_item_check
-               label="Audit Textures"
-               name="Audit Textures">
-              <menu_item_check.on_check
-               function="CheckControl"
-               parameter="AuditTexture" />
-              <menu_item_check.on_click
-               function="ToggleControl"
-               parameter="AuditTexture" />
-            </menu_item_check>
-            <menu_item_check
-             label="Texture Atlas (experimental)"
-             name="Texture Atlas">
-              <menu_item_check.on_check
-               function="CheckControl"
-               parameter="EnableTextureAtlas" />
-              <menu_item_check.on_click
-               function="ToggleControl"
-               parameter="EnableTextureAtlas" />
             </menu_item_check>
               <menu_item_check
              label="Render Attached Lights"
@@ -5572,13 +5842,16 @@
          label="XUI"
          name="XUI"
          tear_off="true">
-            <menu_item_call
+            <menu_item_check
              label="Show Color settings"
              name="Color Settings">
-                <menu_item_call.on_click
+                <menu_item_check.on_click
                  function="Floater.Toggle"
                  parameter="settings_color" />
-            </menu_item_call>
+                <menu_item_check.on_check
+                 function="Kokua.FloaterVisible"
+                 parameter="settings_color" />
+            </menu_item_check>
             <menu_item_call
                label="Reload Color Settings"
                name="Reload Color Settings">
@@ -5620,13 +5893,16 @@
             <menu_item_call.on_click
              function="Advanced.FlushNameCaches" />
           </menu_item_call>
-          <menu_item_call
+          <menu_item_check
            label="XUI Preview Tool"
            name="UI Preview Tool">
-            <menu_item_call.on_click
+            <menu_item_check.on_click
              function="Floater.Toggle"
              parameter="ui_preview" />
-          </menu_item_call>
+            <menu_item_check.on_check
+             function="Kokua.FloaterVisible"
+             parameter="ui_preview" />
+          </menu_item_check>
           <menu_item_call
            label="Cycle All Floaters"
            name="Cycle All Floaters">
@@ -5933,17 +6209,6 @@
                  function="Advanced.ToggleInfoDisplay"
                  parameter="impostors" />
             </menu_item_check>
-<!-- Appears not to exist anymore
-            <menu_item_check
-             label="Debug Rotation"
-             name="Debug Rotation">
-                <menu_item_check.on_check
-                 function="CheckControl"
-                 parameter="DebugAvatarRotation" />
-                <menu_item_check.on_click
-                 function="ToggleControl"
-                 parameter="DebugAvatarRotation" />
-            </menu_item_check> -->
             <menu_item_call
              label="Dump Attachments"
              name="Dump Attachments">
@@ -5952,8 +6217,7 @@
             </menu_item_call>
             <menu_item_call
              label="Debug Avatar Textures"
-             name="Debug Avatar Textures"
-             shortcut="control|alt|shift|A">
+             name="Debug Avatar Textures">
                 <menu_item_call.on_click
                  function="Advanced.DebugAvatarTextures" />
             </menu_item_call>
@@ -6102,8 +6366,7 @@
          tear_off="true">
             <menu_item_call
              label="Take Copy"
-             name="Admin Take Copy"
-             shortcut="control|alt|shift|O">
+             name="Admin Take Copy">
                 <menu_item_call.on_click
                  function="Admin.ForceTakeCopy" />
                 <menu_item_call.on_enable
@@ -6136,8 +6399,7 @@
             </menu_item_call>
             <menu_item_call
              label="Lock"
-             name="Lock"
-             shortcut="control|alt|shift|L">
+             name="Lock">
                 <menu_item_call.on_click
                  function="Admin.HandleObjectLock" />
                 <menu_item_call.on_enable
@@ -6145,8 +6407,7 @@
             </menu_item_call>
             <menu_item_call
              label="Get Assets IDs"
-             name="Get Assets IDs"
-             shortcut="control|alt|shift|I">
+             name="Get Assets IDs">
                 <menu_item_call.on_click
                  function="Admin.HandleObjectAssetIDs" />
                 <menu_item_call.on_enable
@@ -6168,8 +6429,7 @@
             </menu_item_call>
             <menu_item_call
              label="Set to Linden Content"
-             name="Set to Linden Content"
-             shortcut="control|alt|shift|C">
+             name="Set to Linden Content">
                 <menu_item_call.on_click
                  function="Admin.HandleForceParcelToContent" />
                 <menu_item_call.on_enable
@@ -6402,14 +6662,6 @@
              <menu_item_call.on_click
                  function="Advanced.ShowURL"
                  parameter="http://status.secondlifegrid.net/" />
-        </menu_item_call>
-        <menu_item_call
-         label="Guidebook"
-         name="How To"
-         shortcut="F1">
-            <menu_item_call.on_click
-             function="Help.ToggleHowTo"
-             parameter="" />
         </menu_item_call>
 <!--        <menu_item_call
          label="Tutorial"

@@ -103,7 +103,11 @@
 #include "llresmgr.h"
 #include "llspinctrl.h"
 #include "llstartup.h"
+#include "lltexturectrl.h"  // <Kokua/> Avatar Cloud texture
 #include "lltextbox.h"
+#include "fskeywords.h" // <Kokua/> keywords as regular expressions
+#include "lltexteditor.h" // <Kokua/>
+#include "lluicolortable.h" // <Kokua/>
 #include "llui.h"
 #include "llviewerobjectlist.h"
 #include "llvoavatar.h"
@@ -1034,8 +1038,8 @@ void LLFloaterPreference::onOpen(const LLSD& key)
     // Load (double-)click to walk/teleport settings.
     updateClickActionViews();
 
-#if LL_LINUX
-    // Lixux doesn't support automatic maose warp mode
+#if LL_LINUX || LL_DARWIN
+    // Linux and macOS don't support automatic mouse warp mode
     LLComboBox* combo = getChild<LLComboBox>("mouse_warp_combo");
     S32 mode = gSavedSettings.getS32("MouseWarpMode");
     if (mode == 0)
@@ -2839,11 +2843,117 @@ LLPanelPreference::LLPanelPreference()
     mCommitCallbackRegistrar.add("Pref.PrefDelete", boost::bind(&LLPanelPreference::deletePreset, this, _2));
     mCommitCallbackRegistrar.add("Pref.PrefSave",   boost::bind(&LLPanelPreference::savePreset, this, _2));
     mCommitCallbackRegistrar.add("Pref.PrefLoad",   boost::bind(&LLPanelPreference::loadPreset, this, _2));
+    // <Kokua> Avatar Cloud
+    mCommitCallbackRegistrar.add("Pref.KokuaCloudTexture", boost::bind(&LLPanelPreference::onCloudTexture, this, _1));
+    mCommitCallbackRegistrar.add("Pref.KokuaCloudReset", boost::bind(&LLPanelPreference::onCloudReset, this));
+    // </Kokua>
 }
 
+// <Kokua> Avatar Cloud: the colors and the texture are kept for each account, so they can only change once logged in
+void LLPanelPreference::refreshCloud()
+{
+    LLTextureCtrl* texture_ctrl = findChild<LLTextureCtrl>("kokua_cloud_texture");
+    if (!texture_ctrl)
+    {
+        return;
+    }
+    bool logged_in = LLStartUp::getStartupState() == STATE_STARTED;
+    LLUUID texture_id;
+    texture_id.set(gSavedPerAccountSettings.getString("KokuaCloudTexture"), false);
+    // none chosen: the viewer's own cloud texture
+    texture_ctrl->setValue(texture_id.notNull() ? texture_id : LLViewerTextureManager::getFetchedTextureFromFile("cloud-particle.j2c")->getID());
+    texture_ctrl->setEnabled(logged_in);
+    for (const char* name : { "kokua_cloud_preview", "kokua_cloud_start_color", "kokua_cloud_end_color", "kokua_cloud_brightness", "kokua_cloud_reset" })
+    {
+        getChildView(name)->setEnabled(logged_in);
+    }
+    getChildView("kokua_cloud_login_text")->setVisible(!logged_in);
+
+    // Preferences may have been opened before the login ended: enable the tab once it does
+    if (!logged_in && !mCloudLoginListener.connected())
+    {
+        LLHandle<LLPanel> handle = getHandle();
+        mCloudLoginListener = LLEventPumps::instance().obtain("StartupState").listen(LLEventPump::ANONYMOUS,
+            [handle](const LLSD& state)
+            {
+                LLPanelPreference* panel = static_cast<LLPanelPreference*>(handle.get());
+                if (panel && state["enum"].asInteger() == STATE_STARTED)
+                {
+                    panel->refreshCloud();
+                }
+                return false;
+            });
+    }
+}
+
+void LLPanelPreference::onCloudTexture(LLUICtrl* ctrl)
+{
+    LLUUID texture_id = ctrl->getValue().asUUID();
+    // none, or the viewer's own cloud texture, is kept as empty
+    if (texture_id == LLViewerTextureManager::getFetchedTextureFromFile("cloud-particle.j2c")->getID())
+    {
+        texture_id.setNull();
+    }
+    gSavedPerAccountSettings.setString("KokuaCloudTexture", texture_id.notNull() ? texture_id.asString() : "");
+}
+
+// Back to the viewer's own cloud, the one of the accounts that did not choose
+void LLPanelPreference::onCloudReset()
+{
+    for (const char* name : { "KokuaCloudStartColor", "KokuaCloudEndColor", "KokuaCloudBrightness", "KokuaCloudTexture" })
+    {
+        if (LLControlVariable* control = gSavedPerAccountSettings.getControl(name))
+        {
+            control->resetToDefault(true);
+        }
+    }
+    refreshCloud();
+}
+// </Kokua>
+
 //virtual
+// <Kokua> keywords as regular expressions: the label of the keywords turns red for an invalid one,
+// orange for one that was too complex to check, with the reason in the tooltip
+static void kokua_refresh_keyword_regex(LLPanel* panel)
+{
+    LLTextEditor* keywords = panel->findChild<LLTextEditor>("FSKeywords");
+    LLTextBox* label = panel->findChild<LLTextBox>("textFSKeywords");
+    if (!keywords || !label)
+    {
+        return;
+    }
+
+    std::string error;
+    KokuaRegex::EState state = KokuaRegex::STATE_OK;
+    if (gSavedPerAccountSettings.getBOOL("KokuaKeywordRegex"))
+    {
+        state = FSKeywords::checkRegexKeywords(keywords->getText(), error);
+    }
+
+    // The label shows it, the tooltip is on both
+    LLStringUtil::format_map_t args;
+    args["[ERROR]"] = error;
+    const std::string tool_tip = KokuaRegex::stateToolTip(state, error, panel->getString("keyword_regex_too_complex", args));
+    label->setColor(KokuaRegex::stateColor(state, "LabelTextColor"));
+    label->setToolTip(tool_tip);
+    keywords->setToolTip(tool_tip);
+}
+// </Kokua>
+
 bool LLPanelPreference::postBuild()
 {
+    // <Kokua> keywords as regular expressions
+    if (LLTextEditor* keywords = findChild<LLTextEditor>("FSKeywords"))
+    {
+        keywords->setKeystrokeCallback(boost::bind(&kokua_refresh_keyword_regex, this));
+        if (LLUICtrl* regex = findChild<LLUICtrl>("KokuaKeywordRegex"))
+        {
+            regex->setCommitCallback(boost::bind(&kokua_refresh_keyword_regex, this));
+        }
+        kokua_refresh_keyword_regex(this);
+    }
+    // </Kokua>
+
     ////////////////////// PanelGeneral ///////////////////
     if (hasChild("display_names_check", true))
     {
@@ -2993,7 +3103,17 @@ void LLPanelPreference::saveSettings()
         {
             mSavedValues[control] = control->getValue();
         }
+        // <Kokua> Avatar Cloud: the texture picker has no setting of its own, Cancel puts the texture back too
+        if (findChild<LLTextureCtrl>("kokua_cloud_texture"))
+        {
+            if (LLControlVariable* texture_control = gSavedPerAccountSettings.getControl("KokuaCloudTexture"))
+            {
+                mSavedValues[texture_control] = texture_control->getValue();
+            }
+        }
+        // </Kokua>
     }
+    refreshCloud(); // <Kokua/>
 }
 
 void LLPanelPreference::showMultipleViewersWarning(LLUICtrl* checkbox, const LLSD& value)

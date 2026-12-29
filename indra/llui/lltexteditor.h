@@ -161,6 +161,20 @@ public:
 
     void            replaceTextAll(const std::string& search_text, const std::string& replace_text, bool case_insensitive);
 
+    // <Kokua> regular expression search for the search / replace floater
+    enum ERegexResult
+    {
+        REGEX_OK,           // found (or replaced) a match
+        REGEX_NOT_FOUND,
+        REGEX_INVALID,      // the pattern is not a valid regular expression
+        REGEX_TOO_COMPLEX   // boost gave up: the search costs too much
+    };
+    static ERegexResult checkRegex(const std::string& pattern, bool case_insensitive, std::string* error = nullptr);
+    ERegexResult    selectNextRegex(const std::string& pattern, bool case_insensitive, bool wrap = true, bool search_up = false, std::string* error = nullptr);
+    ERegexResult    replaceTextRegex(const std::string& pattern, const std::string& replace_text, bool case_insensitive, bool wrap = true, bool search_up = false, std::string* error = nullptr);
+    ERegexResult    replaceTextAllRegex(const std::string& pattern, const std::string& replace_text, bool case_insensitive, std::string* error = nullptr);
+    // </Kokua>
+
     // Undo/redo stack
     void            blockUndo();
 
@@ -337,6 +351,8 @@ private:
 
     typedef std::deque<TextCmd*> undo_stack_t;
     undo_stack_t    mUndoStack;
+
+    S32             mRegexEmptyMatchPos = -1;   // <Kokua/> where the last regex search found an empty match, so the next one moves on
 
     bool            mTabsToNextField;       // if true, tab moves focus to next field, else inserts spaces
     bool            mCommitOnFocusLost;

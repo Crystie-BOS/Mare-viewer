@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Kokua: one Finder-like search criterion of the inventory: attribute, operator, value -->
+<panel
+ follows="left|top|right"
+ height="25"
+ layout="topleft"
+ name="search_criterion"
+ width="381">
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="2"
+   name="attribute"
+   tool_tip="What to search"
+   top="1"
+   width="96">
+    <combo_box.item
+     label="Name"
+     name="name"
+     value="name" />
+    <combo_box.item
+     label="Description"
+     name="description"
+     value="description" />
+    <combo_box.item
+     label="Creator"
+     name="creator"
+     value="creator" />
+    <combo_box.item
+     label="UUID"
+     name="uuid"
+     value="uuid" />
+    <combo_box.item
+     label="Kind"
+     name="kind"
+     value="kind" />
+    <combo_box.item
+     label="Created"
+     name="created"
+     value="created" />
+    <combo_box.item
+     label="Permissions"
+     name="permissions"
+     value="permissions" />
+    <combo_box.item
+     label="Next owner permissions"
+     name="next_owner_permissions"
+     value="next_owner_permissions" />
+    <combo_box.item
+     label="State"
+     name="state"
+     value="state" />
+  </combo_box>
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left_pad="2"
+   name="operator"
+   tool_tip="How to compare"
+   top_delta="0"
+   width="100">
+    <combo_box.item
+     label="contains"
+     name="contains"
+     value="contains" />
+    <combo_box.item
+     label="begins with"
+     name="begins_with"
+     value="begins_with" />
+    <combo_box.item
+     label="is"
+     name="is"
+     value="is" />
+    <combo_box.item
+     label="is not"
+     name="is_not"
+     value="is_not" />
+  </combo_box>
+  <!-- Kind: is / is not, and a list of kinds in place of the value -->
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="100"
+   name="operator_kind"
+   tool_tip="How to compare"
+   top="1"
+   visible="false"
+   width="100">
+    <combo_box.item
+     label="is"
+     name="is"
+     value="is" />
+    <combo_box.item
+     label="is not"
+     name="is_not"
+     value="is_not" />
+  </combo_box>
+  <combo_box
+   follows="left|top|right"
+   height="23"
+   layout="topleft"
+   left="202"
+   max_chars="40"
+   name="kind"
+   right="-54"
+   tool_tip="Kind of item"
+   top="1"
+   visible="false">
+    <combo_box.item
+     label="Folder"
+     name="folder"
+     value="folder" />
+    <combo_box.item
+     label="Object"
+     name="object"
+     value="object" />
+    <combo_box.item
+     label="Coalesced object"
+     name="coalesced"
+     value="coalesced" />
+    <combo_box.item
+     label="Texture"
+     name="texture"
+     value="texture" />
+    <combo_box.item
+     label="Clothing (any)"
+     name="clothing"
+     value="clothing" />
+    <combo_box.item
+     label="Body part (any)"
+     name="bodypart"
+     value="bodypart" />
+    <combo_box.item
+     label="Shirt"
+     name="shirt"
+     value="shirt" />
+    <combo_box.item
+     label="Pants"
+     name="pants"
+     value="pants" />
+    <combo_box.item
+     label="Skirt"
+     name="skirt"
+     value="skirt" />
+    <combo_box.item
+     label="Jacket"
+     name="jacket"
+     value="jacket" />
+    <combo_box.item
+     label="Shoes"
+     name="shoes"
+     value="shoes" />
+    <combo_box.item
+     label="Socks"
+     name="socks"
+     value="socks" />
+    <combo_box.item
+     label="Gloves"
+     name="gloves"
+     value="gloves" />
+    <combo_box.item
+     label="Undershirt"
+     name="undershirt"
+     value="undershirt" />
+    <combo_box.item
+     label="Underpants"
+     name="underpants"
+     value="underpants" />
+    <combo_box.item
+     label="Alpha"
+     name="alpha"
+     value="alpha" />
+    <combo_box.item
+     label="Tattoo"
+     name="tattoo"
+     value="tattoo" />
+    <combo_box.item
+     label="Universal"
+     name="universal"
+     value="universal" />
+    <combo_box.item
+     label="Physics"
+     name="physics"
+     value="physics" />
+    <combo_box.item
+     label="Shape"
+     name="shape"
+     value="shape" />
+    <combo_box.item
+     label="Skin"
+     name="skin"
+     value="skin" />
+    <combo_box.item
+     label="Hair"
+     name="hair"
+     value="hair" />
+    <combo_box.item
+     label="Eyes"
+     name="eyes"
+     value="eyes" />
+    <combo_box.item
+     label="Notecard"
+     name="notecard"
+     value="notecard" />
+    <combo_box.item
+     label="Script"
+     name="script"
+     value="script" />
+    <combo_box.item
+     label="Animation"
+     name="animation"
+     value="animation" />
+    <combo_box.item
+     label="Sound"
+     name="sound"
+     value="sound" />
+    <combo_box.item
+     label="Gesture"
+     name="gesture"
+     value="gesture" />
+    <combo_box.item
+     label="Landmark"
+     name="landmark"
+     value="landmark" />
+    <combo_box.item
+     label="Calling card"
+     name="callingcard"
+     value="callingcard" />
+    <combo_box.item
+     label="Settings"
+     name="settings"
+     value="settings" />
+    <combo_box.item
+     label="Material"
+     name="material"
+     value="material" />
+    <combo_box.item
+     label="Link"
+     name="link"
+     value="link" />
+  </combo_box>
+  <!-- Permissions: include / do not include copy, modify or transfer -->
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="100"
+   name="operator_perm"
+   tool_tip="How to compare"
+   top="1"
+   visible="false"
+   width="100">
+    <combo_box.item
+     label="include"
+     name="include"
+     value="include" />
+    <combo_box.item
+     label="do not include"
+     name="is_not"
+     value="is_not" />
+  </combo_box>
+  <combo_box
+   follows="left|top|right"
+   height="23"
+   layout="topleft"
+   left="202"
+   name="perm"
+   right="-54"
+   tool_tip="Permission for you"
+   top="1"
+   visible="false">
+    <combo_box.item
+     label="Copy"
+     name="copy"
+     value="copy" />
+    <combo_box.item
+     label="Modify"
+     name="modify"
+     value="modify" />
+    <combo_box.item
+     label="Transfer"
+     name="transfer"
+     value="transfer" />
+  </combo_box>
+  <!-- State: is / is not worn, a favorite, a broken link, a system folder, has links, locked by RLV (is / is not from operator_kind) -->
+  <combo_box
+   follows="left|top|right"
+   height="23"
+   layout="topleft"
+   left="202"
+   name="state"
+   right="-54"
+   tool_tip="State of the item"
+   top="1"
+   visible="false">
+    <combo_box.item
+     label="Worn"
+     name="worn"
+     value="worn" />
+    <combo_box.item
+     label="Favorite"
+     name="favorite"
+     value="favorite" />
+    <combo_box.item
+     label="Broken link"
+     name="broken_link"
+     value="broken_link" />
+    <combo_box.item
+     label="Has links"
+     name="linked"
+     value="linked" />
+    <combo_box.item
+     label="System folder"
+     name="system"
+     value="system" />
+    <!-- MK -->
+    <combo_box.item
+     label="Locked by RLV"
+     name="rlv_locked"
+     value="rlv_locked" />
+    <!-- mk -->
+  </combo_box>
+  <!-- Created: within the last N hours / days / weeks / months, or before / after a day -->
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="100"
+   name="operator_date"
+   tool_tip="How to compare"
+   top="1"
+   visible="false"
+   width="100">
+    <combo_box.item
+     label="within last"
+     name="within_last"
+     value="within_last" />
+    <combo_box.item
+     label="before"
+     name="before"
+     value="before" />
+    <combo_box.item
+     label="after"
+     name="after"
+     value="after" />
+  </combo_box>
+  <line_editor
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="202"
+   max_length_bytes="5"
+   name="date_amount"
+   tool_tip="How many"
+   top="1"
+   visible="false"
+   width="44">
+    7
+  </line_editor>
+  <combo_box
+   follows="left|top"
+   height="23"
+   layout="topleft"
+   left="248"
+   name="date_unit"
+   tool_tip="Of what (a month is 30 days)"
+   top="1"
+   visible="false"
+   width="80">
+    <combo_box.item
+     label="hours"
+     name="hours"
+     value="3600" />
+    <combo_box.item
+     label="days"
+     name="days"
+     value="86400" />
+    <combo_box.item
+     label="weeks"
+     name="weeks"
+     value="604800" />
+    <combo_box.item
+     label="months"
+     name="months"
+     value="2592000" />
+  </combo_box>
+  <line_editor
+   follows="left|top|right"
+   height="23"
+   label="YYYY-MM-DD"
+   layout="topleft"
+   left="202"
+   max_length_bytes="10"
+   name="date_value"
+   right="-54"
+   tool_tip="A day, as YYYY-MM-DD, in Second Life time like the dates the inventory shows"
+   top="1"
+   visible="false" />
+  <line_editor
+   follows="left|top|right"
+   height="23"
+   layout="topleft"
+   left="202"
+   name="value"
+   right="-54"
+   tool_tip="Not case sensitive. UUID is the asset's, as in Search by UUID. On a link, the item it points to"
+   top="1" />
+  <button
+   follows="top|right"
+   height="23"
+   label="−"
+   layout="topleft"
+   name="remove"
+   right="-28"
+   tool_tip="Remove this criterion"
+   top_delta="0"
+   width="24" />
+  <button
+   follows="top|right"
+   height="23"
+   label="+"
+   layout="topleft"
+   name="add"
+   right="-2"
+   tool_tip="Add a criterion"
+   top_delta="0"
+   width="24" />
+</panel>

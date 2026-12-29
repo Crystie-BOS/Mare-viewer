@@ -102,6 +102,13 @@ private:
     // methods indirectly called by the updaters
 //CA
     void                    giveMessage(const LLUUID& agent_id, const LLAvatarName& av_name, const std::string& postMsg);
+public:
+    // <Kokua> avatars to report when they come into the radar and leave it
+    static bool             isRadarWatched(const LLUUID& agent_id);
+    static void             toggleRadarWatch(const LLUUID& agent_id);
+private:
+    void                    giveWatchMessage(const LLUUID& agent_id, const LLAvatarName& av_name, const std::string& postMsg);
+    // </Kokua>
 //ca
     void                    updateFriendListHelpText();
     void                    updateFriendList();

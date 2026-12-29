@@ -30,6 +30,8 @@
 
 #include "lluictrl.h"
 
+class PieMenu;  // <Kokua/>
+
 // A slice in the pie. Does nothing by itself, just stores the function and
 // parameter to be execued when the user clicks on this item
 class PieSlice : public LLUICtrl
@@ -44,6 +46,10 @@ public:
         Optional<EnableCallbackParam > on_enable;
         // register an on_visible callback which does the same as on_enable
         Optional<EnableCallbackParam > on_visible;
+        // <Kokua> register an on_check callback: a check mark is drawn before the label
+        // while it returns true, as menu_item_check does in the context menus
+        Optional<EnableCallbackParam > on_check;
+        // </Kokua>
 
         // autohide feature to hide a disabled pie slice (NOTE: <bool> is not <BOOL>)
         Optional<bool> start_autohide;
@@ -56,10 +62,30 @@ public:
     };
 
     PieSlice(const Params& p);
+    ~PieSlice();    // <Kokua/>
+
+    // <Kokua> A submenu built when the slice is clicked, such as the objects worn on an
+    // attachment point: the click then opens it instead of running the slice's action.
+    // Both providers get the slice's on_click function name and parameter; "has" tells
+    // whether the slice opens a submenu right now (it is asked while drawing).
+    typedef std::function<bool(const std::string& function_name, const LLSD& parameter)> has_click_submenu_t;
+    typedef std::function<PieMenu*(const std::string& function_name, const LLSD& parameter)> build_click_submenu_t;
+    static void setClickSubmenuProvider(const has_click_submenu_t& has, const build_click_submenu_t& build)
+    {
+        sHasClickSubmenu = has;
+        sBuildClickSubmenu = build;
+    }
+    bool hasClickSubmenu() const;
+    PieMenu* buildClickSubmenu();
+    // </Kokua>
 
     // call these before checking on enabled/visible status
     void updateEnabled();
     void updateVisible();
+
+    // <Kokua> true when an on_check callback is given and returns true
+    bool isChecked();
+    // </Kokua>
 
     // initialisation, taking care of optional parameters and setting up the callback
     void initFromParams(const Params& p);
@@ -96,9 +122,18 @@ protected:
     bool mCheckEnableOnce;
     bool mDoUpdateEnabled;
 
+    // <Kokua> click submenu
+    std::string mClickFunctionName;
+    LLSD mClickParameter;
+    PieMenu* mClickSubmenu = NULL;
+    static has_click_submenu_t sHasClickSubmenu;
+    static build_click_submenu_t sBuildClickSubmenu;
+    // </Kokua>
+
 private:
     enable_signal_t mEnableSignal;
     enable_signal_t mVisibleSignal;
+    enable_signal_t mCheckSignal;   // <Kokua/>
 };
 
 #endif // PIESLICE_H

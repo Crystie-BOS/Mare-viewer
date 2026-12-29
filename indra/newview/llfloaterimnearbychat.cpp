@@ -265,8 +265,27 @@ void LLFloaterIMNearbyChat::reloadMessages(bool clean_messages/* = false*/)
 {
     if (clean_messages)
     {
+        // <Kokua> this session's messages are already in the log: read back from it, they turned grey as last
+        // session's history when the chat service reloaded the chat at login (secondlife/viewer#6818).
+        // Keep them as they came, after the history
+        //mMessageArchive.clear();
+        //loadHistory();
+        std::vector<LLChat> live;
+        for (const LLChat& chat : mMessageArchive)
+        {
+            if (chat.mChatStyle != CHAT_STYLE_HISTORY)
+            {
+                live.push_back(chat);
+            }
+        }
         mMessageArchive.clear();
-        loadHistory();
+        loadHistory(live);
+        mMessageArchive.insert(mMessageArchive.end(), live.begin(), live.end());
+        if (mMessageArchive.size() > 200)
+        {
+            mMessageArchive.erase(mMessageArchive.begin(), mMessageArchive.end() - 200);
+        }
+        // </Kokua>
     }
 
     mChatHistory->clear();
@@ -280,13 +299,23 @@ void LLFloaterIMNearbyChat::reloadMessages(bool clean_messages/* = false*/)
     }
 }
 
-void LLFloaterIMNearbyChat::loadHistory()
+void LLFloaterIMNearbyChat::loadHistory(const std::vector<LLChat>& live)
 {
     LLSD do_not_log;
     do_not_log["do_not_log"] = true;
 
     std::list<LLSD> history;
     LLLogChat::loadChatHistory("chat", history);
+
+    // <Kokua> the newest lines of the log are this session's messages, which are kept apart: leave them out
+    for (auto live_it = live.rbegin(); live_it != live.rend() && !history.empty(); ++live_it)
+    {
+        if (history.back()[LL_IM_TEXT].asString() == live_it->mText)
+        {
+            history.pop_back();
+        }
+    }
+    // </Kokua>
 
     std::list<LLSD>::const_iterator it = history.begin();
     while (it != history.end())
@@ -631,19 +660,21 @@ void LLFloaterIMNearbyChat::onChatBoxKeystrokeWithText(LLChatEntry* lmInputEdito
 
         if (buildGestureAutocompleteRows(utf8_trigger, rows, total))
         {
+            // Kokua: lmInputEditor, not mInputEditor, so that it also works in the Kokua chat bar
+            // (the helper only calls back while that editor exists)
             LLGestureAutocompleteHelper::instance().showHelper(
-                mInputEditor,
+                lmInputEditor,
                 rows,
                 total,
-                [this](std::string trigger)
+                [lmInputEditor](std::string trigger)
                 {
-                    mInputEditor->setText(trigger + " ");
-                    mInputEditor->endOfDoc();
+                    lmInputEditor->setText(trigger + " ");
+                    lmInputEditor->endOfDoc();
                 });
             return;
         }
 
-        LLGestureAutocompleteHelper::instance().hideHelper(mInputEditor);
+        LLGestureAutocompleteHelper::instance().hideHelper(lmInputEditor);
     }
     // Ignore "special" keys, like backspace, arrows, etc.
     if (autocomplete_gestures
@@ -664,7 +695,7 @@ void LLFloaterIMNearbyChat::onChatBoxKeystrokeWithText(LLChatEntry* lmInputEdito
                 lmInputEditor->setText(utf8_trigger + rest_of_match); // keep original capitalization for user-entered part
                 // Select to end of line, starting from the character
                 // after the last one the user typed.
-                mInputEditor->selectByCursorPosition(static_cast<S32>(utf8_out_str.size() - rest_of_match.size()), static_cast<S32>(utf8_out_str.size()));
+                lmInputEditor->selectByCursorPosition(static_cast<S32>(utf8_out_str.size() - rest_of_match.size()), static_cast<S32>(utf8_out_str.size()));
             }
 
         }

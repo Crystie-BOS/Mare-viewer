@@ -30,6 +30,7 @@
 #include "linden_common.h"
 #include "llviewereventrecorder.h"
 #include "llfloater.h"
+#include "kokuafloatergroups.h" // <Kokua/>
 
 #include "llfocusmgr.h"
 
@@ -623,10 +624,15 @@ void LLFloater::setVisible( bool visible )
     {
         mFirstLook = false;
     }
+    if (visible)
+    {
+        KokuaFloaterGroups::shown(this); // <Kokua/> a floater of a minimized group brings the group back
+    }
 
     if( !visible )
     {
         LLUI::getInstance()->removePopup(this);
+        KokuaFloaterGroups::removeFloater(this); // <Kokua/> a hidden floater leaves its group
 
         if( gFocusMgr.childHasMouseCapture( this ) )
         {
@@ -1184,12 +1190,31 @@ void LLFloater::setSnappedTo(const LLView* snap_view)
     }
 }
 
+// <Kokua> floater groups
+LLRect LLFloater::getRestoredRect() const
+{
+    if (!isMinimized())
+    {
+        return getRect();
+    }
+    // As setMinimized(false) with the //MK change there (not LL's mExpandedRect origin): the minimized bar keeps
+    // the top right corner of the floater, and the floater is restored from that corner
+    const LLRect& rect = getRect();
+    LLRect restored;
+    restored.setLeftTopAndSize(rect.mRight - mExpandedRect.getWidth(), rect.mTop, mExpandedRect.getWidth(), mExpandedRect.getHeight());
+    return restored;
+}
+// </Kokua>
+
 void LLFloater::handleReshape(const LLRect& new_rect, bool by_user)
 {
     const LLRect old_rect = getRect();
     LLView::handleReshape(new_rect, by_user);
 
-    if (by_user && !getHost())
+    // <Kokua> floater groups: a floater the group places is not fitted on screen on its own
+    //if (by_user && !getHost())
+    if (by_user && !getHost() && !KokuaFloaterGroups::isPlacing())
+    // </Kokua>
     {
         LLFloaterView * floaterVp = dynamic_cast<LLFloaterView*>(getParent());
         if (floaterVp)
@@ -1297,6 +1322,14 @@ void LLFloater::handleReshape(const LLRect& new_rect, bool by_user)
             mHasBeenDraggedWhileMinimized = true;
         }
     }
+
+    // <Kokua> the floaters of its group follow the edges the user moved. Last, after LL moved the dependents:
+    // if a neighbour cannot follow, resized() puts this floater back, and that must be the final move
+    if (by_user && !getHost())
+    {
+        KokuaFloaterGroups::resized(this, old_rect);
+    }
+    // </Kokua>
 }
 
 void LLFloater::setMinimized(bool minimize)
@@ -1306,6 +1339,13 @@ void LLFloater::setMinimized(bool minimize)
     static LLUICachedControl<S32> minimized_width ("UIMinimizedWidth", 0);
 
     if (minimize == mMinimized) return;
+
+    // <Kokua> a floater hidden with its minimized group follows the group, see KokuaFloaterGroups::minimized()
+    if (KokuaFloaterGroups::hiddenByMinimize(this))
+    {
+        return;
+    }
+    // </Kokua>
 
     if (mMinimizeSignal)
     {
@@ -1451,6 +1491,7 @@ void LLFloater::setMinimized(bool minimize)
     make_ui_sound("UISndWindowClose");
     updateTitleButtons();
     applyTitle ();
+    KokuaFloaterGroups::minimized(this, minimize);  // <Kokua/> minimizing a floater minimizes its group
 }
 
 void LLFloater::setFocus( bool b )
@@ -2095,6 +2136,10 @@ void LLFloater::draw()
     {
         // don't call LLPanel::draw() since we've implemented custom background rendering
         LLView::draw();
+
+        // <Kokua> floater groups: the join preview
+        KokuaFloaterGroups::drawHighlight(this);
+        // </Kokua>
     }
 
     // update tearoff button for torn off floaters
@@ -2487,6 +2532,8 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
 
     mLastSnapRect = getSnapRect();
 
+    bool any_grouped = false;  // <Kokua/> floater groups, placed below as a whole
+
     for ( child_list_const_iter_t child_it = getChildList()->begin(); child_it != getChildList()->end(); ++child_it)
     {
         LLView* viewp = *child_it;
@@ -2496,6 +2543,14 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
             // dependents are moved with their "dependee"
             continue;
         }
+
+        // <Kokua> placed one by one, the floaters of a group would come apart
+        if (KokuaFloaterGroups::isGrouped(floaterp))
+        {
+            any_grouped = true;
+            continue;
+        }
+        // </Kokua>
 
         if (!floaterp->isMinimized() && floaterp->getCanDrag())
         {
@@ -2539,6 +2594,27 @@ void LLFloaterView::reshape(S32 width, S32 height, bool called_from_parent)
             }
         }
     }
+
+    // <Kokua> each floater group moves as a whole. The floater LL places takes its dependents along, as above;
+    // the others are moved by the group as a user reshape, which moves their dependents already
+    if (any_grouped)
+    {
+        KokuaFloaterGroups::screenResized(getLocalRect(), [](LLFloater* floaterp)
+        {
+            const LLRect old_rect = floaterp->getRect();
+            floaterp->applyPositioning(NULL, false);
+            const S32 translate_x = floaterp->getRect().mLeft - old_rect.mLeft;
+            const S32 translate_y = floaterp->getRect().mBottom - old_rect.mBottom;
+            for (LLHandle<LLFloater> dependent_floater : floaterp->mDependents)
+            {
+                if (dependent_floater.get())
+                {
+                    dependent_floater.get()->translate(translate_x, translate_y);
+                }
+            }
+        });
+    }
+    // </Kokua>
 }
 
 
@@ -2710,6 +2786,27 @@ void LLFloaterView::bringToFront(LLFloater* child, bool give_focus, bool restore
         }
     }
 
+    // <Kokua> ...then the other floaters of my group, keeping their order, as in Haiku...
+    std::vector<LLFloater*> group_members;
+    KokuaFloaterGroups::otherMembers(child, group_members);
+    if (!group_members.empty())
+    {
+        for (auto it = getChildList()->rbegin(); it != getChildList()->rend(); ++it)   // back to front
+        {
+            LLFloater* floaterp = dynamic_cast<LLFloater*>(*it);
+            if (floaterp && std::find(group_members.begin(), group_members.end(), floaterp) != group_members.end())
+            {
+                floaters_to_move.push_back(floaterp);
+            }
+        }
+        for (LLFloater* floaterp : floaters_to_move)
+        {
+            sendChildToFront(floaterp);
+        }
+        floaters_to_move.clear();
+    }
+    // </Kokua>
+
     // ...and finally bringing myself to front
     // (do this last, so that I'm left in front at end of this call)
     if (*beginChild() != child)
@@ -2873,6 +2970,13 @@ void LLFloaterView::destroyAllChildren()
 
 void LLFloaterView::closeAllChildren(bool app_quitting)
 {
+    // <Kokua> the floaters hidden with a minimized group are shown again, so that they are closed too
+    if (!app_quitting)
+    {
+        KokuaFloaterGroups::restoreMinimizedGroups();
+    }
+    // </Kokua>
+
     // iterate over a copy of the list, because closing windows will destroy
     // some windows on the list.
     child_list_t child_list = *(getChildList());
@@ -2917,6 +3021,7 @@ void LLFloaterView::hiddenFloaterClosed(LLFloater* floater)
 
 void LLFloaterView::hideAllFloaters()
 {
+    KokuaFloaterGroups::setHidingAll(true);  // <Kokua/> the hidden floaters keep their groups
     child_list_t child_list = *(getChildList());
 
     for (child_list_iter_t it = child_list.begin(); it != child_list.end(); ++it)
@@ -2945,6 +3050,7 @@ void LLFloaterView::showHiddenFloaters()
         it->second.disconnect();
     }
     mHiddenFloaters.clear();
+    KokuaFloaterGroups::setHidingAll(false);  // <Kokua/>
 }
 
 bool LLFloaterView::allChildrenClosed()
@@ -2990,10 +3096,17 @@ void LLFloaterView::refresh()
         LLFloater* floaterp = dynamic_cast<LLFloater*>(*child_it);
         if (floaterp && floaterp->getVisible() )
         {
+            // <Kokua> floater groups are kept on screen as a whole, below, minimized floaters included
+            if (KokuaFloaterGroups::isGrouped(floaterp))
+            {
+                continue;
+            }
+            // </Kokua>
             // minimized floaters are kept fully onscreen
             adjustToFitScreen(floaterp, !floaterp->isMinimized());
         }
     }
+    KokuaFloaterGroups::fitOnScreen(getLocalRect());  // <Kokua/>
 }
 
 void LLFloaterView::adjustToFitScreen(LLFloater* floater, bool allow_partial_outside, bool snap_in_toolbars/* = false*/)

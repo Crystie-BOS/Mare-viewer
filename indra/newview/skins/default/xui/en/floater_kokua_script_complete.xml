@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<!-- <Kokua> script autocomplete [Experimental]: what completes the word typed in a script -->
+<floater
+ name="kokua_script_complete"
+ title=""
+ single_instance="true"
+ can_minimize="false"
+ can_tear_off="false"
+ can_resize="true"
+ can_close="false"
+ auto_close="true"
+ layout="topleft"
+ min_width="260"
+ min_height="120"
+ chrome="true"
+ sound_flags="0"
+ save_rect="true"
+ height="196"
+ width="400">
+   <scroll_list
+    follows="all"
+    height="134"
+    width="394"
+    layout="topleft"
+    left="3"
+    top="3"
+    name="suggestions"
+    draw_heading="false"
+    multi_select="false">
+       <scroll_list.columns
+        name="name"
+        label="Name"
+        dynamic_width="true" />
+       <scroll_list.columns
+        name="kind"
+        label="Kind"
+        width="80" />
+   </scroll_list>
+   <text
+    follows="left|right|bottom"
+    height="54"
+    width="394"
+    layout="topleft"
+    left="3"
+    top_pad="3"
+    name="detail"
+    word_wrap="true"
+    use_ellipses="true"
+    text_color="White_50" />
+</floater>

@@ -165,6 +165,19 @@
   <color
       name="Orange1"
       value="1 .5 0 1" />
+  <!-- <Kokua> regular expression search: invalid pattern, search too complex -->
+  <color
+      name="KokuaRegexErrorColor"
+      reference="Red" />
+  <color
+      name="KokuaRegexTooComplexColor"
+      reference="Orange1" />
+  <!-- </Kokua> -->
+  <!-- <Kokua> floater groups: the edges a dragged floater is about to join -->
+  <color
+      name="KokuaFloaterGroupColor"
+      reference="Kokua" />
+  <!-- </Kokua> -->
   <color
       name="Green1"
       value="0 1 0 1" />
@@ -406,6 +419,30 @@
     <color
      name="ComboListBgColor"
      reference="DkGray" />
+    <!-- <Kokua> names in the Nearby Media list, dimmed when the media is not playing -->
+    <color
+     name="NearbyMediaTextColor"
+     reference="White" />
+    <color
+     name="NearbyMediaDimTextColor"
+     value="1 1 1 0.25" />
+    <!-- </Kokua> -->
+    <!-- <Kokua> background of the World Map search results, so a skin with dark list text can make it light -->
+    <color
+     name="WorldMapSearchBgColor"
+     reference="MouseGray" />
+    <!-- </Kokua> -->
+    <!-- <Kokua> background and border of the location and gesture drop-down lists, so a skin can give them its own; no border in Kokua -->
+    <color
+     name="DropDownListBgColor"
+     reference="MenuDefaultBgColor" />
+    <color
+     name="DropDownListBorderDark"
+     reference="Transparent" />
+    <color
+     name="DropDownListBorderLight"
+     reference="Transparent" />
+    <!-- </Kokua> -->
     <color
      name="ConsoleBackground"
      reference="Black" />
@@ -535,6 +572,15 @@
     <color
      name="InventoryFavoriteColor"
      reference="Yellow" />
+    <color
+     name="InventoryMarkedColor"
+     reference="Kokua" />
+    <color
+     name="InventoryNoCopyColor"
+     reference="Yellow" />
+    <color
+     name="InventoryMarkedParentColor"
+     value="0.749 0.467 0.808 0.6" />
     <color
      name="InventoryFocusOutlineColor"
      reference="White_25" />
@@ -1138,6 +1184,14 @@
     value="0.208 0.208 0.208 1"/>
 
   <!-- syntax highlighting (LSL Scripts) -->
+  <!-- <Kokua> the matching brackets in the script editor -->
+  <color
+    name="KokuaScriptBracketMatch"
+    value="0.55 0.8 1 0.6" />
+  <color
+    name="KokuaScriptBracketMismatch"
+    value="1 0.45 0.45 0.6" />
+  <!-- </Kokua> -->
   <color
     name="ScriptText"
     reference="Black" />

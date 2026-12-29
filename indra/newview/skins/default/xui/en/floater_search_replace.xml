@@ -2,7 +2,7 @@
 <floater
  legacy_header_height="18"
  default_tab_group="1"
- height="115"
+ height="135"
  layout="topleft"
  name="search replace"
  help_topic="search_replace"
@@ -26,6 +26,19 @@
      name="find_previous"
      top="61"
      width="120" />
+    <!-- <Kokua> regular expression search -->
+    <check_box
+     control_name="KokuaFindRegex"
+     height="16"
+     label="Regular Expression"
+     layout="topleft"
+     left="55"
+     name="regex_text"
+     tool_tip="Search with a regular expression; the replacement can use the groups of the match ($1, $2...)"
+     top="81"
+     width="150" />
+    <string name="regex_too_complex">This search is too complex, try a simpler pattern</string>
+    <!-- </Kokua> -->
     <button
      height="24"
      label="Search"
@@ -33,7 +46,7 @@
      layout="topleft"
      left="10"
      name="search_btn"
-     top="84"
+     top="104"
      width="90" />
     <button
      height="24"

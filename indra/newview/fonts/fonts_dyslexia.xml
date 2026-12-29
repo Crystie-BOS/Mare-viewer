@@ -172,6 +172,11 @@
     <file>opendyslexic.ttf</file>
   </font>
 
+  <font name="SecondLife-game-control"
+	comment="Game-controller button/axis glyphs (based on Promptfont by Shinmera, OFL). Used only on specific game-control UI cells; NOT a global fallback (its glyphs occupy real Unicode arrow codepoints).">
+    <file>SecondLife-game-control.ttf</file>
+  </font>
+
   <font_size name="Scripting"
 	     comment="Size of script editor font (points, or 1/72 of an inch)"
 	     size="10.0"
@@ -204,6 +209,11 @@
 	     comment="Size of small font (points, or 1/72 of an inch)"
 	     size="8.0"
 	     />
+  <!-- Kokua: LL's legacy small size (fonts.xml), used by the build floater; without it every use logs a warning -->
+  <font_size name="LSmall"
+         comment="Legacy size of small font (points, or 1/72 of an inch)"
+         size="7.6"
+         />
   <font_size name="SmallLSL"
          comment="Size of small font for LSL editor (points, or 1/72 of an inch)"
          size="7"
@@ -216,10 +226,5 @@
 	     comment="Size of pie menu font (points, or 1/72 of an inch)"
 	     size="7.5"
 	     />
-
-  <font name="SecondLife-game-control"
-	comment="Game-controller button/axis glyphs (based on Promptfont by Shinmera, OFL). Used only on specific game-control UI cells; NOT a global fallback (its glyphs occupy real Unicode arrow codepoints).">
-    <file>SecondLife-game-control.ttf</file>
-  </font>
 
 </fonts>

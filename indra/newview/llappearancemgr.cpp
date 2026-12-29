@@ -4317,8 +4317,8 @@ void LLAppearanceMgr::syncCofVersionAndRefreshCoro()
                 S32 cofVersion = result["version"].asInteger();
                 LL_INFOS("Avatar") << "Slamming server COF version: was " << pCOF->getVersion() << " now " << cofVersion << LL_ENDL;
                 pCOF->setVersion(cofVersion);
-                llassert(gAgentAvatarp->mLastUpdateReceivedCOFVersion < cofVersion);
-                gAgentAvatarp->mLastUpdateReceivedCOFVersion = cofVersion;
+                // <Kokua> Not marked as received: the server has not sent the appearance of the new version yet, and
+                // the bake request below returned at once ("Have already received update"), so Rebake did nothing
             }
 
             // The viewer version tends to be ahead of the server version so make sure our new request doesn't appear to be stale

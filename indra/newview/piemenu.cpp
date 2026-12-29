@@ -252,9 +252,16 @@ void PieMenu::setVisible(bool visible)
     // hide the menu if needed
     if (!visible)
     {
+        // <Kokua> a pie being created while another one is open (click submenus) is told
+        // to hide; only a pie that was on screen clears the menus
+        bool was_visible = getVisible();
         hide();
         // clear all menus and temporary selections
-        sMenuContainer->hideMenus();
+        if (was_visible)
+        {
+            sMenuContainer->hideMenus();
+        }
+        // </Kokua>
     }
 }
 
@@ -414,11 +421,40 @@ void PieMenu::draw()
                     // fade the item color alpha to mark the item as disabled
                     itemColor %= 0.3f;
                 }
+                // <Kokua> marked like the submenus while a click opens its submenu
+                else if (!label.empty() && currentSlice->hasClickSubmenu())
+                {
+                    label += " >";
+                }
+                // a check mark before the label while the slice's on_check is true
+                if (!label.empty() && currentSlice->isChecked())
+                {
+                    label = LLMenuGL::BOOLEAN_TRUE_PREFIX + " " + label;
+                }
+                // </Kokua>
             }
             // if it's a submenu just get the label
             else if (currentSubmenu)
             {
                 label = currentSubmenu->getLabel();
+                // <Kokua> a submenu with nothing to click in it (a body part with nothing
+                // worn on it in Detach) is shown and behaves as a disabled slice
+                static LLCachedControl<bool> dim_empty_submenus(gSavedSettings, "KokuaPieDimEmptySubmenus", true);
+                if (dim_empty_submenus)
+                {
+                    currentSubmenu->setEnabled(currentSubmenu->hasEnabledSlices());
+                    if (!currentSubmenu->getEnabled())
+                    {
+                        itemColor %= 0.3f;
+                    }
+                }
+                // the submenus built in code (the body parts in Attach and Detach) get
+                // the mark the ones in the XML carry in their label
+                if (currentSubmenu->getEnabled() && !label.empty() && label.back() != '>')
+                {
+                    label += " >";
+                }
+                // </Kokua>
                 if (sPieMenuOuterRingShade)
                 {
                     gl_washer_segment_2d(PIE_OUTER_SIZE * PIE_OUTER_SHADE_FACTOR * factor, PIE_OUTER_SIZE * factor, segmentStart + PIE_SLICE_DIVIDER_WIDTH / 2.f, segmentStart + F_PI / (PIE_MAX_SLICES_F / 2.f) - PIE_SLICE_DIVIDER_WIDTH / 2.f, steps / 8, selectedColor, selectedColor);
@@ -479,7 +515,75 @@ void PieMenu::draw()
 
     // give control back to the UI library
     LLView::draw();
+
 }
+
+// <Kokua> Whether a click on something in this menu, or in its submenus, would do anything.
+// Asked for every submenu shown while drawing, so the answer is kept for a short while.
+bool PieMenu::hasEnabledSlices()
+{
+    const F32 CHECK_INTERVAL = 0.5f;
+    if (mHasEnabledSlicesTimer.getStarted() && mHasEnabledSlicesTimer.getElapsedTimeF32() < CHECK_INTERVAL)
+    {
+        return mHasEnabledSlices;
+    }
+    mHasEnabledSlicesTimer.start();
+    mHasEnabledSlices = false;
+    for (LLView* item : mMySlices)
+    {
+        if (PieSlice* slice = dynamic_cast<PieSlice*>(item))
+        {
+            // the same checks draw() does for the slices on screen
+            slice->updateVisible();
+            bool slice_visible = slice->getVisible();
+            slice->setEnabled(slice_visible);
+            slice->resetUpdateEnabledCheck();
+            slice->updateEnabled();
+            if (slice_visible && slice->getEnabled())
+            {
+                mHasEnabledSlices = true;
+                break;
+            }
+        }
+        else if (PieMenu* submenu = dynamic_cast<PieMenu*>(item))
+        {
+            if (submenu->hasEnabledSlices())
+            {
+                mHasEnabledSlices = true;
+                break;
+            }
+        }
+    }
+    return mHasEnabledSlices;
+}
+
+// switch the pie to a submenu, remembering where we came from
+void PieMenu::enterSubmenu(PieMenu* submenu)
+{
+    // remember we clicked the menu already at least once
+    mFirstClick = false;
+    // remember where we came from, to be able to go back
+    mSlicesHistory.push_back(mSlices);
+    // swap out the list of items for the ones in the submenu
+    mSlices = &submenu->mMySlices;
+    // reset enable update checks for slices
+    for (slice_list_t::iterator it = mSlices->begin(); it != mSlices->end(); ++it)
+    {
+        PieSlice* resetSlice = dynamic_cast<PieSlice*>(*it);
+        if (resetSlice)
+        {
+            resetSlice->resetUpdateEnabledCheck();
+        }
+    }
+#if PIE_POPUP_EFFECT
+    // restart the popup timer
+    mPopupTimer.reset();
+    mPopupTimer.start();
+#endif
+    // make a sound
+    make_ui_sound("UISndPieMenuAppear");
+}
+// </Kokua>
 
 bool PieMenu::appendContextSubMenu(PieMenu* menu)
 {
@@ -556,9 +660,21 @@ bool PieMenu::handleMouseButtonUp(S32 x, S32 y, MASK mask)
         }
         else if (currentSlice)
         {
+            // <Kokua> a slice with a click submenu (an attachment point in use) opens
+            // it instead of running its own action
+            PieMenu* click_submenu = currentSlice->buildClickSubmenu();
+            if (click_submenu && !click_submenu->mMySlices.empty())
+            {
+                enterSubmenu(click_submenu);
+                visible = TRUE;
+            }
+            else
+            {
+            // </Kokua>
             // if so, click it and make a sound
             make_ui_sound("UISndClickRelease");
             currentSlice->onCommit();
+            }   // <Kokua/>
         }
         else
         {
@@ -566,30 +682,9 @@ bool PieMenu::handleMouseButtonUp(S32 x, S32 y, MASK mask)
             PieMenu* currentSubmenu = dynamic_cast<PieMenu*>(mSlice);
             if (currentSubmenu)
             {
-                // if so, remember we clicked the menu already at least once
-                mFirstClick = false;
-                // remember where we came from, to be able to go back
-                mSlicesHistory.push_back(mSlices);
-                // swap out the list of items for the ones in the submenu
-                mSlices = &currentSubmenu->mMySlices;
-                // reset enable update checks for slices
-                for (slice_list_t::iterator it = mSlices->begin(); it != mSlices->end(); ++it)
-                {
-                    PieSlice* resetSlice = dynamic_cast<PieSlice*>(*it);
-                    if (resetSlice)
-                    {
-                        resetSlice->resetUpdateEnabledCheck();
-                    }
-                }
+                enterSubmenu(currentSubmenu);   // <Kokua/> shared with the click submenus
                 // the menu stays visible
                 visible = TRUE;
-#if PIE_POPUP_EFFECT
-                // restart the popup timer
-                mPopupTimer.reset();
-                mPopupTimer.start();
-#endif
-                // make a sound
-                make_ui_sound("UISndPieMenuAppear");
             }
         }
         // show or hide the menu, as needed

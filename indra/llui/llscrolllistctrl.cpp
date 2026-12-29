@@ -150,6 +150,7 @@ LLScrollListCtrl::Params::Params()
     can_sort("can_sort", true),
     persist_sort_order("persist_sort_order", false),    // <FS:Ansariel> Persists sort order of scroll lists
     primary_sort_only("primary_sort_only", false),      // <FS:Ansariel> Option to only sort by one column
+    border_shows_focus("border_shows_focus", true),     // <Kokua/>
     mouse_wheel_opaque("mouse_wheel_opaque", false),
     commit_on_keyboard_movement("commit_on_keyboard_movement", true),
     commit_on_selection_change("commit_on_selection_change", false),
@@ -201,6 +202,7 @@ LLScrollListCtrl::LLScrollListCtrl(const LLScrollListCtrl::Params& p)
     mColumnsDirty(false),
     mMaxItemCount(INT_MAX),
     mBorderThickness( 2 ),
+    mBorderShowsFocus(p.border_shows_focus), // <Kokua/>
     mOnDoubleClickCallback(nullptr),
     mOnMaximumSelectCallback(nullptr),
     mOnSortChangedCallback(nullptr),
@@ -1329,8 +1331,10 @@ void LLScrollListCtrl::selectNextItem( bool extend_selection)
     {
         updateSort();
 
-        for (LLScrollListItem* cur_item : mItemList)
+        for (auto iter = mItemList.rbegin(); iter != mItemList.rend(); ++iter)
         {
+            LLScrollListItem* cur_item = *iter;
+
             if (cur_item->getSelected())
             {
                 if (next_item)
@@ -1973,7 +1977,10 @@ void LLScrollListCtrl::draw()
 
     if (mBorder)
     {
-        mBorder->setKeyboardFocusHighlight(hasFocus());
+        // <Kokua> a border drawn only in the skin's colors, e.g. drop-down lists, which always have focus while open
+        //mBorder->setKeyboardFocusHighlight(hasFocus());
+        mBorder->setKeyboardFocusHighlight(mBorderShowsFocus && hasFocus());
+        // </Kokua>
     }
 
     LLUICtrl::draw();

@@ -260,6 +260,7 @@ public:
     virtual void gotoItem();
     virtual LLUIImagePtr getIcon() const;
     virtual std::string getLabelSuffix() const;
+    virtual std::string getLabelSuffixHighlight() const;  // <Kokua/>
     virtual LLFontGL::StyleFlags getLabelStyle() const;
     virtual PermissionMask getPermissionMask() const;
     virtual time_t getCreationDate() const;

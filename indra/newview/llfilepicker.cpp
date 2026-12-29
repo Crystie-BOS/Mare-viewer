@@ -68,7 +68,10 @@ LLFilePicker LLFilePicker::sInstance;
 #define DICTIONARY_FILTER L"Dictionary files (*.dic; *.xcu)\0*.dic;*.xcu\0"
 // <FS:CR> Import filter
 //#define IMPORT_FILTER L"Import (*.oxp; *.hpa)\0*.oxp;*.hpa\0"
-#define IMPORT_FILTER L"Import (*.oxp)\0*.oxp\0"
+// <Kokua> also the XML backups of Imprudence and other v1 viewers
+//#define IMPORT_FILTER L"Import (*.oxp)\0*.oxp\0"
+#define IMPORT_FILTER L"Import (*.oxp; *.xml)\0*.oxp;*.xml\0"
+// </Kokua>
 // </FS:CR>
 #endif
 
@@ -1219,6 +1222,7 @@ std::unique_ptr<std::vector<std::string>> LLFilePicker::navOpenFilterProc(ELoadF
     // <FS:CR> Import filter
     case FFLOAD_IMPORT:
             allowedv->push_back("oxp");
+            allowedv->push_back("xml"); // <Kokua/> XML backups of v1 viewers
             //allowedv->push_back("hpa");
         break;
     // </FS:CR>

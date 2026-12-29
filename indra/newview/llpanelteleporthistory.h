@@ -57,6 +57,7 @@ public:
     void onRemoveSelected() override;
     void updateVerbs() override;
     bool isSingleItemSelected() override;
+    size_t getSelectedCount() const;    // Kokua: selected places in the last used list
 
     LLToggleableMenu* getSelectionMenu() override;
     LLToggleableMenu* getSortingMenu() override;
@@ -75,6 +76,7 @@ private:
     void onCollapseAllFolders();
     void onClearTeleportHistory();
     bool onClearTeleportHistoryDialog(const LLSD& notification, const LLSD& response);
+    bool onRemoveSelectedDialog(const LLSD& notification, const LLSD& response);
 
     void refresh() override;
     void getNextTab(const LLDate& item_date, S32& curr_tab, LLDate& tab_date);

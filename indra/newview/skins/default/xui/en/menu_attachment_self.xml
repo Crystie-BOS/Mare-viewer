@@ -406,23 +406,27 @@
     </menu_item_call>
   </context_menu>
   <menu_item_separator/>
-  <menu_item_call
+  <menu_item_check
     label="Sit / stand"
     layout="topleft"
     name="Sit stand">
-    <menu_item_call.on_click
+    <menu_item_check.on_click
      function="Self.ToggleSitStand"/>
-    <menu_item_call.on_enable
+    <menu_item_check.on_enable
      function="Self.EnableSitStand" />
-  </menu_item_call>
-  <menu_item_call
+    <menu_item_check.on_check
+     function="Self.IsSitting" />
+  </menu_item_check>
+  <menu_item_check
      label="Fly / land"
      name="Fly land">
-    <menu_item_call.on_click
+    <menu_item_check.on_check
+     function="Agent.getFlying" />
+    <menu_item_check.on_click
      function="Agent.toggleFlying" />
-    <menu_item_call.on_enable
+    <menu_item_check.on_enable
      function="Agent.enableFlyLand" />
-  </menu_item_call>
+  </menu_item_check>
   <menu_item_call
      label="Stop animations"
      name="Stop Animating My Avatar">
@@ -469,6 +473,15 @@
      name="Debug...">
     <menu_item_call.on_click
      function="Avatar.Debug" />
+  </menu_item_call>
+  <menu_item_call
+   label="Attachment List"
+   name="Attachment List">
+      <menu_item_call.on_click
+       function="Avatar.AttachmentList" />
+      <menu_item_call.on_visible
+       function="CheckControl"
+       parameter="KokuaSelfAttachmentList" />
   </menu_item_call>
     <menu_item_call
 		 label="Dump XML"

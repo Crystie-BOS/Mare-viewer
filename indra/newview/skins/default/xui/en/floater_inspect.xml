@@ -189,7 +189,7 @@ VRAM: [VRAM_USAGE] KB
      width="31" />
     <icon
      follows="left|right"
-     image_name="Toolbar_Middle_Off"
+     image_name="Toolbar_Filler"
      left_pad="2"
      name="dummy_icon"
      top_delta="0"

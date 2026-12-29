@@ -207,8 +207,12 @@
 #include "fsfloaterimport.h"
 #include "kokuachatbar.h"
 #include "kokuafloateravatarattachments.h"
+#include "kokuascriptcomplete.h"   // <Kokua/> script autocomplete
+#include "kokuafloatercomparefolders.h"
 #include "kokuarlvfloaters.h"
 #include "kokuafloaterbulkrename.h"
+#include "kokuafloaterassetbrowser.h" // <Kokua/>
+#include "kokuafloaterimsound.h"   // <Kokua/>
 #include "kokuafloaterstreaminfo.h"
 #include "kokuafloaterwind.h"
 // NaCl - Sound explorer
@@ -375,6 +379,8 @@ void LLViewerFloaterReg::registerFloaters()
     LLFloaterReg::add("avatar_welcome_pack", "floater_avatar_welcome_pack.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterAvatarWelcomePack>);
 //  LLFloaterReg::add("avatar_render_settings", "floater_avatar_render_settings.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterAvatarRenderSettings>);
     LLFloaterReg::add("avatar_attachments", "floater_avatar_attachments.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterAvatarAttachments>);
+    LLFloaterReg::add("kokua_script_complete", "floater_kokua_script_complete.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterScriptComplete>);   // <Kokua/>
+    LLFloaterReg::add("kokua_compare_folders", "floater_kokua_compare_folders.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterCompareFolders>);
     LLFloaterReg::add("avatar_textures", "floater_avatar_textures.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterAvatarTextures>);
 
     LLFloaterReg::add("ban_duration", "floater_ban_duration.xml", &LLFloaterReg::build<LLFloaterBanDuration>);
@@ -384,6 +390,8 @@ void LLViewerFloaterReg::registerFloaters()
 // [/SL:KB]
     LLFloaterReg::add("bulk_perms", "floater_bulk_perms.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterBulkPermission>);
     LLFloaterReg::add("bulk_rename", "floater_bulk_rename.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterBulkRename>);
+    LLFloaterReg::add("asset_browser", "floater_asset_browser.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterAssetBrowser>); // <Kokua/>
+    LLFloaterReg::add("kokua_im_sound", "floater_kokua_im_sound.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KokuaFloaterIMSound>);   // <Kokua/>
     LLFloaterReg::add("buy_currency", "floater_buy_currency.xml", &LLFloaterBuyCurrency::buildFloater);
     LLFloaterReg::add("buy_currency_html", "floater_buy_currency_html.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<LLFloaterBuyCurrencyHTML>);
     LLFloaterReg::add("buy_land", "floater_buy_land.xml", &LLFloaterBuyLand::buildFloater);

@@ -869,13 +869,27 @@ void LLInventoryPanel::modelChanged(U32 mask)
 {
     LL_PROFILE_ZONE_SCOPED;
 
-    if (mViewsInitialized != VIEWS_INITIALIZED) return; // todo: Store changes if building?
+    // <Kokua> store changes while building, see applyPendingChanges()
+    //if (mViewsInitialized != VIEWS_INITIALIZED) return; // todo: Store changes if building?
+    if (mViewsInitialized != VIEWS_INITIALIZED && mViewsInitialized != VIEWS_BUILDING) return;
+    // </Kokua>
 
     const LLInventoryModel* model = getModel();
     if (!model) return;
 
     const LLInventoryModel::changed_items_t& changed_items = model->getChangedIDs();
     if (changed_items.empty()) return;
+
+    // <Kokua> the views are still being built: apply the changes when they are
+    if (mViewsInitialized == VIEWS_BUILDING)
+    {
+        for (const LLUUID& item_id : changed_items)
+        {
+            mPendingChanges[item_id] |= mask;
+        }
+        return;
+    }
+    // </Kokua>
 
     for (LLInventoryModel::changed_items_t::const_iterator items_iter = changed_items.begin();
          items_iter != changed_items.end();
@@ -886,6 +900,28 @@ void LLInventoryPanel::modelChanged(U32 mask)
         itemChanged(item_id, mask, model_item);
     }
 }
+
+// <Kokua> apply the changes stored by modelChanged() while the views were being built
+void LLInventoryPanel::applyPendingChanges()
+{
+    if (mPendingChanges.empty())
+    {
+        return;
+    }
+    std::map<LLUUID, U32> pending_changes;
+    pending_changes.swap(mPendingChanges);
+
+    const LLInventoryModel* model = getModel();
+    if (!model)
+    {
+        return;
+    }
+    for (const auto& change : pending_changes)
+    {
+        itemChanged(change.first, change.second, model->getObject(change.first));
+    }
+}
+// </Kokua>
 
 LLUUID LLInventoryPanel::getRootFolderID()
 {
@@ -1030,12 +1066,14 @@ void LLInventoryPanel::idle(void* user_data)
         if (panel->mBuildViewsQueue.empty())
         {
             panel->mViewsInitialized = VIEWS_INITIALIZED;
+            panel->applyPendingChanges();   // <Kokua/>
         }
     }
     // in case panel is empty or only has 'roots'
     else if (panel->mViewsInitialized == VIEWS_BUILDING)
     {
         panel->mViewsInitialized = VIEWS_INITIALIZED;
+        panel->applyPendingChanges();   // <Kokua/>
     }
 
     // Take into account the fact that the root folder might be invalidated
@@ -2199,6 +2237,26 @@ LLInventoryPanel* LLInventoryPanel::getActiveInventoryPanel(bool auto_open)
 }
 
 //static
+// <Kokua> the Recent tab is active and the item passes its filter: no need to switch to My Inventory
+static bool stays_on_recent_tab(LLSidepanelInventory* sidepanel_inventory, const LLUUID& obj_id)
+{
+    if (!sidepanel_inventory->isMainInventoryPanelActive())
+    {
+        return false;
+    }
+    LLPanelMainInventory* main_inventory = sidepanel_inventory->getMainInventoryPanel();
+    if (!main_inventory || !main_inventory->isRecentItemsPanelSelected())
+    {
+        return false;
+    }
+    // The Recent tab filters by date, and LLInventoryFilter::check(const LLInventoryItem*) refuses every
+    // date filter, so ask the tab's own view of the item, as when the tab decides to show it
+    LLInventoryPanel* recent_panel = main_inventory->getActivePanel();
+    LLFolderViewItem* view_item = recent_panel ? recent_panel->getItemByID(obj_id) : nullptr;
+    return view_item && view_item->getViewModelItem() && recent_panel->getFilter().check(view_item->getViewModelItem());
+}
+// </Kokua>
+
 void LLInventoryPanel::openInventoryPanelAndSetSelection(bool auto_open, const LLUUID& obj_id,
     bool use_main_panel, bool take_keyboard_focus, bool reset_filter)
 {
@@ -2208,7 +2266,10 @@ void LLInventoryPanel::openInventoryPanelAndSetSelection(bool auto_open, const L
     LLUUID cat_id = gInventory.findCategoryUUIDForType(LLFolderType::FT_INBOX);
     bool show_inbox = gSavedSettings.getBOOL("FSShowInboxFolder"); // <FS:Ansariel> Optional hiding of Received Items folder aka Inbox
     bool in_inbox = gInventory.isObjectDescendentOf(obj_id, cat_id);
-    if (!in_inbox && use_main_panel)
+    // <Kokua> stay on the Recent tab when the item shows there
+    //if (!in_inbox && use_main_panel)
+    if (!in_inbox && use_main_panel && !stays_on_recent_tab(sidepanel_inventory, obj_id))
+    // </Kokua>
     {
         sidepanel_inventory->selectAllItemsPanel();
     }

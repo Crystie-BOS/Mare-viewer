@@ -81,6 +81,13 @@
         <on_click function="Avatar.DoToSelected" parameter="chat_history"/>
         <on_enable function="Avatar.EnableItem" parameter="can_chat_history"/>
 	  </menu_item_call>
+    <!-- Kokua: a sound of its own for this avatar's or group's IMs -->
+    <menu_item_call
+     label="IM Sound..."
+     layout="topleft"
+     name="kokua_im_sound">
+        <on_click function="Avatar.DoToSelected" parameter="kokua_im_sound"/>
+    </menu_item_call>
 	  <menu_item_call
 	   label="View Notices..."
 	   layout="topleft"
@@ -125,6 +132,15 @@
       <on_click function="Avatar.DoToSelected" parameter="zoom_in" />
       <on_enable function="Avatar.EnableItem" parameter="can_zoom_in" />
     </menu_item_call>
+    <!-- <Kokua> the avatar's attachments, as in its own menu -->
+    <menu_item_call
+     label="Attachment List"
+     layout="topleft"
+     name="attachment_list">
+      <on_click function="Avatar.DoToSelected" parameter="attachment_list" />
+      <on_enable function="Avatar.EnableItem" parameter="can_show_attachments" />
+    </menu_item_call>
+    <!-- </Kokua> -->
     <menu_item_call
      label="Map"
      layout="topleft"

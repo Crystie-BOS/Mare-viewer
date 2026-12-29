@@ -28,6 +28,8 @@
 
 #include "llimview.h"
 
+#include "kokuaimsounds.h"   // <Kokua/> a sound of its own for the IMs of a chosen avatar or group
+
 #include "llavatarnamecache.h"  // IDEVO
 #include "llchatservicehistory.h"
 #include "llavataractions.h"
@@ -251,6 +253,11 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
         conversations_floater_status = ON_TOP_AND_ITEM_IS_SELECTED;
     }
 
+    // <Kokua> a sound of its own for the IMs of a chosen avatar or group
+    const bool kokua_no_usual_sound = !is_dnd_msg && session && session_id.notNull()
+        && KokuaIMSounds::hasSound(session->isP2PSessionType() ? session->mOtherParticipantID : session_id);
+    // </Kokua>
+
     //  determine user prefs for this session
     if (session_id.isNull())
     {
@@ -276,7 +283,10 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
         if (LLAvatarTracker::instance().isBuddy(participant_id))
         {
             user_preferences = gSavedSettings.getString("NotificationFriendIMOptions");
-            if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundFriendIM")) && !play_snd_mention)
+            // <Kokua>
+            //if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundFriendIM")) && !play_snd_mention)
+            if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundFriendIM")) && !play_snd_mention && !kokua_no_usual_sound)
+            // </Kokua>
             {
                 make_ui_sound("UISndNewIncomingIMSession");
             }
@@ -284,7 +294,10 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
         else
         {
             user_preferences = gSavedSettings.getString("NotificationNonFriendIMOptions");
-            if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNonFriendIM")) && !play_snd_mention)
+            // <Kokua>
+            //if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNonFriendIM")) && !play_snd_mention)
+            if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNonFriendIM")) && !play_snd_mention && !kokua_no_usual_sound)
+            // </Kokua>
             {
                 make_ui_sound("UISndNewIncomingIMSession");
             }
@@ -293,7 +306,10 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
     else if (session->isAdHocSessionType())
     {
         user_preferences = gSavedSettings.getString("NotificationConferenceIMOptions");
-        if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundConferenceIM")) && !play_snd_mention)
+        // <Kokua>
+        //if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundConferenceIM")) && !play_snd_mention)
+        if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundConferenceIM")) && !play_snd_mention && !kokua_no_usual_sound)
+        // </Kokua>
         {
             make_ui_sound("UISndNewIncomingIMSession");
         }
@@ -301,7 +317,10 @@ void notify_of_message(const LLSD& msg, bool is_dnd_msg)
     else if(session->isGroupSessionType())
     {
         user_preferences = gSavedSettings.getString("NotificationGroupChatOptions");
-        if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundGroupChatIM")) && !play_snd_mention)
+        // <Kokua>
+        //if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundGroupChatIM")) && !play_snd_mention)
+        if (!gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundGroupChatIM")) && !play_snd_mention && !kokua_no_usual_sound)
+        // </Kokua>
         {
             make_ui_sound("UISndNewIncomingIMSession");
         }
@@ -1953,7 +1972,7 @@ LLIMModel::LLIMSession* LLIMModel::addMessageSilently(const LLUUID& session_id, 
 
     // Append without recomposing stale history. History loads and snapshot
     // updates reconcile copies when their source data is published.
-    addToHistory(session_id, from_name, from_id, utf8_text, is_announcement || is_region_msg, timestamp);
+    addToHistory(session_id, from_name, from_id, utf8_text, is_announcement, is_region_msg, timestamp);
     if (session->isP2P())
     {
         LLChatServiceHistory::recordLiveMessage(session->mMsgs.front(), history_context);
@@ -2200,8 +2219,7 @@ void LLIMModel::sendMessage(const std::string& utf8_text,
         std::string from;
         LLAgentUI::buildFullname(from);
         LLIMModel::getInstance()->addMessage(im_session_id, from, gAgentID, utf8_text,
-                                           true, false, 0, history_context);
-
+                                           true, false, false, false, 0, history_context);
         //local echo for the legacy communicate panel
         std::string history_echo;
         LLAgentUI::buildFullname(history_echo);
@@ -3359,6 +3377,11 @@ void LLIMMgr::addMessage(
     LLUUID other_participant_id = target_id;
     std::string message_display_name = (display_name.empty()) ? from : std::string(display_name);
 
+    if (is_region_msg)
+    {
+        LL_WARNS() << "addMessage called with is_region_msg == true. This may well indicate a call without the added FS booleans assigned values" << LL_ENDL;
+    }
+
     // System notices use the participant UUID for session routing only; their model
     // identity stays null so they render and reconcile as system rows.
     if (message_display_name == SYSTEM_FROM)
@@ -3537,7 +3560,12 @@ void LLIMMgr::addMessage(
             }
 
             //Play sound for new conversations
-            if (!skip_message && !gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNewConversation")))
+            // <Kokua> a sound of its own for the IMs of a chosen avatar or group, in place of this one
+            //if (!skip_message && !gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNewConversation")))
+            const bool kokua_own_sound = !skip_message
+                && KokuaIMSounds::playForNewSession(session->isP2PSessionType() ? other_participant_id : new_session_id);
+            if (!skip_message && !kokua_own_sound && !gAgent.isDoNotDisturb() && (gSavedSettings.getBOOL("PlaySoundNewConversation")))
+            // </Kokua>
             {
                 static LLCachedControl<bool> play_snd_mention_pref(gSavedSettings, "PlaySoundChatMention", false);
                 if (!play_snd_mention_pref || !LLUrlRegistry::getInstance()->containsAgentMention(msg))
@@ -3580,7 +3608,11 @@ void LLIMMgr::addMessage(
     }
 }
 
-void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args)
+// <Kokua>
+//void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args)
+void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& message_name, const LLSD& args,
+                               const LLSD& history_context)
+// </Kokua>
 {
     LLUIString message;
 
@@ -3603,7 +3635,15 @@ void LLIMMgr::addSystemMessage(const LLUUID& session_id, const std::string& mess
     {
         message = LLTrans::getString(message_name + "-im");
         message.setArgs(args);
-        if (hasSession(session_id))
+        // <Kokua> a message the chat service also keeps, e.g. an inventory offer, goes in with its pairing
+        //if (hasSession(session_id))
+        if (hasSession(session_id) && history_context.isDefined())
+        {
+            LLIMModel::getInstance()->addMessage(session_id, SYSTEM_FROM, LLUUID::null, message.getString(),
+                                                 true, false, false, false, 0, history_context);
+        }
+        else if (hasSession(session_id))
+        // </Kokua>
         {
             gIMMgr->addMessage(session_id, LLUUID::null, SYSTEM_FROM, message.getString());
         }

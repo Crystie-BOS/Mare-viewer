@@ -1684,11 +1684,6 @@
 *ПРЕДУПРЕЖДЕНИЕ* Непереносимые переданные объекты будут удалены!
 		<usetemplate ignoretext="Подтверждать перед возвратом объектов владельцам" name="okcancelignore" notext="Отмена" yestext="OK"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Вы сейчас входите в группу &lt;nolink&gt;[GROUP]&lt;/nolink&gt;.
-Хотите покинуть группу?
-		<usetemplate name="okcancelbuttons" notext="Отмена" yestext="OK"/>
-	</notification>
 	<notification name="GroupDepart">
 		Вы вышли из группы &apos;&lt;nolink&gt;[group_name]&lt;/nolink&gt;&apos;.
 	</notification>
@@ -2151,10 +2146,6 @@
 		Содержит ли эта группа умеренный контент?
 		<usetemplate canceltext="Отмена" name="yesnocancelbuttons" notext="Нет" yestext="Да"/>
 	</notification>
-	<notification label="Подтвердить перезапуск" name="ConfirmRestart">
-		Вы действительно хотите перезапустить этот регион через 2 минуты?
-		<usetemplate name="okcancelbuttons" notext="Отмена" yestext="OK"/>
-	</notification>
 	<notification label="Сообщение для всех в этом регионе" name="MessageRegion">
 		Введите краткое объявление для всех жителей в этом регионе.
 		<form name="form">
@@ -2455,7 +2446,7 @@
 		К сожалению настройки не применимы к этому региону. Причина: [FAIL_REASON]
 	</notification>
 	<notification name="WLLocalTextureDayBlock">
-		Местная текстура используется в режиме редактирования [TRACK], № фрейма [FRAMENO] ([FRAMENO]%) на поле [FIELD]. 
+		Местная текстура используется в режиме редактирования [TRACK], № фрейма [FRAMENO] ([FRAME]%) на поле [FIELD].
 Настройки невозможно сохранить с использованием местных текстур.
 	</notification>
 	<notification name="WLLocalTextureFixedBlock">
@@ -3093,7 +3084,7 @@
 	<notification name="ScriptQuestionExperience">
 		Объекту «&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;», владелец которого – «[NAME]», требуется ваше участие в приключении [GRID_WIDE]:
 
-[ПРИКЛЮЧЕНИЕ]
+[EXPERIENCE]
 
 После получения разрешения это сообщение больше не будет отображаться для данного приключения, пока оно не будет отозвано из профиля приключения.
 
@@ -3105,15 +3096,6 @@
 			<button name="Mute" text="Заблокировать объект"/>
 			<button name="Yes" text="Да"/>
 			<button name="No" text="Нет"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		Предупреждение. Объект «&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;» требует полного доступа к вашему аккаунту для Linden-долларов. Если разрешить такой доступ, объект сможет в любое время снимать средства с вашего аккаунта или полностью опустошать его неоднократно и без предупреждения.
-  
-Не разрешайте доступ к своему аккаунту, если только не полностью осознаете, зачем он нужен этому объекту.
-		<form name="form">
-			<button name="Grant" text="Разрешить полный доступ"/>
-			<button name="Deny" text="Отклонить"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -4409,10 +4391,6 @@
 	<notification name="PreferenceChatClearLog">
 		Будут удалены журналы предыдущих разговоров и все резервные копии этих файлов.
 		<usetemplate ignoretext="Подтверждать удаление журнала предыдущих разговоров." name="okcancelignore" notext="Отмена" yestext="OK"/>
-	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Будут удалены записи всех предыдущих разговоров. Список прошедших разговоров не изменится. Все файлы с расширениями .txt и txt.backup в папке [FOLDER] будут удалены.
-		<usetemplate ignoretext="Подтверждать удаление записей." name="okcancelignore" notext="Отмена" yestext="OK"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Невозможно переместить файлы. Восстановлен прежний путь.

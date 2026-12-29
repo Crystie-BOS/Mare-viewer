@@ -1266,6 +1266,74 @@ class Darwin_x86_64_Manifest(ViewerManifest):
                             self.path( "*.dylib" )
                             self.path( "plugins.dat" )
 
+        # Kokua: without a signing identity (local and development builds),
+        # make the bundle run on Apple Silicon: re-sign ad hoc whatever binary
+        # has a missing or broken signature, such as a library modified after
+        # it was signed. Releases are signed with an identity when packaging.
+        if 'signature' not in self.args:
+            self.adhoc_sign_broken_binaries(self.get_dst_prefix())
+
+    def adhoc_sign_broken_binaries(self, app):
+        import platform
+        arch = platform.machine()   # the slice this Mac would run
+        if arch not in ('arm64', 'x86_64'):
+            return
+
+        def is_macho(path):
+            try:
+                with open(path, 'rb') as f:
+                    magic = f.read(4)
+            except OSError:
+                return False
+            return magic in (b'\xcf\xfa\xed\xfe', b'\xce\xfa\xed\xfe',  # thin, little endian
+                             b'\xca\xfe\xba\xbe', b'\xca\xfe\xba\xbf')  # universal
+
+        def has_arch(path):
+            # Slices for other architectures (e.g. Intel only VLC plugins) are never loaded here
+            out = subprocess.run(['lipo', '-archs', path], capture_output=True, text=True)
+            return out.returncode == 0 and arch in out.stdout.split()
+
+        def signature_broken(path):
+            # Only what the kernel would reject: no signature, or code changed
+            # after signing. A bundle binary whose bundle has no sealed
+            # resources yet ("code has no resources...") still loads fine.
+            out = subprocess.run(['codesign', '--verify', '--arch', arch, path],
+                                 capture_output=True, text=True)
+            if out.returncode == 0:
+                return False
+            return ('not signed at all' in out.stderr
+                    or 'invalid signature' in out.stderr)
+
+        binaries = []
+        for root, dirs, files in os.walk(app):
+            for f in files:
+                path = os.path.join(root, f)
+                if not os.path.islink(path) and is_macho(path):
+                    binaries.append(path)
+
+        def resign(path):
+            # Sign a copy outside the bundle and put it back: codesign treats a
+            # binary in Contents/MacOS (or a framework's binary) as its whole
+            # bundle, and signing a bundle fails while it holds unsigned code,
+            # such as the Intel slice of a universal library. The new file
+            # also avoids the kernel's cached signature of the old one.
+            # (next to the bundle, so os.replace stays on the same volume)
+            with tempfile.TemporaryDirectory(dir=os.path.dirname(app.rstrip(os.sep))) as tmp:
+                copy = os.path.join(tmp, os.path.basename(path))
+                shutil.copy2(path, copy)
+                self.run_command(['codesign', '--force', '--sign', '-', copy])
+                os.replace(copy, path)
+
+        resigned = []
+        for path in binaries:
+            if has_arch(path) and signature_broken(path):
+                resign(path)
+                resigned.append(path)
+        # Bundles are not sealed again: when loading code, macOS checks the
+        # signature of each binary's pages, not the bundle seal, and sealing
+        # would also require signing the slices for other architectures.
+        print("Ad hoc signing: %d broken binaries re-signed" % len(resigned))
+
 
     def package_finish(self):
         imagename = self.installer_base_name_mac()

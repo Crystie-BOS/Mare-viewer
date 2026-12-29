@@ -9,6 +9,9 @@
  width="517"
  label="Text Chat"
  name="chat">
+    <!-- <Kokua> keywords as regular expressions -->
+    <string name="keyword_regex_too_complex">This keyword was too complex to check and is turned off until the keywords change: [ERROR]</string>
+    <!-- </Kokua> -->
 
 <tab_container
  label="Firestorm Prefs"
@@ -815,6 +818,21 @@
 		 control_name="FSKeywordMatchWholeWords"
 		 name="FSKeywordMatchWholeWords"
 		 label="Only match whole words"/>
+		<!-- <Kokua> keywords as regular expressions -->
+		<check_box
+		 enabled="false"
+		 enabled_control="FSKeywordOn"
+		 layout="topleft"
+		 follows="left|top"
+		 top_delta="0"
+		 left="260"
+		 width="150"
+		 height="20"
+		 control_name="KokuaKeywordRegex"
+		 name="KokuaKeywordRegex"
+		 label="Keywords are regular expressions"
+		 tool_tip="Each keyword is a regular expression. Commas inside [] or {}, or written \, do not separate keywords"/>
+		<!-- </Kokua> -->
 		<text
 		 layout="topleft"
 		 follows="left|top"

@@ -41,6 +41,19 @@
   </menu_item_check>
   <menu_item_separator
    layout="topleft" />
+  <!-- <Kokua> regular expression search -->
+  <menu_item_check
+   label="Regular expression"
+   layout="topleft"
+   name="search_regex">
+    <on_click
+     function="Inventory.GearDefault.Custom.Action"
+     parameter="toggle_search_regex" />
+    <on_check
+     function="Inventory.GearDefault.Check"
+     parameter="toggle_search_regex" />
+  </menu_item_check>
+  <!-- </Kokua> -->
   <menu_item_check
    label="Include links"
    layout="topleft"

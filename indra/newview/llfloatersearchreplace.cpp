@@ -22,6 +22,7 @@
 #include "lllineeditor.h"
 #include "llmultifloater.h"
 #include "lltexteditor.h"
+#include "kokuaregexstate.h" // <Kokua/> colors of an invalid or too complex regular expression
 #include "llviewermenu.h"
 
 // ============================================================================
@@ -34,6 +35,7 @@ LLFloaterSearchReplace::LLFloaterSearchReplace(const LLSD& sdKey)
     , m_pReplaceEditor(NULL)
     , m_pCaseInsensitiveCheck(NULL)
     , m_pSearchUpCheck(NULL)
+    , m_pRegexCheck(NULL) // <Kokua/>
 {
 }
 
@@ -52,6 +54,10 @@ bool LLFloaterSearchReplace::postBuild()
     m_pCaseInsensitiveCheck = getChild<LLCheckBoxCtrl>("case_text");
     m_pCaseInsensitiveCheck->setCommitCallback(boost::bind(&LLFloaterSearchReplace::refreshHighlight, this));
     m_pSearchUpCheck = getChild<LLCheckBoxCtrl>("find_previous");
+    // <Kokua> regular expression search
+    m_pRegexCheck = getChild<LLCheckBoxCtrl>("regex_text");
+    m_pRegexCheck->setCommitCallback(boost::bind(&LLFloaterSearchReplace::refreshHighlight, this));
+    // </Kokua>
 
     LLButton* pSearchBtn = getChild<LLButton>("search_btn");
     pSearchBtn->setCommitCallback(boost::bind(&LLFloaterSearchReplace::onSearchClick, this));
@@ -77,7 +83,7 @@ void LLFloaterSearchReplace::onOpen(const LLSD& sdKey)
             m_pSearchEditor->setText(pEditor->getSelectionString());
             m_pSearchEditor->setCursorToEnd();
         }
-        pEditor->setHighlightWord(m_pSearchEditor->getText(), m_pCaseInsensitiveCheck->get());
+        refreshHighlight(); // <Kokua/> no highlight for a regular expression
 
         m_pReplaceEditor->setEnabled( (pEditor) && (!pEditor->getReadOnly()) );
         getChild<LLButton>("replace_btn")->setEnabled( (pEditor) && (!pEditor->getReadOnly()) );
@@ -187,6 +193,19 @@ LLTextEditor* LLFloaterSearchReplace::getEditor() const
 
 void LLFloaterSearchReplace::refreshHighlight()
 {
+    // <Kokua> a regular expression is checked as it is typed, and the text is not highlighted
+    if (useRegex())
+    {
+        std::string error;
+        showRegexResult(LLTextEditor::checkRegex(m_pSearchEditor->getText(), m_pCaseInsensitiveCheck->get(), &error), error);
+        if (LLTextEditor* pEditor = getEditor())
+        {
+            pEditor->clearHighlights();
+        }
+        return;
+    }
+    showRegexResult(LLTextEditor::REGEX_OK, LLStringUtil::null);
+    // </Kokua>
     LLTextEditor* pEditor = getEditor();
     if (pEditor)
     {
@@ -194,11 +213,36 @@ void LLFloaterSearchReplace::refreshHighlight()
     }
 }
 
+// <Kokua> regular expression search
+bool LLFloaterSearchReplace::useRegex() const
+{
+    return m_pRegexCheck && m_pRegexCheck->get();
+}
+
+// Red search text for an invalid pattern, orange for a search boost gave up on, with the reason in the tooltip
+void LLFloaterSearchReplace::showRegexResult(S32 result, const std::string& error)
+{
+    const KokuaRegex::EState state = (result == LLTextEditor::REGEX_INVALID) ? KokuaRegex::STATE_INVALID
+                                   : (result == LLTextEditor::REGEX_TOO_COMPLEX) ? KokuaRegex::STATE_TOO_COMPLEX
+                                   : KokuaRegex::STATE_OK;
+    m_pSearchEditor->setFgColor(KokuaRegex::stateColor(state, "TextFgColor"));
+    m_pSearchEditor->setToolTip(KokuaRegex::stateToolTip(state, error, getString("regex_too_complex")));
+}
+// </Kokua>
+
 void LLFloaterSearchReplace::onSearchClick()
 {
     LLTextEditor* pEditor = getEditor();
     if (pEditor)
     {
+        // <Kokua> regular expression search
+        if (useRegex())
+        {
+            std::string error;
+            showRegexResult(pEditor->selectNextRegex(m_pSearchEditor->getText(), m_pCaseInsensitiveCheck->get(), true, m_pSearchUpCheck->get(), &error), error);
+            return;
+        }
+        // </Kokua>
         pEditor->selectNext(m_pSearchEditor->getText(), m_pCaseInsensitiveCheck->get(), TRUE, m_pSearchUpCheck->get());
     }
 }
@@ -208,6 +252,14 @@ void LLFloaterSearchReplace::onReplaceClick()
     LLTextEditor* pEditor = getEditor();
     if (pEditor)
     {
+        // <Kokua> regular expression search
+        if (useRegex())
+        {
+            std::string error;
+            showRegexResult(pEditor->replaceTextRegex(m_pSearchEditor->getText(), m_pReplaceEditor->getText(), m_pCaseInsensitiveCheck->get(), true, m_pSearchUpCheck->get(), &error), error);
+            return;
+        }
+        // </Kokua>
         pEditor->replaceText(m_pSearchEditor->getText(), m_pReplaceEditor->getText(), m_pCaseInsensitiveCheck->get(), TRUE, m_pSearchUpCheck->get());
     }
 }
@@ -217,6 +269,14 @@ void LLFloaterSearchReplace::onReplaceAllClick()
     LLTextEditor* pEditor = getEditor();
     if (pEditor)
     {
+        // <Kokua> regular expression search
+        if (useRegex())
+        {
+            std::string error;
+            showRegexResult(pEditor->replaceTextAllRegex(m_pSearchEditor->getText(), m_pReplaceEditor->getText(), m_pCaseInsensitiveCheck->get(), &error), error);
+            return;
+        }
+        // </Kokua>
         pEditor->replaceTextAll(m_pSearchEditor->getText(), m_pReplaceEditor->getText(), m_pCaseInsensitiveCheck->get());
     }
 }

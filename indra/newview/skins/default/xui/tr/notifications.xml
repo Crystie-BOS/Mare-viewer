@@ -1685,11 +1685,6 @@ Devam edilsin mi?
 *UYARI* Bu eylem, devredilmiş nesnelerin aktarılamayanlarını silecektir!
 		<usetemplate ignoretext="Nesneleri sahiplerine iade etmeden önce doğrulama iste" name="okcancelignore" notext="İptal" yestext="Tamam"/>
 	</notification>
-	<notification name="GroupLeaveConfirmMember">
-		Şu anda &lt;nolink&gt;[GROUP]&lt;/nolink&gt; grubunun bir üyesisiniz.
-Gruptan ayrılmak istiyor musunuz?
-		<usetemplate name="okcancelbuttons" notext="İptal" yestext="Tamam"/>
-	</notification>
 	<notification name="GroupDepart">
 		&apos;&lt;nolink&gt;[group_name]&lt;/nolink&gt;&apos; grubundan ayrıldınız.
 	</notification>
@@ -2151,10 +2146,6 @@ Devam etmek istiyor musunuz?
 	<notification name="SetGroupMature">
 		Bu grup Orta Seviyede içerik barındırıyor mu?
 		<usetemplate canceltext="İptal" name="yesnocancelbuttons" notext="Hayır" yestext="Evet"/>
-	</notification>
-	<notification label="Yeniden başlatmayı onayla" name="ConfirmRestart">
-		Bu bölgeyi gerçekten 2 dakika sonra yeniden başlatmak istiyor musunuz?
-		<usetemplate name="okcancelbuttons" notext="İptal" yestext="Tamam"/>
 	</notification>
 	<notification label="Bu bölgedeki herkese ileti gönderme" name="MessageRegion">
 		Bu bölgede bulunan herkese gönderilecek kısa bir duyuru yazın.
@@ -3105,15 +3096,6 @@ Bu deneyimle ilişkili komut dosyaları deneyimin etkin olduğu bölgelerde aşa
 			<button name="Mute" text="Nesneyi Engelle"/>
 			<button name="Yes" text="Evet"/>
 			<button name="No" text="Hayır"/>
-		</form>
-	</notification>
-	<notification name="ScriptQuestionCaution">
-		Uyarı: &apos;&lt;nolink&gt;[OBJECTNAME]&lt;/nolink&gt;&apos; nesnesi, Linden Dolar hesabınıza tam erişim istiyor. Eğer erişime izin verirseniz, süregelen bir şekilde, ilave uyarı olmaksızın, hesabınızdan herhangi bir zamanda fon çekebilir veya hesabınızı tamamen boşaltabilir.
-  
-Eğer hesabınıza neden erişmek istediğini tam olarak anlamıyorsanız, erişime izin vermeyin.
-		<form name="form">
-			<button name="Grant" text="Tam erişime izin ver"/>
-			<button name="Deny" text="Reddet"/>
 		</form>
 	</notification>
 	<notification name="ScriptDialog">
@@ -4402,10 +4384,6 @@ Daha küçük bir arazi parçası seçmeyi deneyin.
 	<notification name="PreferenceChatClearLog">
 		Bu, geçmiş sohbetlerin günlüklerini ve bu dosyanın tüm yedeklerini silecektir.
 		<usetemplate ignoretext="Ben geçmiş sohbetlerin günlüğünü silmeden önce doğrula." name="okcancelignore" notext="İptal" yestext="Tamam"/>
-	</notification>
-	<notification name="PreferenceChatDeleteTranscripts">
-		Bu, tüm geçmiş sohbetlerin dökümlerini silecektir. Geçmiş sohbetlerin listesi bundan etkilenmez. [FOLDER] klasöründe .txt ve txt.backup uzantısına sahip tüm dosyalar silinecektir.
-		<usetemplate ignoretext="Ben dökümleri silmeden önce doğrulama iste." name="okcancelignore" notext="İptal" yestext="Tamam"/>
 	</notification>
 	<notification name="PreferenceChatPathChanged">
 		Dosyalar taşınamıyor. Önceki yol geri yüklendi.

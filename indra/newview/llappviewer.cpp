@@ -621,6 +621,14 @@ static void settings_to_globals()
 #if LL_DARWIN || LL_SDL_WINDOW
     gHiDPISupport = gSavedSettings.getBOOL("RenderHiDPI");
 #endif
+
+    // <Kokua> The old "Do not show teleport locations" is now "nothing" in the arrival of a teleport
+    if (gSavedSettings.getBOOL("KokuaSuppressTeleportChat"))
+    {
+        gSavedSettings.setS32("KokuaTeleportArrivalStyle", 0);
+        gSavedSettings.setBOOL("KokuaSuppressTeleportChat", false);
+    }
+    // </Kokua>
 }
 
 static void settings_modify()

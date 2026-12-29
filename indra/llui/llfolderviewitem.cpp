@@ -66,6 +66,9 @@ LLUIImagePtr LLFolderViewItem::sFavoriteImg;
 LLUIImagePtr LLFolderViewItem::sFavoriteContentImg;
 LLFontGL* LLFolderViewItem::sSuffixFont = nullptr;
 LLUIColor LLFolderViewItem::sFavoriteColor;
+LLUIColor LLFolderViewItem::sMarkedColor;
+LLUIColor LLFolderViewItem::sMarkedParentColor;
+LLUIColor LLFolderViewItem::sSuffixHighlightColor;
 bool LLFolderViewItem::sColorSetInitialized = false;
 
 // only integers can be initialized in header
@@ -174,6 +177,7 @@ LLFolderViewItem::LLFolderViewItem(const LLFolderViewItem::Params& p)
     mLabelWidthDirty(false),
     mIsFavorite(false),
     mHasFavorites(false),
+    mMarkLevel(MARK_NONE),
     mSuffixNeedsRefresh(false),
     mLabelPaddingRight(DEFAULT_LABEL_PADDING_RIGHT),
     mParentFolder( NULL ),
@@ -222,6 +226,9 @@ LLFolderViewItem::LLFolderViewItem(const LLFolderViewItem::Params& p)
         sSuffixColor = LLUIColorTable::instance().getColor("InventoryItemLinkColor", DEFAULT_WHITE);
         sSearchStatusColor = LLUIColorTable::instance().getColor("InventorySearchStatusColor", DEFAULT_WHITE);
         sFavoriteColor = LLUIColorTable::instance().getColor("InventoryFavoriteColor", DEFAULT_WHITE);
+        sMarkedColor = LLUIColorTable::instance().getColor("InventoryMarkedColor", DEFAULT_WHITE);
+        sMarkedParentColor = LLUIColorTable::instance().getColor("InventoryMarkedParentColor", DEFAULT_WHITE);
+        sSuffixHighlightColor = LLUIColorTable::instance().getColor("InventoryNoCopyColor", DEFAULT_WHITE);
         sColorSetInitialized = true;
     }
 
@@ -383,6 +390,7 @@ void LLFolderViewItem::refresh()
         mLabelStyle = vmi.getLabelStyle();
         pLabelFont = nullptr; // refresh can be called from a coro, don't use getLabelFontForStyle, coro trips font list tread safety
         mLabelSuffix = utf8str_to_wstring(vmi.getLabelSuffix());
+        mLabelSuffixHighlight = utf8str_to_wstring(vmi.getLabelSuffixHighlight());
         mSuffixFontBuffer.reset();
     }
 
@@ -416,6 +424,8 @@ void LLFolderViewItem::refreshSuffix()
         mLabelStyle = vmi->getLabelStyle();
         pLabelFont = nullptr;
         mLabelSuffix = utf8str_to_wstring(vmi->getLabelSuffix());
+        mLabelSuffixHighlight = utf8str_to_wstring(vmi->getLabelSuffixHighlight());
+        mSuffixFontBuffer.reset();
     }
 
     mLabelWidthDirty = true;
@@ -1125,6 +1135,10 @@ void LLFolderViewItem::draw()
     {
         color = mFontHighlightColor;
     }
+    else if (mMarkLevel != MARK_NONE)
+    {
+        color = (mMarkLevel == MARK_DIFFERS) ? sMarkedColor : sMarkedParentColor;
+    }
     else if (mIsFavorite && highlight_color)
     {
         color = sFavoriteColor;
@@ -1146,9 +1160,35 @@ void LLFolderViewItem::draw()
     //
     if (!mLabelSuffix.empty())
     {
-        mSuffixFontBuffer.render(sSuffixFont, mLabelSuffix, 0, right_x, y, isFadeItem() ? color : sSuffixColor.get(),
-            LLFontGL::LEFT, LLFontGL::BOTTOM, LLFontGL::NORMAL, LLFontGL::NO_SHADOW,
-            S32_MAX, S32_MAX, &right_x);
+        // Kokua: a part of the suffix (e.g. "no copy") can be drawn in its own color
+        // (checked here, not when the suffix is built, so that turning it off shows at once)
+        static LLUICachedControl<bool> suffix_highlight("KokuaInventoryNoCopyHighlight", true);
+        const size_t highlight_pos = (!suffix_highlight || mLabelSuffixHighlight.empty()) ? LLWString::npos : mLabelSuffix.find(mLabelSuffixHighlight);
+        if (highlight_pos == LLWString::npos || isFadeItem())
+        {
+            mSuffixFontBuffer.render(sSuffixFont, mLabelSuffix, 0, right_x, y, isFadeItem() ? color : sSuffixColor.get(),
+                LLFontGL::LEFT, LLFontGL::BOTTOM, LLFontGL::NORMAL, LLFontGL::NO_SHADOW,
+                S32_MAX, S32_MAX, &right_x);
+        }
+        else
+        {
+            const S32 begin = (S32)highlight_pos;
+            const S32 length = (S32)mLabelSuffixHighlight.size();
+            F32 x = right_x;
+            if (begin > 0)
+            {
+                sSuffixFont->render(mLabelSuffix, 0, x, y, sSuffixColor.get(), LLFontGL::LEFT, LLFontGL::BOTTOM,
+                    LLFontGL::NORMAL, LLFontGL::NO_SHADOW, begin, S32_MAX, &x);
+            }
+            sSuffixFont->render(mLabelSuffix, begin, x, y, sSuffixHighlightColor.get(), LLFontGL::LEFT, LLFontGL::BOTTOM,
+                LLFontGL::NORMAL, LLFontGL::NO_SHADOW, length, S32_MAX, &x);
+            if (begin + length < (S32)mLabelSuffix.size())
+            {
+                sSuffixFont->render(mLabelSuffix, begin + length, x, y, sSuffixColor.get(), LLFontGL::LEFT, LLFontGL::BOTTOM,
+                    LLFontGL::NORMAL, LLFontGL::NO_SHADOW, S32_MAX, S32_MAX, &x);
+            }
+            right_x = x;
+        }
     }
 
     //--------------------------------------------------------------------------------//

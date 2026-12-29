@@ -288,6 +288,7 @@ public:
     virtual void    idleUpdateAppearanceAnimation();
     void            idleUpdateLipSync(bool voice_enabled);
     void            idleUpdateLoadingEffect();
+    static LLPartSysData getLoadingCloud();  // <Kokua/> the particles of the loading cloud, with the colors chosen in Preferences
     void            idleUpdateWindEffect();
     void            idleUpdateNameTag(const LLVector3& root_pos_last);
     void            idleUpdateNameTagText(bool new_name);
@@ -439,6 +440,7 @@ protected:
 
 private:
     bool            mFirstFullyVisible;
+    std::string     mCloudPreview;  // <Kokua/> the cloud shown around our own avatar by KokuaPreviewAvatarCloud, empty when none
     bool            mWaitingForMeshes;
     F32             mFirstDecloudTime;
     LLFrameTimer    mFirstAppearanceMessageTimer;

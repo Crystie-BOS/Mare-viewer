@@ -27,6 +27,9 @@
 #include "llviewerprecompiledheaders.h"
 #include "llinventorybridge.h"
 
+#include "kokuainventoryundo.h"   // <Kokua/> undo of inventory operations
+#include "kokuafloatercomparefolders.h"
+
 // external projects
 #include "lltransfersourceasset.h"
 #include "llavatarnamecache.h"  // IDEVO
@@ -473,6 +476,7 @@ void LLInvFVBridge::navigateToFolder(bool new_window, bool change_mode)
 
 void LLInvFVBridge::removeBatch(std::vector<LLFolderViewModelItem*>& batch)
 {
+    KokuaInventoryUndo::Scope undo_scope;   // <Kokua/> one step to undo
     // Deactivate gestures when moving them into Trash
     LLInvFVBridge* bridge;
     LLInventoryModel* model = getInventoryModel();
@@ -2179,6 +2183,29 @@ LLFontGL::StyleFlags LLItemBridge::getLabelStyle() const
 }
 
 // virtual
+// <Kokua> Draw "no copy" in its own color, so that it stands out when deleting a selection
+std::string LLItemBridge::getLabelSuffixHighlight() const
+{
+    // KokuaInventoryNoCopyHighlight is checked when drawing (LLFolderViewItem::draw)
+    static LLCachedControl<bool> terse(gSavedSettings, "KokuaTerseInventoryLabelSuffix");
+    if (terse)
+    {
+        return std::string();
+    }
+    LLInventoryItem* item = getItem();
+    if (!item || item->getIsLinkType() || LLAssetType::lookupIsLinkType(item->getType())
+        || LLAssetType::AT_CALLINGCARD == item->getType()
+        || item->getPermissions().getOwner() != gAgent.getID()
+        || item->getPermissions().allowCopyBy(gAgent.getID()))
+    {
+        return std::string();
+    }
+    std::string no_copy = LLTrans::getString("no_copy_lbl");
+    LLStringUtil::trim(no_copy);
+    return no_copy;
+}
+// </Kokua>
+
 std::string LLItemBridge::getLabelSuffix() const
 {
     // KKA-1058 Terse display
@@ -2312,6 +2339,7 @@ bool LLItemBridge::renameItem(const std::string& new_name)
     LLViewerInventoryItem* item = getItem();
     if (item && (item->getName() != new_name))
     {
+        KokuaInventoryUndo::recordRename(item->getUUID(), false, item->getName(), new_name);   // <Kokua/>
         LLSD updates;
         updates["name"] = new_name;
         update_inventory_item(item->getUUID(),updates, NULL);
@@ -2325,6 +2353,7 @@ bool LLItemBridge::renameItem(const std::string& new_name)
 // virtual
 bool LLItemBridge::removeItem()
 {
+    KokuaInventoryUndo::Scope undo_scope;   // <Kokua/> one step to undo
     if (!isItemRemovable())
     {
         return false;
@@ -3769,6 +3798,16 @@ void LLFolderBridge::performAction(LLInventoryModel* model, std::string action)
         LLFloaterReg::showInstance("change_item_thumbnail", data);
         return;
     }
+    else if ("compare_folders" == action)
+    {
+        KokuaFloaterCompareFolders* floater =
+            LLFloaterReg::showTypedInstance<KokuaFloaterCompareFolders>("kokua_compare_folders", LLSD(mUUID));
+        if (floater && mInventoryPanel.get())
+        {
+            floater->setConeOwner(mInventoryPanel.get()->getItemByID(mUUID));
+        }
+        return;
+    }
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
     else if ("toggle_protected" == action)
     {
@@ -4188,6 +4227,12 @@ bool LLFolderBridge::renameItem(const std::string& new_name)
     LLScrollOnRenameObserver *observer = new LLScrollOnRenameObserver(mUUID, mRoot);
     gInventory.addObserver(observer);
 
+    // <Kokua> undo of inventory operations
+    if (const LLViewerInventoryCategory* cat = getCategory())
+    {
+        KokuaInventoryUndo::recordRename(mUUID, true, cat->getName(), new_name);
+    }
+    // </Kokua>
     rename_category(getInventoryModel(), mUUID, new_name);
 
     // return false because we either notified observers (& therefore
@@ -4243,6 +4288,7 @@ bool LLFolderBridge::removeItemResponse(const LLSD& notification, const LLSD& re
     // if they choose delete, do it.  Otherwise, don't do anything
     if(option == 0)
     {
+        KokuaInventoryUndo::Scope undo_scope;   // <Kokua/> one step to undo
         // move it to the trash
         LLPreview::hide(mUUID);
         getInventoryModel()->removeCategory(mUUID);
@@ -4266,6 +4312,7 @@ void LLFolderBridge::updateHierarchyCreationDate(time_t date)
 
 void LLFolderBridge::pasteFromClipboard()
 {
+    KokuaInventoryUndo::Scope undo_scope;   // <Kokua/> a cut and paste is one step to undo
     LLInventoryModel* model = getInventoryModel();
     if (model && isClipboardPasteable())
     {
@@ -5002,6 +5049,17 @@ void LLFolderBridge::buildContextMenuOptions(U32 flags, menuentry_vec_t&   items
             // Assume that there are wearables in the root folder
             mWearables = true;
         }
+        // Not inside Compare Folders itself: a folder there is already on its side
+        LLInventoryPanel* panel = mInventoryPanel.get();
+        if (!panel || !panel->getParentByType<KokuaFloaterCompareFolders>())
+        {
+            items.push_back("Compare Folders");
+            // One folder goes on the left side, or exactly two folders go one on each side
+            if ((flags & ITEM_IN_MULTI_SELECTION) && !KokuaFloaterCompareFolders::isFolderPairSelected(panel))
+            {
+                disabled_items.push_back("Compare Folders");
+            }
+        }
 // [SL:KB] - Patch: Inventory-UserProtectedFolders | Checked: Catznip-5.2
         if (LLFolderType::FT_NONE == cat->getPreferredType())
         {
@@ -5316,6 +5374,7 @@ bool LLFolderBridge::dragOrDrop(MASK mask, bool drop,
                                 void* cargo_data,
                                 std::string& tooltip_msg)
 {
+    KokuaInventoryUndo::Scope undo_scope;   // <Kokua/> a drop is one step to undo
     LLInventoryItem* inv_item = (LLInventoryItem*)cargo_data;
 
     static LLPointer<LLInventoryCallback> drop_cb = NULL;
@@ -9228,7 +9287,13 @@ void LLRecentItemsFolderBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
         buildContextMenuOptions(flags, items, disabled_items);
 
     items.erase(std::remove(items.begin(), items.end(), std::string("New Folder")), items.end());
-    items.erase(std::remove(items.begin(), items.end(), std::string("New folder from selected")), items.end());
+    // <Kokua> Create Folder From Selected also in Recent: the new folder holds recent items, so it shows there
+    //items.erase(std::remove(items.begin(), items.end(), std::string("New folder from selected")), items.end());
+    if (!gSavedSettings.getBOOL("KokuaRecentFolderFromSelected"))
+    {
+        items.erase(std::remove(items.begin(), items.end(), std::string("New folder from selected")), items.end());
+    }
+    // </Kokua>
 
     hide_context_entries(menu, items, disabled_items);
 }

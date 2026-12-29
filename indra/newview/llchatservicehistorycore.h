@@ -139,6 +139,9 @@ namespace LLChatServiceHistoryCore
 
     // Capture timing before translation and keep its provenance with the original wire body.
     LLSD incomingContext(const LLSD& original_text, bool online);
+    // <Kokua> An inventory offer logged in an IM: the service keeps only the item name, from its giver
+    LLSD inventoryOfferContext(const std::string& item_name, const LLUUID& giver_id);
+    // </Kokua>
     LLSD captureLiveMessage(const std::string& text, U32& timestamp, const LLSD& context, U32 now);
     void recordLiveMessage(LLSD& message, const LLSD& context, U32 logged_at);
 

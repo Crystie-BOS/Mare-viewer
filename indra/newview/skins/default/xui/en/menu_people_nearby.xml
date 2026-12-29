@@ -77,6 +77,17 @@
 				function="Avatar.ClearMarks"/>
 		</menu_item_call>
 	</menu>
+    <!-- <Kokua> -->
+    <menu_item_check
+     label="Alert When Nearby"
+     name="radar_watch">
+        <menu_item_check.on_click
+         function="Avatar.RadarWatch" />
+        <menu_item_check.on_check
+         function="Avatar.CheckItem"
+         parameter="radar_watch" />
+    </menu_item_check>
+    <!-- </Kokua> -->
     <menu_item_call
      label="Remove Friend"
      layout="topleft"
@@ -243,6 +254,18 @@
        function="Avatar.EnableItem"
        parameter="can_zoom_in"/>
     </menu_item_call>
+    <!-- <Kokua> the avatar's attachments, as in its own menu -->
+    <menu_item_call
+     label="Attachment List"
+     layout="topleft"
+     name="attachment_list">
+      <menu_item_call.on_click
+       function="Avatar.ShowAttachments" />
+      <menu_item_call.on_enable
+       function="Avatar.EnableItem"
+       parameter="can_show_attachments"/>
+    </menu_item_call>
+    <!-- </Kokua> -->
     <menu_item_call
      label="Show on Map"
      layout="topleft"

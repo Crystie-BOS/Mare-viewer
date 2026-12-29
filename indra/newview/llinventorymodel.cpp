@@ -32,6 +32,8 @@
 
 #include "llinventorymodel.h"
 
+#include "kokuainventoryundo.h"   // <Kokua/> undo of inventory operations
+
 #include "aoengine.h"
 #include "llaisapi.h"
 #include "llagent.h"
@@ -1983,6 +1985,8 @@ void LLInventoryModel::changeItemParent(LLViewerInventoryItem* item,
         }
         // </FS>
 
+        KokuaInventoryUndo::recordMove(item->getUUID(), false, item->getParentUUID(), new_parent_id);   // <Kokua/>
+
         LLInventoryModel::LLCategoryUpdate old_folder(item->getParentUUID(),-1);
         accountForUpdate(old_folder);
         LLInventoryModel::LLCategoryUpdate new_folder(new_parent_id, 1, false);
@@ -2045,6 +2049,8 @@ void LLInventoryModel::changeCategoryParent(LLViewerInventoryCategory* cat,
     }
 
     // ## Zi: Animation Overrider
+
+    KokuaInventoryUndo::recordMove(cat->getUUID(), true, cat->getParentUUID(), new_parent_id);   // <Kokua/>
 
     LLInventoryModel::LLCategoryUpdate old_folder(cat->getParentUUID(), -1);
     accountForUpdate(old_folder);

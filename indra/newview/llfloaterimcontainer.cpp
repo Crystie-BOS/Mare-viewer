@@ -30,6 +30,8 @@
 #include "llfloaterimsession.h"
 #include "llui.h"
 #include "llfloaterimcontainer.h"
+
+#include "kokuafloaterimsound.h"   // <Kokua/> a sound of its own for an avatar's or group's IMs
 #include "llfloaterreporter.h"
 
 #include "llfloaterreg.h"
@@ -1332,6 +1334,12 @@ void LLFloaterIMContainer::doToParticipants(const std::string& command, uuid_vec
         {
             kokua_zoom_to_object(userID, "KokuaZoomChat");
         }
+        // <Kokua> the avatar's attachments, as in its own menu
+        else if ("attachment_list" == command)
+        {
+            LLFloaterReg::showInstance("avatar_attachments", LLSD(userID));
+        }
+        // </Kokua>
         else if ("map" == command)
         {
             LLAvatarActions::showOnMap(userID);
@@ -1490,6 +1498,16 @@ void LLFloaterIMContainer::doToSelected(const LLSD& userdata)
     if(conversationItem != NULL)
     {
         getParticipantUUIDs(selected_uuids);
+
+        // <Kokua> a sound of its own for this avatar's or group's IMs
+        if (command == "kokua_im_sound")
+        {
+            const bool group = conversationItem->getType() == LLConversationItem::CONV_SESSION_GROUP;
+            const LLUUID id = group ? mSelectedSession : (selected_uuids.empty() ? LLUUID::null : selected_uuids.front());
+            KokuaFloaterIMSound::show(id, conversationItem->getDisplayName());
+            return;
+        }
+        // </Kokua>
 
         if(conversationItem->getType() == LLConversationItem::CONV_PARTICIPANT)
         {
@@ -1710,6 +1728,12 @@ bool LLFloaterIMContainer::enableContextMenuItem(const std::string& item, uuid_v
     {
         return is_single_select && gObjectList.findObject(single_id);
     }
+    // <Kokua> the attachment list needs the avatar to be loaded
+    else if ("can_show_attachments" == item)
+    {
+        return is_single_select && gObjectList.findObject(single_id);
+    }
+    // </Kokua>
     else if ("can_show_on_map" == item)
     {
         return (is_single_select ? (LLAvatarTracker::instance().isBuddyOnline(single_id) && is_agent_mappable(single_id)) || gAgent.isGodlike() : false);
